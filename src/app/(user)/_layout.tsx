@@ -55,7 +55,7 @@ export default function TabLayout() {
           title: 'Home',
           tabBarIcon: ({ focused }) => (
             <View style={{alignItems: 'center',justifyContent: 'center', height: 60, width: 60,}}>
-              <MaterialCommunityIcons name="home" color="#8900b9" size={35}/>
+              <MaterialCommunityIcons name="home" color={Colors.light.tint} size={35}/>
             </View>
           ),
           headerShown: false,
@@ -68,7 +68,7 @@ export default function TabLayout() {
           title: 'Home',
           tabBarIcon: ({ focused }) => (
             <View style={{alignItems: 'center',justifyContent: 'center', height: 60, width: 60,}}>
-              <FontAwesome5 name="user-friends" color="#8900b9" size={35}/>
+              <FontAwesome5 name="user-friends" color={Colors.light.tint} size={35}/>
             </View>
           ),
           headerShown: false,
@@ -81,7 +81,7 @@ export default function TabLayout() {
           title: 'Account',
           tabBarIcon: ({ focused }) => (
             <View style={{alignItems: 'center',justifyContent: 'center', height: 70, width: 70,bottom:35, shadowColor: "#8900b9",shadowOffset: { width: 0, height: 7 },shadowOpacity: 0.55,elevation: 2,}}>
-              <Entypo name="circle-with-plus" color="#8900b9" size={75}/>
+              <Entypo name="circle-with-plus" color={Colors.light.tint} size={75}/>
             </View>
           ),
         }}
@@ -93,7 +93,7 @@ export default function TabLayout() {
           title: 'Wardrobe',
           tabBarIcon: ({ focused }) => (
             <View style={{alignItems: 'center',justifyContent: 'center', height: 60, width: 60,}}>
-              <MaterialCommunityIcons name="wardrobe" color="#8900b9" size={35}/>
+              <MaterialCommunityIcons name="wardrobe" color={Colors.light.tint} size={35}/>
             </View>
           ),
           headerShown: false,
@@ -106,7 +106,7 @@ export default function TabLayout() {
           title: 'Account',
           tabBarIcon: ({ focused }) => (
             <View style={{alignItems: 'center',justifyContent: 'center', height: 60, width: 60,}}>
-              <MaterialCommunityIcons name="account" color="#8900b9" size={35}/>
+              <MaterialCommunityIcons name="account" color={Colors.light.tint} size={35}/>
             </View>
           ),
         }}
@@ -119,10 +119,10 @@ export default function TabLayout() {
 const styles = StyleSheet.create({
   shadow:
   {
-    shadowColor: "#8900b9",
+    shadowColor: Colors.light.tint,
     shadowOffset: { width: 0, height: 10 },
     shadowOpacity: 0.25,
     textShadowRadius: 5.5,
-    elevation: 5,
+    elevation: 10,
   }
 })
