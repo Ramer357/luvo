@@ -39,7 +39,7 @@ export default function TabLayout() {
           backgroundColor: isDarkMode ? '#222' : '#fff',
           borderRadius: 35,
           height: 70,
-          width:"100%",
+          width: "100%",
           ...styles.shadow
         },
         tabBarIconStyle: {
@@ -54,34 +54,38 @@ export default function TabLayout() {
         options={{
           title: 'Home',
           tabBarIcon: ({ focused }) => (
-            <View style={{alignItems: 'center',justifyContent: 'center', height: 60, width: 60,}}>
-              <MaterialCommunityIcons name="home" color={Colors.light.tint} size={35}/>
+            <View style={{ alignItems: 'center', justifyContent: 'center', height: 60, width: 60, }}>
+              <MaterialCommunityIcons
+                name={focused ? "home" : "home-outline"}
+                color={Colors.light.tint}
+                size={focused? 47:40}
+              />
             </View>
           ),
           headerShown: false,
         }}
         component={IndexScreen}
-      />  
+      />
       <Tab.Screen
         name="friendlist"
         options={{
           title: 'Home',
           tabBarIcon: ({ focused }) => (
-            <View style={{alignItems: 'center',justifyContent: 'center', height: 60, width: 60,}}>
-              <FontAwesome5 name="user-friends" color={Colors.light.tint} size={35}/>
+            <View style={{ alignItems: 'center', justifyContent: 'center', height: 60, width: 60, }}>
+              <FontAwesome5 name="user-friends" color={Colors.light.tint} size={focused? 37:30} />
             </View>
           ),
           headerShown: false,
         }}
         component={IndexScreen}
-      />  
+      />
       <Tab.Screen
         name="post"
         options={{
-          title: 'Account',
+          title: 'Post',
           tabBarIcon: ({ focused }) => (
-            <View style={{alignItems: 'center',justifyContent: 'center', height: 70, width: 70,bottom:35, shadowColor: "#8900b9",shadowOffset: { width: 0, height: 7 },shadowOpacity: 0.55,elevation: 2,}}>
-              <Entypo name="circle-with-plus" color={Colors.light.tint} size={75}/>
+            <View style={{ alignItems: 'center', justifyContent: 'center', height: 70, width: 70, bottom: 0,}}>
+              <Entypo name="circle-with-plus" color={Colors.light.tint} size={70} />
             </View>
           ),
         }}
@@ -92,8 +96,8 @@ export default function TabLayout() {
         options={{
           title: 'Wardrobe',
           tabBarIcon: ({ focused }) => (
-            <View style={{alignItems: 'center',justifyContent: 'center', height: 60, width: 60,}}>
-              <MaterialCommunityIcons name="wardrobe" color={Colors.light.tint} size={35}/>
+            <View style={{ alignItems: 'center', justifyContent: 'center', height: 60, width: 60, }}>
+              <MaterialCommunityIcons name="wardrobe" color={Colors.light.tint} size={focused? 37:30} />
             </View>
           ),
           headerShown: false,
@@ -105,8 +109,8 @@ export default function TabLayout() {
         options={{
           title: 'Account',
           tabBarIcon: ({ focused }) => (
-            <View style={{alignItems: 'center',justifyContent: 'center', height: 60, width: 60,}}>
-              <MaterialCommunityIcons name="account" color={Colors.light.tint} size={35}/>
+            <View style={{ alignItems: 'center', justifyContent: 'center', height: 60, width: 60, }}>
+              <MaterialCommunityIcons name="account" color={Colors.light.tint} size={focused? 37:30} />
             </View>
           ),
         }}
@@ -120,7 +124,7 @@ const styles = StyleSheet.create({
   shadow:
   {
     shadowColor: Colors.light.tint,
-    shadowOffset: { width: 0, height: 10 },
+    shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.25,
     textShadowRadius: 5.5,
     elevation: 10,
