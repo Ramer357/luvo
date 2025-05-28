@@ -2,11 +2,16 @@ import { StyleSheet } from 'react-native';
 
 import EditScreenInfo from '@/components/EditScreenInfo';
 import { Text, View } from '@/components/Themed';
+import { Button } from 'react-native-elements';
+import { useRouter } from 'expo-router';
 
 export default function TabOneScreen() {
+  const router = useRouter();
   return (
     <View style={styles.container}>
-    
+      <Button title={'GO TO SIGN IN'} onPress={()=> router.push("/(auth)/sign-in")}>
+        <Text>SAL</Text>
+      </Button>
     </View>
   );
 }
