@@ -1,11 +1,16 @@
 import React from 'react';
 import FontAwesome from '@expo/vector-icons/FontAwesome';
 import { Link, Tabs } from 'expo-router';
-import { Pressable } from 'react-native';
+import { Pressable, StyleSheet, View, Text } from 'react-native';
 
 import Colors from '@/constants/Colors';
 import { useColorScheme } from '@components/useColorScheme';
 import { useClientOnlyValue } from '@components/useClientOnlyValue';
+import { Entypo, FontAwesome5, MaterialCommunityIcons } from '@expo/vector-icons';
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import IndexScreen from './index';
+import TabTwoScreen from './two';
+import wardrobe from './wardrobe';
 
 // You can explore the built-in icon families and icons on the web at https://icons.expo.fyi/
 function TabBarIcon(props: {
@@ -15,45 +20,109 @@ function TabBarIcon(props: {
   return <FontAwesome size={28} style={{ marginBottom: -3 }} {...props} />;
 }
 
+const Tab = createBottomTabNavigator();
+
 export default function TabLayout() {
   const colorScheme = useColorScheme();
+  const isDarkMode = colorScheme === 'dark';
 
   return (
-    <Tabs
+    <Tab.Navigator
       screenOptions={{
-        tabBarActiveTintColor: Colors[colorScheme ?? 'light'].tint,
-        // Disable the static render of the header on web
-        // to prevent a hydration error in React Navigation v6.
-        headerShown: useClientOnlyValue(false, true),
+        tabBarShowLabel: false,
+        tabBarStyle:
+        {
+          position: 'absolute',
+          bottom: 35,
+          left: 30,
+          right: 30,
+          backgroundColor: isDarkMode ? '#222' : '#fff',
+          borderRadius: 35,
+          height: 70,
+          width:"100%",
+          ...styles.shadow
+        },
+        tabBarIconStyle: {
+          alignItems: 'center',
+          justifyContent: 'center',
+          //flex: 1,
+          top: 15,
+        },
       }}>
-      <Tabs.Screen
+      <Tab.Screen
         name="index"
         options={{
-          title: 'Tab One',
-          tabBarIcon: ({ color }) => <TabBarIcon name="code" color={color} />,
-          headerRight: () => (
-            <Link href="/modal" asChild>
-              <Pressable>
-                {({ pressed }) => (
-                  <FontAwesome
-                    name="info-circle"
-                    size={25}
-                    color={Colors[colorScheme ?? 'light'].text}
-                    style={{ marginRight: 15, opacity: pressed ? 0.5 : 1 }}
-                  />
-                )}
-              </Pressable>
-            </Link>
+          title: 'Home',
+          tabBarIcon: ({ focused }) => (
+            <View style={{alignItems: 'center',justifyContent: 'center', height: 60, width: 60,}}>
+              <MaterialCommunityIcons name="home" color="#8900b9" size={35}/>
+            </View>
+          ),
+          headerShown: false,
+        }}
+        component={IndexScreen}
+      />  
+      <Tab.Screen
+        name="friendlist"
+        options={{
+          title: 'Home',
+          tabBarIcon: ({ focused }) => (
+            <View style={{alignItems: 'center',justifyContent: 'center', height: 60, width: 60,}}>
+              <FontAwesome5 name="user-friends" color="#8900b9" size={35}/>
+            </View>
+          ),
+          headerShown: false,
+        }}
+        component={IndexScreen}
+      />  
+      <Tab.Screen
+        name="post"
+        options={{
+          title: 'Account',
+          tabBarIcon: ({ focused }) => (
+            <View style={{alignItems: 'center',justifyContent: 'center', height: 70, width: 70,bottom:35, shadowColor: "#8900b9",shadowOffset: { width: 0, height: 7 },shadowOpacity: 0.55,elevation: 2,}}>
+              <Entypo name="circle-with-plus" color="#8900b9" size={75}/>
+            </View>
           ),
         }}
+        component={TabTwoScreen}
       />
-      <Tabs.Screen
+      <Tab.Screen
+        name="wardrobe"
+        options={{
+          title: 'Wardrobe',
+          tabBarIcon: ({ focused }) => (
+            <View style={{alignItems: 'center',justifyContent: 'center', height: 60, width: 60,}}>
+              <MaterialCommunityIcons name="wardrobe" color="#8900b9" size={35}/>
+            </View>
+          ),
+          headerShown: false,
+        }}
+        component={wardrobe}
+      />
+      <Tab.Screen
         name="two"
         options={{
-          title: 'Tab Two',
-          tabBarIcon: ({ color }) => <TabBarIcon name="code" color={color} />,
+          title: 'Account',
+          tabBarIcon: ({ focused }) => (
+            <View style={{alignItems: 'center',justifyContent: 'center', height: 60, width: 60,}}>
+              <MaterialCommunityIcons name="account" color="#8900b9" size={35}/>
+            </View>
+          ),
         }}
+        component={TabTwoScreen}
       />
-    </Tabs>
+    </Tab.Navigator>
   );
 }
+
+const styles = StyleSheet.create({
+  shadow:
+  {
+    shadowColor: "#8900b9",
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.25,
+    textShadowRadius: 5.5,
+    elevation: 5,
+  }
+})

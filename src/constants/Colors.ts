@@ -1,4 +1,4 @@
-const tintColorLight = '#640087';
+const tintColorLight = '#8900b9';
 const tintColorDark = '#fff';
 
 export default {
