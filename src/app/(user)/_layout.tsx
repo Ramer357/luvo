@@ -11,6 +11,8 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import IndexScreen from './index';
 import TabTwoScreen from './two';
 import wardrobe from './wardrobe';
+import Post from './post';
+import FriendList from './friendlist';
 
 // You can explore the built-in icon families and icons on the web at https://icons.expo.fyi/
 function TabBarIcon(props: {
@@ -58,7 +60,7 @@ export default function TabLayout() {
               <MaterialCommunityIcons
                 name={focused ? "home" : "home-outline"}
                 color={Colors.light.tint}
-                size={focused? 47:40}
+                size={focused ? 47 : 40}
               />
             </View>
           ),
@@ -72,24 +74,26 @@ export default function TabLayout() {
           title: 'Home',
           tabBarIcon: ({ focused }) => (
             <View style={{ alignItems: 'center', justifyContent: 'center', height: 60, width: 60, }}>
-              <FontAwesome5 name="user-friends" color={Colors.light.tint} size={focused? 37:30} />
+              <FontAwesome5 name="user-friends" color={Colors.light.tint} size={focused ? 37 : 30} />
             </View>
           ),
           headerShown: false,
         }}
-        component={IndexScreen}
+        component={FriendList}
       />
       <Tab.Screen
         name="post"
         options={{
           title: 'Post',
           tabBarIcon: ({ focused }) => (
-            <View style={{ alignItems: 'center', justifyContent: 'center', height: 70, width: 70, bottom: 0,}}>
+            <View style={{ alignItems: 'center', justifyContent: 'center', height: 70, width: 70, bottom: 0 }}>
               <Entypo name="circle-with-plus" color={Colors.light.tint} size={70} />
             </View>
           ),
+          headerShown: false,
+          tabBarStyle: { display: 'none' }, // Hide the tab bar on this screen
         }}
-        component={TabTwoScreen}
+        component={Post}
       />
       <Tab.Screen
         name="wardrobe"
@@ -97,7 +101,7 @@ export default function TabLayout() {
           title: 'Wardrobe',
           tabBarIcon: ({ focused }) => (
             <View style={{ alignItems: 'center', justifyContent: 'center', height: 60, width: 60, }}>
-              <MaterialCommunityIcons name="wardrobe" color={Colors.light.tint} size={focused? 37:30} />
+              <MaterialCommunityIcons name="wardrobe" color={Colors.light.tint} size={focused ? 37 : 30} />
             </View>
           ),
           headerShown: false,
@@ -110,7 +114,7 @@ export default function TabLayout() {
           title: 'Account',
           tabBarIcon: ({ focused }) => (
             <View style={{ alignItems: 'center', justifyContent: 'center', height: 60, width: 60, }}>
-              <MaterialCommunityIcons name="account" color={Colors.light.tint} size={focused? 37:30} />
+              <MaterialCommunityIcons name="account" color={Colors.light.tint} size={focused ? 37 : 30} />
             </View>
           ),
         }}
