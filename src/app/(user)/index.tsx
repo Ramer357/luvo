@@ -4,14 +4,14 @@ import EditScreenInfo from '@/components/EditScreenInfo';
 import { Text, View } from '@/components/Themed';
 import { Button } from 'react-native-elements';
 import { useRouter } from 'expo-router';
+import { useAuth } from '@/providers/AuthProvider';
 
 export default function TabOneScreen() {
   const router = useRouter();
+  const {session, profile,isAdmin} = useAuth();
   return (
     <View style={styles.container}>
-      <Button title={'GO TO SIGN IN'} onPress={()=> router.push("/(auth)/sign-in")}>
-        <Text>SAL</Text>
-      </Button>
+      <Button title={'GO TO SIGN IN'} onPress={()=> router.push("/(auth)/sign-in")} />
     </View>
   );
 }

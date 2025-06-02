@@ -1,32 +1,60 @@
-import { ImageBackground, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native'
-import React from 'react'
-import { Stack } from 'expo-router'
+import { Alert, ImageBackground, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native'
+import React, { useState } from 'react'
+import { Stack, useRouter } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { FontAwesome } from '@expo/vector-icons'
+import { Entypo, FontAwesome } from '@expo/vector-icons'
 import { Button } from 'react-native-elements'
 import Colors from '@/constants/Colors'
+import { supabase } from '@/lib/supabase'
 
 const SignIn = () => {
-    const handleLogIn = () => {
-        console.warn("Log in");
+
+    const [email, setEmail] = useState<string>('');
+    const [password, setPassword] = useState<string>('');
+    const [loading, setLoading] = useState<boolean>();
+    const [passShown, setPassShown] = useState<boolean>(false);
+
+    const router = useRouter();
+
+    const handleLogIn = async() => {
+        setLoading(true);
+        const {error} = await supabase.auth.signInWithPassword({
+            email,
+            password
+        })
+        if(error) {
+            Alert.alert(error.message);
+            setLoading(false);
+        }
+        else{
+            router.push('/(user)');
+        }
+    }
+    const createNewAcc = () => {
+        router.push('/sign-up');
     }
   return (
     <SafeAreaView style={styles.container}>
         <Stack.Screen options={{headerShown: false}} />
         <ImageBackground source={require('@assets/images/gradient5.png')} style={{flex: 1}} imageStyle={{opacity: 0.8}}>
+
             <View style={styles.emailContainer}>
                 <FontAwesome name='envelope' size={25} style={{marginHorizontal: 10,}} color={'black'} />
                 <View style={styles.separator} />
-                <TextInput placeholder='E-mail' style={styles.emailInput} placeholderTextColor={'black'} />
+                <TextInput placeholder='E-mail' value={email} onChangeText={setEmail} style={styles.emailInput} placeholderTextColor={'gray'} />
             </View>
             <View style={styles.passContainer}>
                 <FontAwesome name='lock' size={28} style={{marginHorizontal: 13}} color={'black'} />
                 <View style={styles.separator} />
-                <TextInput placeholder='Password' style={styles.emailInput} placeholderTextColor={'black'}/>
+                <TextInput placeholder='Password'  value={password} secureTextEntry={!passShown} onChangeText={setPassword} style={styles.emailInput} placeholderTextColor={'gray'}/>
+                <Entypo name= {passShown ? 'eye' : 'eye-with-line'} size={28} color={'gray'} style={{marginRight: 10}} onPress={() => setPassShown((prev) => !prev)} />
             </View>
 
             <TouchableOpacity onPress={handleLogIn} style={styles.buttonContainer}>
                 <Text style={styles.buttonText}>Log In</Text>
+            </TouchableOpacity>
+            <TouchableOpacity onPress={createNewAcc} style={styles.newButtonContainer}>
+                <Text style={styles.newButtonText}>Create new account</Text>
             </TouchableOpacity>
       </ImageBackground>
     </SafeAreaView>
@@ -40,8 +68,9 @@ const styles = StyleSheet.create({
         flex: 1,
         height: 100,
     },
+
     emailContainer: {
-        top: '45%',
+        top: '40%',
         left: '5%',
         flexDirection: 'row',
         alignItems: 'center',
@@ -64,7 +93,7 @@ const styles = StyleSheet.create({
         marginHorizontal: 8,
     },
     passContainer: {
-        top: '48%',
+        top: '42%',
         left: '5%',
         flexDirection: 'row',
         alignItems: 'center',
@@ -81,13 +110,14 @@ const styles = StyleSheet.create({
 
     buttonContainer:{
         position: 'absolute',
-        bottom: 200,
+        bottom: 230,
         backgroundColor: Colors.light.tint,
         padding: 10,
-        borderRadius: 40,
+        borderRadius: 10,
         alignContent: 'center',
         alignItems: 'center',
-
+        elevation: 10,
+        shadowColor: 'blue',
 
         left: '5%',
         right: '5%',
@@ -96,5 +126,23 @@ const styles = StyleSheet.create({
         fontSize: 20,
         color: 'white',
         fontWeight: '600'
+    },
+    newButtonContainer:{
+        position: 'absolute',
+        bottom: 100,
+        // backgroundColor: Colors.light.tint,
+        padding: 10,
+        borderRadius: 10,
+        alignContent: 'center',
+        alignItems: 'center',
+
+
+        left: '5%',
+        right: '5%',
+    },
+    newButtonText:{
+        fontSize: 20,
+        color: Colors.light.tint,
+        fontWeight: '700'
     },
 })
