@@ -11,8 +11,9 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import IndexScreen from './index';
 import TabTwoScreen from './two';
 import wardrobe from './wardrobe';
-import Post from './post';
+import Post from '../post';
 import FriendList from './friendlist';
+import TakePhoto from './takePhoto';
 
 // You can explore the built-in icon families and icons on the web at https://icons.expo.fyi/
 function TabBarIcon(props: {
@@ -82,9 +83,9 @@ export default function TabLayout() {
         component={FriendList}
       />
       <Tab.Screen
-        name="post"
+        name="takePhoto"
         options={{
-          title: 'Post',
+          title: 'TakePhoto',
           tabBarIcon: ({ focused }) => (
             <View style={{ alignItems: 'center', justifyContent: 'center', height: 70, width: 70, bottom: 0 }}>
               <Entypo name="circle-with-plus" color={Colors.light.tint} size={70} />
@@ -93,7 +94,7 @@ export default function TabLayout() {
           headerShown: false,
           tabBarStyle: { display: 'none' }, // Hide the tab bar on this screen
         }}
-        component={Post}
+        component={TakePhoto}
       />
       <Tab.Screen
         name="wardrobe"
