@@ -108,6 +108,7 @@ const channels = supabase.channel('profiles-subscribtion')
           <Avatar
             size={100}
             url={avatarUrl}
+            showButton={true}
             onUpload={async (url: string) => {
               if(avatarUrl && !avatarUrl.includes('defaultavatar')){
                 await deleteAvatar(avatarUrl);

@@ -48,3 +48,21 @@ export const useGetUserInfo = (userId : string) => {
         
     })
 }
+
+export const useGetUsers = () => {
+    const {session} = useAuth();
+
+    if(!session?.user) throw new Error("No user on this session!");
+    return useQuery({
+        queryKey:['profiles'],
+        queryFn: async () => {
+            const {data, error} = await supabase
+                .from('profiles')
+                .select('*');
+            if(error) throw new Error(error.message);
+
+            return data;
+        },
+        
+    })
+}
