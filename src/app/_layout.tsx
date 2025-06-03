@@ -9,6 +9,7 @@ import { NavigationContainer } from '@react-navigation/native';
 
 import { useColorScheme } from '@/components/useColorScheme';
 import AuthProvider from '@/providers/AuthProvider';
+import Toast from 'react-native-toast-message';
 
 export {
   // Catch any errors thrown by the Layout component.
@@ -60,6 +61,7 @@ function RootLayoutNav() {
           <Stack.Screen name="post" options={{ headerShown: false }} />
           <Stack.Screen name="modal" options={{ presentation: 'modal' }} />
         </Stack>
+        <Toast />
       </AuthProvider>
     </ThemeProvider>
   );

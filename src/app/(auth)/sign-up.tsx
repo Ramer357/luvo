@@ -15,6 +15,7 @@ const SignUp = () => {
     const [passShown, setPassShown] = useState<boolean>(false);
 
     const router = useRouter();
+
     const handleSignUp = async() => {
         setLoading(true);
         if(!username) return Alert.alert("Please enter a username!");

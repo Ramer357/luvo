@@ -14,6 +14,7 @@ import wardrobe from './wardrobe';
 import Post from '../post';
 import FriendList from './friendlist';
 import TakePhoto from './takePhoto';
+import { BlurView } from 'expo-blur';
 
 // You can explore the built-in icon families and icons on the web at https://icons.expo.fyi/
 function TabBarIcon(props: {
@@ -33,13 +34,23 @@ export default function TabLayout() {
     <Tab.Navigator
       screenOptions={{
         tabBarShowLabel: false,
+        tabBarBackground: () => (
+            <BlurView 
+              intensity={50}
+              style={{...StyleSheet.absoluteFillObject,
+                borderRadius: 35,
+                overflow:"hidden",
+                backgroundColor:"transparent",
+              }}
+            />
+        ),
         tabBarStyle:
         {
           position: 'absolute',
           bottom: 35,
           left: 30,
           right: 30,
-          backgroundColor: isDarkMode ? '#222' : '#fff',
+          backgroundColor: "transparent",
           borderRadius: 35,
           height: 70,
           width: "100%",
@@ -129,7 +140,7 @@ const styles = StyleSheet.create({
   shadow:
   {
     shadowColor: Colors.light.tint,
-    shadowOffset: { width: 0, height: 8 },
+    shadowOffset: { width: 0, height:5},
     shadowOpacity: 0.25,
     textShadowRadius: 5.5,
     elevation: 10,

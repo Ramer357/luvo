@@ -6,6 +6,7 @@ import { Entypo, FontAwesome } from '@expo/vector-icons'
 import { Button } from 'react-native-elements'
 import Colors from '@/constants/Colors'
 import { supabase } from '@/lib/supabase'
+import Toast from 'react-native-toast-message'
 
 const SignIn = () => {
 
@@ -16,55 +17,60 @@ const SignIn = () => {
 
     const router = useRouter();
 
-    const handleLogIn = async() => {
+    const handleLogIn = async () => {
         setLoading(true);
-        const {error} = await supabase.auth.signInWithPassword({
+        const { error } = await supabase.auth.signInWithPassword({
             email,
             password
         })
-        if(error) {
+        if (error) {
             Alert.alert(error.message);
             setLoading(false);
         }
-        else{
+        else {
+            Toast.show({
+                type: 'success',
+                text1: "Welcome back!👋",
+                text2: "You successfully logged in!📲"
+            });
             router.push('/(user)');
         }
     }
     const createNewAcc = () => {
         router.push('/sign-up');
     }
-  return (
-    <SafeAreaView style={styles.container}>
-        <Stack.Screen options={{headerShown: false}} />
-        <ImageBackground source={require('@assets/images/gradient5.png')} style={{flex: 1}} imageStyle={{opacity: 0.8}}>
+    return (
+        <SafeAreaView style={styles.container}>
+            <Stack.Screen options={{ headerShown: false }} />
+            <ImageBackground source={require('@assets/images/gradient5.png')} style={{ flex: 1 }} imageStyle={{ opacity: 0.8 }}>
 
-            <View style={styles.emailContainer}>
-                <FontAwesome name='envelope' size={25} style={{marginHorizontal: 10,}} color={'black'} />
-                <View style={styles.separator} />
-                <TextInput placeholder='E-mail' value={email} onChangeText={setEmail} style={styles.emailInput} placeholderTextColor={'gray'} />
-            </View>
-            <View style={styles.passContainer}>
-                <FontAwesome name='lock' size={28} style={{marginHorizontal: 13}} color={'black'} />
-                <View style={styles.separator} />
-                <TextInput placeholder='Password'  value={password} secureTextEntry={!passShown} onChangeText={setPassword} style={styles.emailInput} placeholderTextColor={'gray'}/>
-                <Entypo name= {passShown ? 'eye' : 'eye-with-line'} size={28} color={'gray'} style={{marginRight: 10}} onPress={() => setPassShown((prev) => !prev)} />
-            </View>
+                <View style={styles.emailContainer}>
+                    <FontAwesome name='envelope' size={25} style={{ marginHorizontal: 10, }} color={'black'} />
+                    <View style={styles.separator} />
+                    <TextInput placeholder='E-mail' value={email} onChangeText={setEmail} style={styles.emailInput} placeholderTextColor={'gray'} />
+                </View>
+                <View style={styles.passContainer}>
+                    <FontAwesome name='lock' size={28} style={{ marginHorizontal: 13 }} color={'black'} />
+                    <View style={styles.separator} />
+                    <TextInput placeholder='Password' value={password} secureTextEntry={!passShown} onChangeText={setPassword} style={styles.emailInput} placeholderTextColor={'gray'} />
+                    <Entypo name={passShown ? 'eye' : 'eye-with-line'} size={28} color={'gray'} style={{ marginRight: 10 }} onPress={() => setPassShown((prev) => !prev)} />
+                </View>
 
-            <TouchableOpacity onPress={handleLogIn} style={styles.buttonContainer}>
-                <Text style={styles.buttonText}>Log In</Text>
-            </TouchableOpacity>
-            <TouchableOpacity onPress={createNewAcc} style={styles.newButtonContainer}>
-                <Text style={styles.newButtonText}>Create new account</Text>
-            </TouchableOpacity>
-      </ImageBackground>
-    </SafeAreaView>
-  )
+                <TouchableOpacity onPress={handleLogIn} style={styles.buttonContainer}>
+                    <Text style={styles.buttonText}>Log In</Text>
+                </TouchableOpacity>
+                <TouchableOpacity onPress={createNewAcc} style={styles.newButtonContainer}>
+                    <Text style={styles.newButtonText}>Create new account</Text>
+                </TouchableOpacity>
+            </ImageBackground>
+        </SafeAreaView>
+    )
 }
 
 export default SignIn
 
 const styles = StyleSheet.create({
-    container:{
+    container: {
         flex: 1,
         height: 100,
     },
@@ -108,7 +114,7 @@ const styles = StyleSheet.create({
 
     },
 
-    buttonContainer:{
+    buttonContainer: {
         position: 'absolute',
         bottom: 230,
         backgroundColor: Colors.light.tint,
@@ -122,12 +128,12 @@ const styles = StyleSheet.create({
         left: '5%',
         right: '5%',
     },
-    buttonText:{
+    buttonText: {
         fontSize: 20,
         color: 'white',
         fontWeight: '600'
     },
-    newButtonContainer:{
+    newButtonContainer: {
         position: 'absolute',
         bottom: 100,
         // backgroundColor: Colors.light.tint,
@@ -140,7 +146,7 @@ const styles = StyleSheet.create({
         left: '5%',
         right: '5%',
     },
-    newButtonText:{
+    newButtonText: {
         fontSize: 20,
         color: Colors.light.tint,
         fontWeight: '700'
