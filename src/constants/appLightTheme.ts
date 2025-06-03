@@ -8,6 +8,7 @@ const AppLightTheme = {
     card: '#f9f9f9',
     border: '#9F9F9F',
     primary: '#333333',
+    cardElement: '#dadada',
     background: '#ffffff',
   }
 }
