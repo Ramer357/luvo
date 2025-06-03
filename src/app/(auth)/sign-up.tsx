@@ -25,7 +25,8 @@ const SignUp = () => {
             password: password,
             options: {
                 data: {
-                    username
+                    username,
+                    email
                 },
             },
         })
@@ -80,7 +81,7 @@ const styles = StyleSheet.create({
         height: 100,
     },
     userContainer: {
-        top: '38%',
+        top: '28%',
         left: '5%',
         flexDirection: 'row',
         alignItems: 'center',
@@ -94,7 +95,7 @@ const styles = StyleSheet.create({
         shadowColor: 'purple'
     },
     emailContainer: {
-        top: '40%',
+        top: '30%',
         left: '5%',
         flexDirection: 'row',
         alignItems: 'center',
@@ -117,7 +118,7 @@ const styles = StyleSheet.create({
         marginHorizontal: 8,
     },
     passContainer: {
-        top: '42%',
+        top: '32%',
         left: '5%',
         flexDirection: 'row',
         alignItems: 'center',
@@ -134,7 +135,7 @@ const styles = StyleSheet.create({
 
     buttonContainer:{
         position: 'absolute',
-        bottom: 190,
+        bottom: 250,
         backgroundColor: Colors.light.tint,
         padding: 10,
         borderRadius: 10,

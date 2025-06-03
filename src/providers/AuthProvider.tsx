@@ -15,11 +15,13 @@ const AuthContext = createContext<AuthData>({
     isAdmin: false,
     loading: false,
     profile: null,
+    
 })
 
 type Profile = {
     group: string,
     username: string,
+    avatar_url: string,
 }
 
 export default function AuthProvider({children} : PropsWithChildren){
