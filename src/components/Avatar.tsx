@@ -9,10 +9,11 @@ type Props = {
     size: number,
     url: string | null,
     onUpload: (filePath : string) => void,
+    showButton: boolean,
 }
 
 
-const Avatar = ({url, size = 50, onUpload} : Props) => {
+const Avatar = ({url, size = 50, onUpload, showButton} : Props) => {
   const [uploading, setUploading] = useState<boolean>(false);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [modalVisible, setModalVisible] = useState(false);
@@ -138,14 +139,17 @@ const Avatar = ({url, size = 50, onUpload} : Props) => {
         />
         // <View style={[avatarSize, styles.avatar, styles.noImage]} />
       )}
-    <TouchableOpacity
-      style={styles.cameraIconContainer}
-      onPress={()=> setModalVisible(true)}
-      disabled={uploading}
-      accessibilityLabel="Change avatar"
-    >
-      <Feather name="camera" size={20} color="#fff" />
-    </TouchableOpacity>
+    {showButton && (
+      <TouchableOpacity
+        style={styles.cameraIconContainer}
+        onPress={()=> setModalVisible(true)}
+        disabled={uploading}
+        accessibilityLabel="Change avatar"
+      >
+        <Feather name="camera" size={20} color="#fff" />
+      </TouchableOpacity>
+    )}
+
       <Modal
         visible={modalVisible}
         transparent

@@ -15,6 +15,7 @@ import Post from '../post';
 import FriendList from './friendlist';
 import TakePhoto from './takePhoto';
 import { BlurView } from 'expo-blur';
+import ProfilePage from './profile/[id]';
 
 // You can explore the built-in icon families and icons on the web at https://icons.expo.fyi/
 function TabBarIcon(props: {
