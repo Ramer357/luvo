@@ -38,7 +38,7 @@ export default function TabLayout() {
             <BlurView 
               intensity={50}
               style={{...StyleSheet.absoluteFillObject,
-                borderRadius: 35,
+                borderRadius: 36,
                 overflow:"hidden",
                 backgroundColor:"transparent",
               }}
@@ -50,10 +50,10 @@ export default function TabLayout() {
           bottom: 35,
           left: 30,
           right: 30,
-          backgroundColor: "transparent",
-          borderRadius: 35,
-          height: 70,
+          borderRadius: 36,
+          height: 71,
           width: "100%",
+          borderTopWidth: 0,
           ...styles.shadow
         },
         tabBarIconStyle: {
@@ -127,7 +127,7 @@ export default function TabLayout() {
           headerShown: false,
           tabBarIcon: ({ focused }) => (
             <View style={{ alignItems: 'center', justifyContent: 'center', height: 60, width: 60, }}>
-              <MaterialCommunityIcons name="account" color={Colors.light.tint} size={focused ? 37 : 30} />
+              <MaterialCommunityIcons name="account" color={Colors.light.tint} size={focused ? 42 : 35} />
             </View>
           ),
         }}

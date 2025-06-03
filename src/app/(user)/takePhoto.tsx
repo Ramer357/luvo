@@ -104,41 +104,12 @@ export default function TakePhoto() {
   };
 
   const uploadPhoto = async () => {
-    if (!previewUri) return;
-    setIsUploading(true);
+  if (!previewUri) return;
+  setIsUploading(true);
+  router.push({ pathname: "/post", params: { photoUri: previewUri } });
 
-    const fileName = previewUri.split('/').pop() || `photo-${Date.now()}.jpg`;
-    const fileType = 'image/jpeg';
-
-    const fileData = await FileSystem.readAsStringAsync(previewUri, {
-      encoding: FileSystem.EncodingType.Base64,
-    });
-    const fileBuffer = Buffer.from(fileData, 'base64');
-
-    if (!userId) {
-      console.error('No user ID found for upload');
-      setIsUploading(false);
-      return;
-    }
-    const filePath = `${userId}/${fileName}`;
-
-    const { data, error } = await supabase.storage
-      .from('images')
-      .upload(filePath, fileBuffer, {
-        contentType: fileType,
-        upsert: true,
-      });
-
-    setIsUploading(false);
-
-    if (error) {
-      console.error('Upload error:', error);
-    } else {
-      console.log('Uploaded to Supabase:', data);
-      setPreviewUri(null);
-      router.push("/post");
-    }
-  };
+  setIsUploading(false);
+};
 
   if (!permission || !galleryPermission) {
     return <Text>Requesting permissions...</Text>;

@@ -60,7 +60,6 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    top: 20
   },
   title: {
     fontSize: 20,
