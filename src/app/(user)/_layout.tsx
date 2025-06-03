@@ -9,7 +9,7 @@ import { useClientOnlyValue } from '@components/useClientOnlyValue';
 import { Entypo, FontAwesome5, MaterialCommunityIcons } from '@expo/vector-icons';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import IndexScreen from './index';
-import TabTwoScreen from './two';
+import TabTwoScreen from './account';
 import wardrobe from './wardrobe';
 import Post from './post';
 import FriendList from './friendlist';
@@ -109,9 +109,10 @@ export default function TabLayout() {
         component={wardrobe}
       />
       <Tab.Screen
-        name="two"
+        name="account"
         options={{
           title: 'Account',
+          headerShown: false,
           tabBarIcon: ({ focused }) => (
             <View style={{ alignItems: 'center', justifyContent: 'center', height: 60, width: 60, }}>
               <MaterialCommunityIcons name="account" color={Colors.light.tint} size={focused ? 37 : 30} />
