@@ -10,6 +10,7 @@ import { supabase } from '@/lib/supabase';
 import ContentLoader, { Rect } from 'react-content-loader/native';
 import { AntDesign, Entypo } from '@expo/vector-icons';
 import { useLocalSearchParams } from 'expo-router';
+import { decode } from 'base64-arraybuffer';
 import * as FileSystem from 'expo-file-system';
 
 export default function Post() {
@@ -57,9 +58,17 @@ export default function Post() {
       const filePath = `${session.user.id}/${fileName}`;
       const base64WithHeader = `data:${fileType};base64,${fileData}`;
 
+      const byteCharacters = atob(fileData);
+      const byteNumbers = new Array(byteCharacters.length);
+      for (let i = 0; i < byteCharacters.length; i++) {
+        byteNumbers[i] = byteCharacters.charCodeAt(i);
+      }
+      const byteArray = new Uint8Array(byteNumbers);
+
+
       const { data: uploadData, error: uploadError } = await supabase.storage
         .from('images')
-        .upload(filePath, base64WithHeader, {
+        .upload(filePath, byteArray, {
           contentType: fileType,
           upsert: true,
         });
@@ -189,7 +198,6 @@ export default function Post() {
                     placeholderTextColor="#b5b5b5"
                   />
                 </View>
-
               ))}
             </>
           ) : (
