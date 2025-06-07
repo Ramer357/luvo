@@ -8,7 +8,7 @@ import Toast from 'react-native-toast-message';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase';
-import Swiper from 'react-native-deck-swiper';
+// import Swiper from 'react-native-deck-swiper';
 
 export default function TabOneScreen() {
   const router = useRouter();
@@ -83,7 +83,7 @@ export default function TabOneScreen() {
 
   return (
     <View style={styles.container}>
-      <Swiper
+      {/* <Swiper
         key={swiperKey}
         cards={cards}
         renderCard={(post) => (
@@ -114,7 +114,7 @@ export default function TabOneScreen() {
         onSwipedLeft={() => { }}
         onSwipedRight={() => { }}
         onSwipedAll={resetSwiper}
-      />
+      /> */}
     </View>
   );
 }

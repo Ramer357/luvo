@@ -6,11 +6,22 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Entypo, Feather, Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTheme } from '@react-navigation/native';
 import Avatar from '@/components/Avatar';
+import Colors from '@/constants/Colors';
+import useFollowUser, { useGetFollowing } from '@/api/follows';
+import { useAuth } from '@/providers/AuthProvider';
 
 export default function ProfilePage() {
   const {colors} = useTheme();
   const { id } = useLocalSearchParams();
+  const [following, setFollowing] = useState<boolean>(false);
   const userId = Array.isArray(id) ? id[0] : id;
+  const {mutate: followUser} = useFollowUser();
+  const {session} = useAuth();
+  const {data: isFollowing, error} = useGetFollowing(userId);
+
+  useEffect(() => {
+    setFollowing(!!isFollowing);
+  }, [isFollowing]);
 
   type Profile = {
     id: string,
@@ -40,6 +51,7 @@ export default function ProfilePage() {
   };
 
   if (!profile) return <Text>Loading...</Text>;
+  
     
   return (
     <SafeAreaView style={[styles.container, {backgroundColor: colors.background}]}>
@@ -58,7 +70,6 @@ export default function ProfilePage() {
           <TouchableOpacity style={styles.topButton}>
             <Entypo name='dots-three-vertical' size={30} color={colors.text} />
           </TouchableOpacity>
-
         </View>
       </View>
 
@@ -72,7 +83,17 @@ export default function ProfilePage() {
           />
         <View style={styles.credentials}>
           <Text style={styles.userStyle}>{profile?.username}</Text>
+          <Pressable 
+            style={({pressed}) => [
+              pressed ? {backgroundColor: Colors.light.pressedColor} : {backgroundColor: Colors.light.tint},
+              following ? styles.followContainerFollowing : styles.followContainer,
+            ]}
+            onPress={()=>{setFollowing(true);return followUser({following_id:userId})}}
+            >
+            <Text style={{textAlign: 'center', color: following ? 'black' : 'white', fontWeight: '500', fontSize: 20}}>{following ? 'Following' : 'Follow'}</Text>
+          </Pressable>
         </View>
+
       </View>
     </SafeAreaView>
   );
@@ -92,6 +113,20 @@ const styles = StyleSheet.create({
   emailStyle:{
     fontSize: 20,
     fontWeight: '400',
+  },
+  followContainer:{
+    backgroundColor: Colors.light.tint,
+    padding: 5,
+    borderRadius: 10,
+    alignContent: 'center'
+  },
+  followContainerFollowing:{
+    backgroundColor: 'transparent',
+    padding: 5,
+    borderRadius: 10,
+    alignContent: 'center',
+    borderColor: Colors.light.tint,
+    borderWidth: 2
   },
   profilePic: {
     width: 100,

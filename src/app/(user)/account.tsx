@@ -72,20 +72,20 @@ async function deleteAvatar(path: string) {
 
 
 useEffect(()=>{
-const channels = supabase.channel('profiles-subscribtion')
-  .on(
-    'postgres_changes',
-    { event: '*', schema: 'public', table: 'profiles', filter: `id=eq.${session?.user.id}` },
-    (payload) => {
-      queryClient.invalidateQueries({queryKey: ['profiles']});
-      console.log('Change received!', payload);
-    }
-  )
-  .subscribe()
+    const channels = supabase.channel('profiles-subscribtion')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'profiles', filter: `id=eq.${session?.user.id}` },
+        (payload) => {
+          queryClient.invalidateQueries({queryKey: ['profiles']});
+          console.log('Change received!', payload);
+        }
+      )
+      .subscribe()
 
-  return () => {
-    supabase.removeChannel(channels);
-  }
+      return () => {
+        supabase.removeChannel(channels);
+      }
 },[])
 
   return (
