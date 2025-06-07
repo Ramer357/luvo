@@ -36,14 +36,15 @@ export default function TabLayout() {
       screenOptions={{
         tabBarShowLabel: false,
         tabBarBackground: () => (
-            <BlurView 
-              intensity={45}
-              style={{...StyleSheet.absoluteFillObject,
-                borderRadius: 36,
-                overflow:"hidden",
-                backgroundColor:"transparent",
-              }}
-            />
+          <BlurView
+            intensity={45}
+            style={{
+              ...StyleSheet.absoluteFillObject,
+              borderRadius: 36,
+              overflow: "hidden",
+              backgroundColor: "transparent",
+            }}
+          />
         ),
         tabBarStyle:
         {
@@ -67,9 +68,9 @@ export default function TabLayout() {
       <Tab.Screen
         name="index"
         options={{
-          title: 'Home',
+          title: 'For you',
           tabBarIcon: ({ focused }) => (
-            <View style={{ alignItems: 'center', justifyContent: 'center', height: 60, width: 60, }}>
+            <View style={{ alignItems: 'center', justifyContent: 'center', height: 60, width: 60 }}>
               <MaterialCommunityIcons
                 name={focused ? "home" : "home-outline"}
                 color={Colors.light.tint}
@@ -77,7 +78,32 @@ export default function TabLayout() {
               />
             </View>
           ),
-          headerShown: false,
+          headerShown: true,
+          header: () => (
+            <BlurView
+              intensity={45}
+              tint="dark"
+              style={{
+                width: '100%',
+                height: 90,
+                justifyContent: 'flex-end',
+                alignItems: 'center',
+                paddingBottom: 10,
+                position: 'absolute',
+                top: 0,
+                left: 0,
+              }}
+            >
+              <Text style={{
+                color: 'white',
+                fontSize: 28,
+                fontWeight: 'bold',
+                letterSpacing: 1,
+              }}>
+                For you
+              </Text>
+            </BlurView>
+          ),
         }}
         component={IndexScreen}
       />
@@ -142,7 +168,7 @@ const styles = StyleSheet.create({
   shadow:
   {
     shadowColor: Colors.light.tint,
-    shadowOffset: { width: 0, height:5},
+    shadowOffset: { width: 0, height: 5 },
     shadowOpacity: 0.25,
     textShadowRadius: 5.5,
     elevation: 10,

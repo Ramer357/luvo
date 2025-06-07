@@ -211,33 +211,37 @@ export default function TakePhoto() {
               <Ionicons name={flash === 'on' ? 'flash' : 'flash-off'} size={28} color="#fff" />
             </TouchableOpacity>
 
-            {/* Capture */}
-            <TouchableOpacity onPress={takePicture} style={styles.captureButton}>
-              <View style={styles.innerCircle} />
-            </TouchableOpacity>
+            {!galleryVisible && (
+              <>
+                {/* Capture */}
+                <TouchableOpacity onPress={takePicture} style={styles.captureButton}>
+                  <View style={styles.innerCircle} />
+                </TouchableOpacity>
 
-            {/* Toggle Gallery */}
-            <TouchableOpacity
-              onPress={() => setGalleryVisible(true)}
-              style={styles.toggleGalleryButton}
-            >
-              <BlurView
-                intensity={50}
-                tint="dark"
-                style={{
-                  position: 'absolute',
-                  top: 0,
-                  left: 0,
-                  width: 50,
-                  height: 50,
-                  borderRadius: 35,
-                  zIndex: -10,
-                  overflow: 'hidden'
-                }}
-                pointerEvents="box-none"
-              />
-              <MaterialIcons name="photo-library" size={28} color="#fff" />
-            </TouchableOpacity>
+                {/* Toggle Gallery */}
+                <TouchableOpacity
+                  onPress={() => setGalleryVisible(true)}
+                  style={styles.toggleGalleryButton}
+                >
+                  <BlurView
+                    intensity={50}
+                    tint="dark"
+                    style={{
+                      position: 'absolute',
+                      top: 0,
+                      left: 0,
+                      width: 50,
+                      height: 50,
+                      borderRadius: 35,
+                      zIndex: -10,
+                      overflow: 'hidden'
+                    }}
+                    pointerEvents="box-none"
+                  />
+                  <MaterialIcons name="photo-library" size={28} color="#fff" />
+                </TouchableOpacity>
+              </>
+            )}
           </TouchableOpacity>
 
           {/* Gallery Modal */}
@@ -245,6 +249,11 @@ export default function TakePhoto() {
             <Animated.View
               style={[styles.galleryContainer, { transform: [{ translateY: modalAnim }] }]}
             >
+              <BlurView
+                intensity={40}
+                tint="dark"
+                style={StyleSheet.absoluteFill}
+              />
               <Text style={styles.galleryTitle}>Gallery</Text>
               <FlatList
                 data={photos}
@@ -287,7 +296,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'transparent', padding: 10, borderRadius: 30,
   },
   galleryContainer: {
-    position: 'absolute', bottom: -90, left: 0, right: 0, backgroundColor: '#111',
+    position: 'absolute', bottom: -90, left: 0, right: 0, backgroundColor: 'transparent',
     paddingTop: 15, paddingHorizontal: 10, height: '40%',
     borderTopLeftRadius: 20, borderTopRightRadius: 20, zIndex: 20,
   },

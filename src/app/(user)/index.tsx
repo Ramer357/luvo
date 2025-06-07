@@ -1,4 +1,4 @@
-import { ActivityIndicator, StyleSheet, Dimensions, Image } from 'react-native';
+import { ActivityIndicator, StyleSheet, Dimensions, Image, FlatList, ScrollView } from 'react-native';
 import EditScreenInfo from '@/components/EditScreenInfo';
 import { Text, View } from '@/components/Themed';
 import { Button } from 'react-native-elements';
@@ -8,7 +8,6 @@ import Toast from 'react-native-toast-message';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase';
-import Swiper from 'react-native-deck-swiper';
 
 export default function TabOneScreen() {
   const router = useRouter();
@@ -82,47 +81,38 @@ export default function TabOneScreen() {
   }
 
   return (
-    <View style={styles.container}>
-      <Swiper
-        key={swiperKey}
-        cards={cards}
-        renderCard={(post) => (
-          <View style={styles.card}>
-            <View style={styles.cardHeader}>
-              <Image
-                source={{ uri: getAvatarUrl(post.profiles?.avatar_url) }}
-                style={styles.avatar}
-              />
-              <Text style={styles.profileName}>{post.profiles?.username || 'Unknown'}</Text>
-            </View>
+  <View style={styles.container}>
+    <ScrollView
+      contentContainerStyle={{ paddingBottom: 90, alignItems: 'center' }}
+      showsVerticalScrollIndicator={false}
+    >
+      {posts.map((post) => (
+        <View key={post.id?.toString() ?? Math.random().toString()} style={styles.card}>
+          <View style={styles.cardHeader}>
             <Image
-              source={{ uri: post.photo_url }}
-              style={styles.image}
-              resizeMode="cover"
+              source={{ uri: getAvatarUrl(post.profiles?.avatar_url) }}
+              style={styles.avatar}
             />
-            <Text style={styles.bio}>{post.bio}</Text>
+            <Text style={styles.profileName}>{post.profiles?.username || 'Unknown'}</Text>
           </View>
-        )}
-        backgroundColor="black"
-        cardIndex={0}
-        stackSize={3}
-        stackSeparation={15}
-        showSecondCard={true}
-        infinite={false} // disabled to avoid duplicate key issues
-        disableTopSwipe
-        disableBottomSwipe
-        onSwipedLeft={() => { }}
-        onSwipedRight={() => { }}
-        onSwipedAll={resetSwiper}
-      />
-    </View>
-  );
+          <Image
+            source={{ uri: post.photo_url }}
+            style={styles.image}
+            resizeMode="cover"
+          />
+          <Text style={styles.bio}>{post.bio}</Text>
+        </View>
+      ))}
+    </ScrollView>
+  </View>
+);
 }
 
 const { width } = Dimensions.get('window');
 
 const styles = StyleSheet.create({
   container: {
+    marginTop:80,
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
@@ -143,6 +133,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   card: {
+    marginTop:20,
+    marginBottom:30,
     backgroundColor: '#222',
     borderRadius: 16,
     alignItems: 'center',
