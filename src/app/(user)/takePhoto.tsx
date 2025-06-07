@@ -20,6 +20,7 @@ import * as FileSystem from 'expo-file-system';
 import { supabase } from '@/lib/supabase';
 import { Buffer } from 'buffer';
 import { Colors } from 'react-native/Libraries/NewAppScreen';
+import { BlurView } from 'expo-blur';
 
 const screenHeight = Dimensions.get('window').height;
 
@@ -104,12 +105,12 @@ export default function TakePhoto() {
   };
 
   const uploadPhoto = async () => {
-  if (!previewUri) return;
-  setIsUploading(true);
-  router.push({ pathname: "/post", params: { photoUri: previewUri } });
+    if (!previewUri) return;
+    setIsUploading(true);
+    router.push({ pathname: "/post", params: { photoUri: previewUri } });
 
-  setIsUploading(false);
-};
+    setIsUploading(false);
+  };
 
   if (!permission || !galleryPermission) {
     return <Text>Requesting permissions...</Text>;
@@ -170,14 +171,43 @@ export default function TakePhoto() {
                 flash={flash}
               />
             )}
-
             {/* Back */}
             <TouchableOpacity onPress={() => router.push('/(user)')} style={styles.backButton}>
+              <BlurView
+                intensity={50}
+                tint="dark"
+                style={{
+                  position: 'absolute',
+                  top: 0,
+                  left: 0,
+                  width: 50,
+                  height: 50,
+                  borderRadius: 35,
+                  zIndex: -10,
+                  overflow: 'hidden'
+                }}
+                pointerEvents="box-none"
+              />
               <MaterialIcons name="arrow-back" size={32} color="#fff" />
             </TouchableOpacity>
 
             {/* Flash */}
             <TouchableOpacity onPress={toggleFlash} style={styles.flashButton}>
+              <BlurView
+                intensity={50}
+                tint="dark"
+                style={{
+                  position: 'absolute',
+                  top: 0,
+                  left: 0,
+                  width: 50,
+                  height: 50,
+                  borderRadius: 35,
+                  zIndex: -10,
+                  overflow: 'hidden'
+                }}
+                pointerEvents="box-none"
+              />
               <Ionicons name={flash === 'on' ? 'flash' : 'flash-off'} size={28} color="#fff" />
             </TouchableOpacity>
 
@@ -191,6 +221,21 @@ export default function TakePhoto() {
               onPress={() => setGalleryVisible(true)}
               style={styles.toggleGalleryButton}
             >
+              <BlurView
+                intensity={50}
+                tint="dark"
+                style={{
+                  position: 'absolute',
+                  top: 0,
+                  left: 0,
+                  width: 50,
+                  height: 50,
+                  borderRadius: 35,
+                  zIndex: -10,
+                  overflow: 'hidden'
+                }}
+                pointerEvents="box-none"
+              />
               <MaterialIcons name="photo-library" size={28} color="#fff" />
             </TouchableOpacity>
           </TouchableOpacity>
@@ -222,11 +267,11 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#000' },
   cameraContainer: { flex: 1, width: '100%' },
   backButton: {
-    position: 'absolute', top: 40, left: 15, backgroundColor: 'rgba(0,0,0,0.5)',
+    position: 'absolute', top: 40, left: 15, backgroundColor: 'transparent',
     padding: 10, borderRadius: 30, zIndex: 10,
   },
   flashButton: {
-    position: 'absolute', top: 40, right: 15, backgroundColor: 'rgba(0,0,0,0.5)',
+    position: 'absolute', top: 40, right: 15, backgroundColor: 'transparent',
     padding: 10, borderRadius: 30,
   },
   captureButton: {
@@ -239,7 +284,7 @@ const styles = StyleSheet.create({
   },
   toggleGalleryButton: {
     position: 'absolute', bottom: 110, right: 25,
-    backgroundColor: 'rgba(0,0,0,0.5)', padding: 10, borderRadius: 30,
+    backgroundColor: 'transparent', padding: 10, borderRadius: 30,
   },
   galleryContainer: {
     position: 'absolute', bottom: -90, left: 0, right: 0, backgroundColor: '#111',

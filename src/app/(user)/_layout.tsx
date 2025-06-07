@@ -37,7 +37,7 @@ export default function TabLayout() {
         tabBarShowLabel: false,
         tabBarBackground: () => (
             <BlurView 
-              intensity={50}
+              intensity={45}
               style={{...StyleSheet.absoluteFillObject,
                 borderRadius: 36,
                 overflow:"hidden",
@@ -84,10 +84,10 @@ export default function TabLayout() {
       <Tab.Screen
         name="friendlist"
         options={{
-          title: 'Home',
+          title: 'Search',
           tabBarIcon: ({ focused }) => (
             <View style={{ alignItems: 'center', justifyContent: 'center', height: 60, width: 60, }}>
-              <FontAwesome5 name="user-friends" color={Colors.light.tint} size={focused ? 37 : 30} />
+              <FontAwesome5 name="search" color={Colors.light.tint} size={focused ? 37 : 30} />
             </View>
           ),
           headerShown: false,
