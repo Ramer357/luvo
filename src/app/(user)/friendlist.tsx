@@ -5,15 +5,29 @@ import { Text, View } from '@/components/Themed';
 import UserComponent from '@/components/UserComponent';
 import { useGetUsers } from '@/api/profiles';
 import { useEffect } from 'react';
+import { useAuth } from '@/providers/AuthProvider';
+
+type Profile = {
+  id: string
+  username: string,
+  avatar_url: string,
+  email: string,
+}
+type User = {
+  item: Profile
+}
 
 export default function FriendList() {
   const {data: users, error} = useGetUsers();
+  const {session} = useAuth();
+  const filteredUsers = users?.filter(user=> user.id !== session?.user.id) ?? [];
   return (
     <View style={styles.container}>
       <FlatList
-        data={users}
-        renderItem={({item}) => (
-          <UserComponent userId={item.id} avatarUrl={item.avatar_url} username={item.username} />
+        data={filteredUsers}
+        keyExtractor={(item) => item.id}
+        renderItem={({item} : User) => (
+          <UserComponent user={item} />
         )}
         contentContainerStyle={{gap: 0}}
       />
