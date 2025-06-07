@@ -7,6 +7,7 @@ export default {
     background: '#fff',
     tint: tintColorLight,
     tabIconDefault: '#ccc',
+    pressedColor: '#4b0265',
     tabIconSelected: tintColorLight,
   },
   dark: {

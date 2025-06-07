@@ -30,7 +30,6 @@ export const useUpdateProfile = () => {
 
 export const useGetUserInfo = (userId : string) => {
     const {session} = useAuth();
-    const queryClient = useQueryClient();
 
     if(!session?.user) throw new Error("No user on this session!");
     return useQuery({

@@ -34,7 +34,10 @@
     ],
     "experiments": {
       "typedRoutes": true,
-      "tsconfigPaths": true
+      "tsconfigPaths": true,
+      "router" : {
+        "src": "src"
+      }
     }
   }
 }

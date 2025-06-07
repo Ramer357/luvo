@@ -15,7 +15,7 @@ import Post from '../post';
 import FriendList from './friendlist';
 import TakePhoto from './takePhoto';
 import { BlurView } from 'expo-blur';
-import ProfilePage from './profile/[id]';
+// import ProfilePage from './profile/[userId]';
 
 // You can explore the built-in icon families and icons on the web at https://icons.expo.fyi/
 function TabBarIcon(props: {
@@ -108,9 +108,9 @@ export default function TabLayout() {
         component={IndexScreen}
       />
       <Tab.Screen
-        name="friendlist"
+        name="profile"
         options={{
-          title: 'Search',
+          title: 'Friendlist',
           tabBarIcon: ({ focused }) => (
             <View style={{ alignItems: 'center', justifyContent: 'center', height: 60, width: 60, }}>
               <FontAwesome5 name="search" color={Colors.light.tint} size={focused ? 37 : 30} />

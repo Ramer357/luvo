@@ -1,36 +1,38 @@
-import { View, Text, StyleSheet, Image, TouchableOpacity } from 'react-native'
+import { View, Text, StyleSheet, Image, TouchableOpacity, Pressable } from 'react-native'
 import React from 'react'
 import { useTheme } from '@react-navigation/native'
 import Avatar from './Avatar'
 import Colors from '@/constants/Colors'
-import { useRouter } from 'expo-router'
+import { Link, useRouter } from 'expo-router'
 
 type Profile = {
-    username: string,
-    avatarUrl: string,
-    userId: string,
+  id: string
+  username: string,
+  avatar_url: string,
+  email: string,
+}
+type User = {
+  user: Profile
 }
 
-const UserComponent = ({username, avatarUrl, userId} : Profile) => {
+const UserComponent = ({user} : User) => {
     const {colors} = useTheme();
     const router = useRouter();
     const handlePress = () => {
-        router.push(`/(user)/${userId}`);
-    }
+      router.push(`/profile/${user.id}`);
+    };
     return (
-  <TouchableOpacity onPress={handlePress}>
-        <View style={[styles.container, {backgroundColor: 'transparent'}]}>
-            
-                <Avatar
-                    size={50}
-                    url={avatarUrl}
-                    showButton={false}
-                    onUpload={() => {}}
-                />
-                <Text style={{fontSize: 23, fontWeight: '500', marginLeft: 12}}>{username}</Text>
-            
-        </View>
-    </TouchableOpacity>
+        <Pressable onPress={handlePress}>
+          <View style={[styles.container, {backgroundColor: 'transparent'}]}>
+            <Avatar
+              size={50}
+              url={user.avatar_url}
+              showButton={false}
+              onUpload={() => {}}
+            />
+            <Text style={{fontSize: 23, fontWeight: '500', marginLeft: 12}}>{user.username}</Text>
+          </View>
+        </Pressable>
   )
 }
 
