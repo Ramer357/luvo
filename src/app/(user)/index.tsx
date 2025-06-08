@@ -1,4 +1,4 @@
-import { ActivityIndicator, StyleSheet, Dimensions, Image, FlatList, ScrollView } from 'react-native';
+import { ActivityIndicator, StyleSheet, Dimensions, Image, FlatList, ScrollView, TouchableOpacity, TouchableWithoutFeedback, Animated, Easing } from 'react-native';
 import EditScreenInfo from '@/components/EditScreenInfo';
 import { Text, View } from '@/components/Themed';
 import { Button } from 'react-native-elements';
@@ -6,23 +6,43 @@ import { useRouter } from 'expo-router';
 import { useAuth } from '@/providers/AuthProvider';
 import Toast from 'react-native-toast-message';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
+import { Ionicons, MaterialIcons } from '@expo/vector-icons';
+import post from '../post';
 
 export default function TabOneScreen() {
   const router = useRouter();
   const { session, profile, isAdmin } = useAuth();
-
   const [posts, setPosts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [swiperKey, setSwiperKey] = useState(0);
   const supabaseUrl = 'https://dnypqbxkdjvxgnxykhia.supabase.co';
+  const [likedPosts, setLikedPosts] = useState<{ [key: string]: boolean }>({});
+  const [savedPosts, setSavedPosts] = useState<{ [key: string]: boolean }>({});
+  const [updatePending, setUpdatePending] = useState(false);
+  const scaleAnim = useRef(new Animated.Value(0)).current;
+  const opacityAnim = useRef(new Animated.Value(0)).current;
+
 
   const getAvatarUrl = (avatarPath: string) => {
     if (!avatarPath) return 'https://ui-avatars.com/api/?name=User';
     if (avatarPath.startsWith('http')) return avatarPath;
     return `${supabaseUrl}/storage/v1/object/public/avatars/${avatarPath}`;
   };
+
+  const DOUBLE_TAP_DELAY = 300; // milliseconds
+  let lastTap = 0;
+
+  const handleDoubleTapLike = (postId: string, currentLikes: number | null) => {
+    const now = Date.now();
+    if (now - lastTap < DOUBLE_TAP_DELAY) {
+      triggerHeartAnimation(); // show animation
+      handleLike(postId, currentLikes); // like logic
+    }
+    lastTap = now;
+  };
+
 
   const cards = useMemo(() => {
     return posts.map((post, index) => ({
@@ -31,37 +51,104 @@ export default function TabOneScreen() {
     }));
   }, [posts]);
 
-  useEffect(() => {
-  const fetchPosts = async () => {
-    const { data, error } = await supabase
-      .from('posts')
-      .select('*, profiles(username, avatar_url)')
-      .order('created_at', { ascending: false });
-    if (!error) setPosts(data || []);
-    setLoading(false);
+  const triggerHeartAnimation = () => {
+    scaleAnim.setValue(0);
+    opacityAnim.setValue(1);
+
+    Animated.parallel([
+      Animated.timing(scaleAnim, {
+        toValue: 1,
+        duration: 300,
+        easing: Easing.out(Easing.ease),
+        useNativeDriver: true,
+      }),
+      Animated.timing(opacityAnim, {
+        toValue: 0,
+        duration: 700,
+        delay: 200,
+        useNativeDriver: true,
+      }),
+    ]).start();
   };
 
-  fetchPosts(); // initial fetch
+  useEffect(() => {
+    const loadLikedPosts = async () => {
+      const stored = await AsyncStorage.getItem('likedPosts');
+      if (stored) {
+        setLikedPosts(JSON.parse(stored));
+      }
+    };
 
-  const interval = setInterval(fetchPosts, 5000); // fetch every 5 seconds
+    loadLikedPosts();
+  }, []);
 
-  return () => clearInterval(interval); // cleanup on unmount
-}, []);
 
   useEffect(() => {
     const fetchPosts = async () => {
       const { data, error } = await supabase
         .from('posts')
-        .select('*')
+        .select('*, profiles(username, avatar_url)')
         .order('created_at', { ascending: false });
-      if (!error) setPosts(data || []);
-      setLoading(false);
+
+      if (!error) {
+        setPosts(data || []);
+        setLoading(false);
+      }
+      else {
+        console.log('Update succeeded:', data);
+      }
     };
+
     fetchPosts();
   }, []);
 
-  const resetSwiper = () => {
-    setSwiperKey(prev => prev + 1); // Force Swiper re-render
+  const handleLike = async (postId: string, currentCount: number | null) => {
+    if (updatePending) return;
+
+    const alreadyLiked = likedPosts[postId];
+    const safeCount = currentCount ?? 0;
+    const newCount = alreadyLiked ? Math.max(safeCount - 1, 0) : safeCount + 1;
+
+    const updatedLikedPosts = { ...likedPosts, [postId]: !alreadyLiked };
+    setLikedPosts(updatedLikedPosts);
+    await AsyncStorage.setItem('likedPosts', JSON.stringify(updatedLikedPosts));
+
+    setPosts(prev =>
+      prev.map(post =>
+        post.id === postId ? { ...post, likes: newCount } : post
+      )
+    );
+
+    setUpdatePending(true);
+    const { error } = await supabase
+      .from('posts')
+      .update({ likes: newCount })
+      .eq('id', postId);
+    setUpdatePending(false);
+
+    if (error) {
+      console.error('Failed to update likes:', error.message);
+      // Revert
+      setLikedPosts(prev => ({ ...prev, [postId]: alreadyLiked }));
+      setPosts(prev =>
+        prev.map(post =>
+          post.id === postId ? { ...post, likes: safeCount } : post
+        )
+      );
+      await AsyncStorage.setItem('likedPosts', JSON.stringify({ ...likedPosts, [postId]: alreadyLiked }));
+    }
+  };
+
+
+  const handleSave = (post: any) => {
+    setSavedPosts(prev => ({ ...prev, [post.id]: true }));
+    // Save links to wardrobe (local storage or Supabase)
+    // Example: Save to AsyncStorage
+    AsyncStorage.setItem(
+      `wardrobe_${post.id}`,
+      JSON.stringify(post.links)
+    );
+    Toast.show({ type: 'success', text1: 'Saved to wardrobe!' });
   };
 
   if (loading) {
@@ -80,39 +167,63 @@ export default function TabOneScreen() {
     );
   }
 
+
   return (
-  <View style={styles.container}>
-    <ScrollView
-      contentContainerStyle={{ paddingBottom: 90, alignItems: 'center' }}
-      showsVerticalScrollIndicator={false}
-    >
-      {posts.map((post) => (
-        <View key={post.id?.toString() ?? Math.random().toString()} style={styles.card}>
-          <View style={styles.cardHeader}>
-            <Image
-              source={{ uri: getAvatarUrl(post.profiles?.avatar_url) }}
-              style={styles.avatar}
-            />
-            <Text style={styles.profileName}>{post.profiles?.username || 'Unknown'}</Text>
+    <View style={styles.container}>
+      <ScrollView
+        contentContainerStyle={{ paddingBottom: 90, alignItems: 'center' }}
+        showsVerticalScrollIndicator={false}
+      >
+        {posts.map((post) => (
+          <View key={post.id?.toString() ?? Math.random().toString()} style={styles.card}>
+            <View style={styles.cardHeader}>
+              <Image
+                source={{ uri: getAvatarUrl(post.profiles?.avatar_url) }}
+                style={styles.avatar}
+              />
+              <Text style={styles.profileName}>{post.profiles?.username || 'Unknown'}</Text>
+            </View>
+            <TouchableWithoutFeedback onPress={() => handleDoubleTapLike(post.id, post.likes ?? 0)}>
+              <Image
+                source={{ uri: post.photo_url }}
+                style={styles.image}
+                resizeMode="cover"
+              />
+            </TouchableWithoutFeedback>
+            <Text style={styles.bio}>{post.bio}</Text>
+            <View style={{ flexDirection: 'row', backgroundColor: "transparent", top: -45, marginRight: 230 }}>
+              {/* Like Button */}
+              <TouchableOpacity onPress={() => handleLike(post.id, post.likes ?? 0)} style={{ marginRight: 20 }}>
+                <Ionicons
+                  name={likedPosts[post.id] ? 'heart' : 'heart-outline'}
+                  size={28}
+                  color={likedPosts[post.id] ? '#FF0000' : '#fff'}
+                />
+              </TouchableOpacity>
+              <Text style={{ color: '#fff', fontSize: 20, right: 16, top: 1 }}>
+                {post.likes || 0}
+              </Text>
+              {/* Save Button */}
+              <TouchableOpacity onPress={() => handleSave(post)}>
+                <MaterialIcons
+                  name={savedPosts[post.id] ? 'bookmark' : 'bookmark-outline'}
+                  size={28}
+                  color={savedPosts[post.id] ? '#8900b9' : '#fff'}
+                />
+              </TouchableOpacity>
+            </View>
           </View>
-          <Image
-            source={{ uri: post.photo_url }}
-            style={styles.image}
-            resizeMode="cover"
-          />
-          <Text style={styles.bio}>{post.bio}</Text>
-        </View>
-      ))}
-    </ScrollView>
-  </View>
-);
+        ))}
+      </ScrollView>
+    </View>
+  );
 }
 
 const { width } = Dimensions.get('window');
 
 const styles = StyleSheet.create({
   container: {
-    marginTop:80,
+    marginTop: 80,
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
@@ -133,8 +244,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   card: {
-    marginTop:20,
-    marginBottom:30,
+    marginTop: 20,
+    marginBottom: 30,
     backgroundColor: '#222',
     borderRadius: 16,
     alignItems: 'center',
@@ -148,14 +259,14 @@ const styles = StyleSheet.create({
   },
   image: {
     width: '105%',
-    height: '92%',
+    height: '90%',
     borderRadius: 12,
     marginBottom: 16,
   },
   bio: {
     color: 'white',
     fontSize: 18,
-    marginBottom: 8,
+    marginTop: 20,
     textAlign: 'center',
   },
   link: {
