@@ -33,7 +33,7 @@ const SignIn = () => {
                 text1: "Welcome back!👋",
                 text2: "You successfully logged in!📲"
             });
-            router.push('/(user)');
+            router.replace('/(user)');
         }
     }
     const createNewAcc = () => {

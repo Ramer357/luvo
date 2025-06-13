@@ -30,7 +30,7 @@ const UserComponent = ({user} : User) => {
               showButton={false}
               onUpload={() => {}}
             />
-            <Text style={{fontSize: 23, fontWeight: '500', marginLeft: 12}}>{user.username}</Text>
+            <Text style={{fontSize: 23, fontWeight: '500', marginLeft: 12, color:colors.text}}>{user.username}</Text>
           </View>
         </Pressable>
   )

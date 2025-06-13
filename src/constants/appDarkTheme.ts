@@ -5,11 +5,12 @@ const AppDarkTheme = {
   colors: {
     ...DarkTheme.colors,
     text: '#ffffff',
-    card: '#191919',
+    card: '#262626',
     border: '#444859',
-    cardElement: '#2a2a2a',
+    cardElement: '#595959',
     primary: '#f9f9f9',
-    background: '#121212',
+    // background: '#121212',
+    background: '#0d0d0d'
   }
 }
 

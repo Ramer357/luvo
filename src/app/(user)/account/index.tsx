@@ -1,11 +1,11 @@
-import { StyleSheet , Image, TouchableOpacity, useColorScheme, Alert, Pressable, Modal} from 'react-native';
+import { StyleSheet , Image, TouchableOpacity, useColorScheme, Alert, Pressable, Modal, Platform, Appearance} from 'react-native';
 import EditScreenInfo from '@/components/EditScreenInfo';
 import { Text, View } from '@/components/Themed';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '@/providers/AuthProvider';
 import { LinearGradient } from 'expo-linear-gradient';
 import Colors from '@/constants/Colors';
-import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
+import { Feather, Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTheme } from '@react-navigation/native';
 import { useContext, useEffect, useState } from 'react';
 import Avatar from '@/components/Avatar';
@@ -114,13 +114,29 @@ const handleFollowingList = () => {
 const handleFollowerList = () => {
     router.push('/(user)/account/followers');
 }
-
+const colorScheme = useColorScheme();
+const [scheme, setScheme] = useState(colorScheme);
+function toggleColorScheme(){
+  if(Platform.OS !== 'web'){
+    const newScheme = scheme === 'dark' ? 'light' : 'dark';
+    Appearance.setColorScheme(newScheme);
+    setScheme(newScheme);
+  }
+}
   return (
     <SafeAreaView style={[styles.container, {backgroundColor: colors.background}]}>
       <View style={[styles.header, {backgroundColor: colors.background}]}>
         <Text style={{fontSize: 30, fontWeight: '600', color: colors.text}}>Profile</Text>
         <View style={{flexDirection: 'row', alignItems: 'center', backgroundColor: colors.background}}>
 
+          <TouchableOpacity onPress={toggleColorScheme} style={styles.topButton}>
+            {scheme === 'dark' ? (
+              <Feather name='moon' size={30} color={colors.text} />
+            ) : (
+              <Feather name='sun' size={30} color={colors.text} />
+            )}
+            
+          </TouchableOpacity>
           <TouchableOpacity style={styles.topButton}>
             <Feather name='settings' size={30} color={colors.text} />
           </TouchableOpacity>
@@ -163,18 +179,6 @@ const handleFollowerList = () => {
         </View>
 
         <View style={styles.separator} />
-        <Modal
-          animationType="slide"
-          transparent={false}
-          visible={followingModal}
-          onRequestClose={() => {
-            setFollowingModal((prev) => !prev);
-          }}>
-          <View style={{...styles.modalContainer, backgroundColor: colors.background}}>
-            <Text style={{fontSize: 30, fontWeight: '600', textAlign: 'center'}}>Hello world!</Text>
-          </View>
-        </Modal>
-
 
       <View style={[styles.logOutButton, {backgroundColor: colors.background}]}>
         <TouchableOpacity onPress={handleLogOut} style={{flexDirection: 'row', alignItems: 'center'}}>
@@ -193,6 +197,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'white'
   },
   followContainer:{
+    backgroundColor: 'transparent',
     marginVertical: 15,
     flexDirection: 'row',
     alignItems: 'center',

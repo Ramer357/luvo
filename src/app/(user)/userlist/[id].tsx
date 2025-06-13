@@ -93,7 +93,7 @@ export default function ProfilePage() {
             onUpload={()=>{}}
           />
         <View style={styles.credentials}>
-          <Text style={styles.userStyle}>{profile?.username}</Text>
+          <Text style={{...styles.userStyle, color: colors.text}}>{profile?.username}</Text>
           <Pressable 
             style={({pressed}) => [
 
@@ -102,7 +102,7 @@ export default function ProfilePage() {
             ]}
             onPress={handleFollow}
             >
-            <Text style={{textAlign: 'center', color: following ? 'black' : 'white', fontWeight: '500', fontSize: 20}}>{following ? 'Following' : 'Follow'}</Text>
+            <Text style={{textAlign: 'center', color: 'white', fontWeight: '500', fontSize: 20}}>{following ? 'Following' : 'Follow'}</Text>
           </Pressable>
         </View>
 

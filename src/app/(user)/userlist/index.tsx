@@ -1,11 +1,13 @@
-import { FlatList, StyleSheet } from 'react-native';
+import { FlatList, Pressable, StyleSheet, TextInput } from 'react-native';
 
 import EditScreenInfo from '@/components/EditScreenInfo';
 import { Text, View } from '@/components/Themed';
 import UserComponent from '@/components/UserComponent';
 import { useGetUsers } from '@/api/profiles';
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '@/providers/AuthProvider';
+import { useTheme } from '@react-navigation/native';
+import { AntDesign, FontAwesome } from '@expo/vector-icons';
 
 type Profile = {
   id: string
@@ -18,19 +20,63 @@ type User = {
 }
 
 export default function FriendList() {
-  const {data: users, error} = useGetUsers();
+  const {colors} = useTheme();
   const {session} = useAuth();
+  const {data: users, error} = useGetUsers();
+
+  const searchRef = useRef<TextInput>(null);
+
+  const [search, setSearch] = useState<string>('');
+  const [loading, setLoading] = useState<boolean>(false);
+
   const filteredUsers = users?.filter(user=> user.id !== session?.user.id) ?? [];
+  const [debouncedSearch, setDebouncedSearch] = useState(search);
+  const filteredUsersBySearch = filteredUsers.filter((item) => item.username.toLowerCase().includes(debouncedSearch.toLowerCase().trim()));
+  
+
+
+  const clearSearch = () => {
+    setSearch('');
+    searchRef.current?.clear();
+  }
+
+  useEffect(() => {
+    const handler = setTimeout(() => {
+      setDebouncedSearch(search);
+    }, 300);
+
+    return () => clearTimeout(handler);
+  }, [search]);
+
+  // useEffect(() => {
+  //   setSearch(debouncedSearch);
+  // }, [debouncedSearch]);
   return (
-    <View style={styles.container}>
-      <FlatList
-        data={filteredUsers}
-        keyExtractor={(item) => item.id}
-        renderItem={({item} : User) => (
-          <UserComponent user={item} />
-        )}
-        contentContainerStyle={{gap: 0}}
-      />
+    <View style={{...styles.container, backgroundColor: colors.background}}>
+      <View style={{backgroundColor: colors.card, ...styles.searchBar}}>
+        <View style={{flexDirection: 'row', borderRadius: 5, backgroundColor: colors.card}}>
+          <FontAwesome name='search' size={20} color={colors.cardElement} style={{margin: 8}}/>
+          <TextInput ref={searchRef} placeholder='Search user...' placeholderTextColor={colors.cardElement} style={{color: colors.text}} onChangeText={setSearch}  />
+        </View>
+        <Pressable onPress={clearSearch} style={({pressed}) => [
+            pressed ? {opacity : 0.17} : {opacity: 1},
+            {marginRight: 10,}
+          ]}>
+          <AntDesign name='closecircle' size={20} color={colors.cardElement} />
+        </Pressable>
+      </View>
+      
+      {debouncedSearch.trim() && (
+        <FlatList
+          data={filteredUsersBySearch}
+          keyExtractor={(item) => item.id}
+          renderItem={({item} : User) => (
+            <UserComponent user={item} />
+          )}
+          contentContainerStyle={{gap: 0}}
+        />
+      )}
+
     </View>
   );
 }
@@ -49,5 +95,12 @@ const styles = StyleSheet.create({
     marginVertical: 30,
     height: 1,
     width: '80%',
+  },
+  searchBar:{
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: 5,
+    width: '95%',
+    justifyContent: 'space-between'
   },
 });
