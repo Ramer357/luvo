@@ -62,7 +62,6 @@ function RootLayoutNav() {
             <Stack.Screen name="(auth)" options={{ headerShown: false }} />
             <Stack.Screen name="post" options={{ headerShown: false }} />
             <Stack.Screen name="modal" options={{ presentation: 'modal' }} />
-            <Stack.Screen name='profile/[id]' options={{headerShown: false}} />
           </Stack>
           <Toast />
       </AuthProvider>

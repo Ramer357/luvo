@@ -1,4 +1,4 @@
-import { StyleSheet , Image, TouchableOpacity, useColorScheme, Alert} from 'react-native';
+import { StyleSheet , Image, TouchableOpacity, useColorScheme, Alert, Pressable, Modal} from 'react-native';
 import EditScreenInfo from '@/components/EditScreenInfo';
 import { Text, View } from '@/components/Themed';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -14,6 +14,7 @@ import { useUpdateProfile } from '@/api/profiles';
 import { isLoading } from 'expo-font';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
+import { useGetFollowerList, useGetFollowing, useGetFollowingList } from '@/api/follows';
 
 export default function TabTwoScreen() {
   const {colors} = useTheme();
@@ -22,23 +23,41 @@ export default function TabTwoScreen() {
   const {profile, session} = useAuth();
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const {mutate: updateUser} = useUpdateProfile();
+  const {data: followers} = useGetFollowerList();
+  const {data: following} = useGetFollowingList();
+  const [followingModal, setFollowingModal] = useState<boolean>(false);
   const queryClient = useQueryClient();
-
   useEffect(()=> {
     if(profile?.avatar_url){
       setAvatarUrl(profile.avatar_url);
     }
   },[profile])
 
-  const handleLogOut = async() => {
-    const {error} = await supabase.auth.signOut();
-    if(error) throw new Error(error.message);
+  // const handleLogOut = async() => {
+  //   const {error} = await supabase.auth.signOut();
+  //   if(error) throw new Error(error.message);
     
-    setAvatarUrl('');
-    queryClient.clear();
-    
-  }
-
+  //   setAvatarUrl('');
+  //   queryClient.clear();
+  //   router.replace('/sign-in');
+  // }
+  const handleLogOut = () => {
+    Alert.alert(
+      'Are you sure?',
+      'Do you really want to log out?',
+      [
+        { text: 'No', style: 'cancel' },
+        {
+          text: 'Yes',
+          onPress: async () => {
+            queryClient.clear();
+            await supabase.auth.signOut();
+            router.replace('/sign-in');
+          }
+        },
+      ]
+    );
+  };
   async function updateProfile({
     avatar_url,
     username,
@@ -46,8 +65,9 @@ export default function TabTwoScreen() {
     avatar_url: string,
     username: string
   }) {
+    setLoading(true);
     try {
-      setLoading(true);
+      
       updateUser({username, avatar_url});
     } catch (error) {
       if (error instanceof Error) {
@@ -88,6 +108,13 @@ useEffect(()=>{
       }
 },[])
 
+const handleFollowingList = () => {
+    router.push('/(user)/account/following');
+}
+const handleFollowerList = () => {
+    router.push('/(user)/account/followers');
+}
+
   return (
     <SafeAreaView style={[styles.container, {backgroundColor: colors.background}]}>
       <View style={[styles.header, {backgroundColor: colors.background}]}>
@@ -100,28 +127,55 @@ useEffect(()=>{
 
         </View>
       </View>
-      <View style={styles.topStats}>
-        {loading && (
-          <Text>Loading...</Text>
-        )}
-        {!loading && (
-          <Avatar
-            size={100}
-            url={avatarUrl}
-            showButton={true}
-            onUpload={async (url: string) => {
-              if(avatarUrl && !avatarUrl.includes('defaultavatar')){
-                await deleteAvatar(avatarUrl);
-              }
-              setAvatarUrl(url)
-              updateProfile({ username: profile?.username || '',avatar_url: url })
-            }}
-          />
-        )}
-        <View style={styles.credentials}>
-          <Text style={styles.userStyle}>{profile?.username}</Text>
+
+        <View style={styles.topStats}>
+            <Avatar
+              size={120}
+              url={avatarUrl}
+              showButton={true}
+              onUpload={async (url: string) => {
+                if(avatarUrl && !avatarUrl.includes('defaultavatar')){
+                  await deleteAvatar(avatarUrl);
+                }
+                setAvatarUrl(url)
+                updateProfile({ username: profile?.username || '',avatar_url: url })
+              }}
+            />
+
+          <View style={styles.credentials}>
+            <Text style={{fontSize: 30, fontWeight: '600', color: colors.text}}>{profile?.display_name}</Text>
+            <Text style={styles.userStyle}>@{profile?.username}</Text>
+          </View>
+        </View>          
+        <View style={styles.separator} />
+
+        <View style={styles.followContainer}>
+
+          <Pressable style={styles.followerList} onPress={handleFollowingList}>
+            <Text style={{fontSize: 25, fontWeight: '600'}}>{following?.length}</Text>
+            <Text style={{fontSize: 18, fontWeight: '400', opacity: 0.5}}>Following</Text>
+          </Pressable>
+          <Pressable style={styles.followerList} onPress={handleFollowerList}>
+            <Text style={{fontSize: 25, fontWeight: '600'}}>{followers?.length}</Text>
+            <Text style={{fontSize: 18, fontWeight: '400', opacity: 0.5}}>Followers</Text>
+          </Pressable>
+
         </View>
-      </View>
+
+        <View style={styles.separator} />
+        <Modal
+          animationType="slide"
+          transparent={false}
+          visible={followingModal}
+          onRequestClose={() => {
+            setFollowingModal((prev) => !prev);
+          }}>
+          <View style={{...styles.modalContainer, backgroundColor: colors.background}}>
+            <Text style={{fontSize: 30, fontWeight: '600', textAlign: 'center'}}>Hello world!</Text>
+          </View>
+        </Modal>
+
+
       <View style={[styles.logOutButton, {backgroundColor: colors.background}]}>
         <TouchableOpacity onPress={handleLogOut} style={{flexDirection: 'row', alignItems: 'center'}}>
           <MaterialCommunityIcons name="logout" size={20} color="red" style={{ marginRight: 10 }} />
@@ -138,10 +192,28 @@ const styles = StyleSheet.create({
     padding: 10,
     backgroundColor: 'white'
   },
+  followContainer:{
+    marginVertical: 15,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-around'
+  },
+  modalContainer:{
+    flex: 1,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+
+  },
   userStyle: {
-    fontSize: 25,
-    fontWeight: '600',
-    marginLeft: 20,
+    fontSize: 20,
+    fontWeight: '400',
+    opacity: 0.5
+
+  },
+  separator:{
+    width: '100%',
+    backgroundColor: '#ccc',
+    height: 0.6,
   },
   emailStyle:{
     fontSize: 20,
@@ -150,24 +222,28 @@ const styles = StyleSheet.create({
   profilePic: {
     width: 100,
     aspectRatio: 1,
-    marginRight: 10,
     alignSelf: 'flex-start',
   },
   credentials:{
-      backgroundColor: 'transparent'
+      backgroundColor: 'transparent',
+      alignItems: 'center'
   },
   topStats:{
-    flexDirection: 'row',
+    // flexDirection: 'row',
+    flex: 0.4,
     alignItems: 'center',
+    justifyContent: 'center',
     paddingTop: 30,
     backgroundColor: 'transparent',
     borderRadius: 20,
-    justifyContent: 'flex-start',
   },
   header:{
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between'
+  },
+  followerList:{
+    alignItems: 'center'
   },
 
   topButton: {

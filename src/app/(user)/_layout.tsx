@@ -1,19 +1,12 @@
 import React from 'react';
 import FontAwesome from '@expo/vector-icons/FontAwesome';
-import { Link, Tabs } from 'expo-router';
-import { Pressable, StyleSheet, View, Text } from 'react-native';
+import { Link, Stack, Tabs } from 'expo-router';
+import { StyleSheet, View, Text } from 'react-native';
 
 import Colors from '@/constants/Colors';
 import { useColorScheme } from '@components/useColorScheme';
-import { useClientOnlyValue } from '@components/useClientOnlyValue';
 import { Entypo, FontAwesome5, MaterialCommunityIcons } from '@expo/vector-icons';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import IndexScreen from './index';
-import TabTwoScreen from './account';
-import wardrobe from './wardrobe';
-import Post from '../post';
-import FriendList from './friendlist';
-import TakePhoto from './takePhoto';
 import { BlurView } from 'expo-blur';
 // import ProfilePage from './profile/[userId]';
 
@@ -25,14 +18,14 @@ function TabBarIcon(props: {
   return <FontAwesome size={28} style={{ marginBottom: -3 }} {...props} />;
 }
 
-const Tab = createBottomTabNavigator();
+// const Tab = createBottomTabNavigator();
 
 export default function TabLayout() {
   const colorScheme = useColorScheme();
   const isDarkMode = colorScheme === 'dark';
 
   return (
-    <Tab.Navigator
+    <Tabs
       screenOptions={{
         tabBarShowLabel: false,
         tabBarBackground: () => (
@@ -65,7 +58,7 @@ export default function TabLayout() {
           top: 15,
         },
       }}>
-      <Tab.Screen
+      <Tabs.Screen
         name="index"
         options={{
           title: 'For you',
@@ -105,12 +98,12 @@ export default function TabLayout() {
             </BlurView>
           ),
         }}
-        component={IndexScreen}
+        // component={IndexScreen}
       />
-      <Tab.Screen
-        name="profile"
+      <Tabs.Screen
+        name="userlist"
         options={{
-          title: 'Friendlist',
+          title: 'Userlist',
           tabBarIcon: ({ focused }) => (
             <View style={{ alignItems: 'center', justifyContent: 'center', height: 60, width: 60, }}>
               <FontAwesome5 name="search" color={Colors.light.tint} size={focused ? 37 : 30} />
@@ -118,9 +111,9 @@ export default function TabLayout() {
           ),
           headerShown: false,
         }}
-        component={FriendList}
+        // component={FriendList}
       />
-      <Tab.Screen
+      <Tabs.Screen
         name="takePhoto"
         options={{
           title: 'TakePhoto',
@@ -132,9 +125,9 @@ export default function TabLayout() {
           headerShown: false,
           tabBarStyle: { display: 'none' }, // Hide the tab bar on this screen
         }}
-        component={TakePhoto}
+        // component={TakePhoto}
       />
-      <Tab.Screen
+      <Tabs.Screen
         name="wardrobe"
         options={{
           title: 'Wardrobe',
@@ -145,9 +138,9 @@ export default function TabLayout() {
           ),
           headerShown: false,
         }}
-        component={wardrobe}
+        // component={wardrobe}
       />
-      <Tab.Screen
+      <Tabs.Screen
         name="account"
         options={{
           title: 'Account',
@@ -158,9 +151,9 @@ export default function TabLayout() {
             </View>
           ),
         }}
-        component={TabTwoScreen}
+        // component={TabTwoScreen}
       />
-    </Tab.Navigator>
+    </Tabs>
   );
 }
 

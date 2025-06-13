@@ -93,7 +93,7 @@ export default function TabOneScreen() {
               source={{ uri: getAvatarUrl(post.profiles?.avatar_url) }}
               style={styles.avatar}
             />
-            <Text style={styles.profileName}>{post.profiles?.username || 'Unknown'}</Text>
+            <Text style={styles.profileName}>{post.profiles?.username || 'Loading...'}</Text>
           </View>
           <Image
             source={{ uri: post.photo_url }}

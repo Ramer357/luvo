@@ -2,7 +2,7 @@ import { Alert, ImageBackground, StyleSheet, Text, TextInput, TouchableOpacity, 
 import React, { useState } from 'react'
 import { Stack, useRouter } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { Entypo, FontAwesome } from '@expo/vector-icons'
+import { AntDesign, Entypo, FontAwesome } from '@expo/vector-icons'
 import { Button } from 'react-native-elements'
 import Colors from '@/constants/Colors'
 import { supabase } from '@/lib/supabase'
@@ -13,12 +13,15 @@ const SignUp = () => {
     const [password, setPassword] = useState<string>('');
     const [loading, setLoading] = useState<boolean>();
     const [passShown, setPassShown] = useState<boolean>(false);
+    const [displayName, setDisplayName] = useState<string>('');
 
     const router = useRouter();
 
     const handleSignUp = async() => {
         setLoading(true);
         if(!username) return Alert.alert("Please enter a username!");
+        if(username.toLowerCase() !== username) return Alert.alert("Please do not use capital letters in your username!");
+        if(!displayName) return Alert.alert("Please enter a display name!");
         if(username.includes(' ')) return Alert.alert("Please do not use spaces in your username!");
         const { data, error } = await supabase.auth.signUp({
             email: email,
@@ -26,6 +29,7 @@ const SignUp = () => {
             options: {
                 data: {
                     username,
+                    display_name: displayName,
                     email
                 },
             },
@@ -49,6 +53,11 @@ const SignUp = () => {
                 <FontAwesome name='user' size={25} style={{marginHorizontal: 10,}} color={'black'} />
                 <View style={styles.separator} />
                 <TextInput placeholder='Username' value={username} onChangeText={setUsername} style={styles.emailInput} placeholderTextColor={'gray'} />
+            </View>
+            <View style={styles.displayNameContainer}>
+                <AntDesign name='profile' size={25} style={{marginHorizontal: 10,}} color={'black'} />
+                <View style={styles.separator} />
+                <TextInput placeholder='Display name' value={displayName} onChangeText={setDisplayName} style={styles.emailInput} placeholderTextColor={'gray'} />
             </View>
             <View style={styles.emailContainer}>
                 <FontAwesome name='envelope' size={25} style={{marginHorizontal: 10,}} color={'black'} />
@@ -80,8 +89,22 @@ const styles = StyleSheet.create({
         flex: 1,
         height: 100,
     },
-    userContainer: {
+    displayNameContainer: {
         top: '28%',
+        left: '5%',
+        flexDirection: 'row',
+        alignItems: 'center',
+        borderRadius: 20,
+        borderWidth: 0,
+        backgroundColor: 'white',
+        width: '90%',
+        padding: 5,
+        height: 60,
+        elevation: 10,
+        shadowColor: 'purple'
+    },
+    userContainer: {
+        top: '26%',
         left: '5%',
         flexDirection: 'row',
         alignItems: 'center',
@@ -135,7 +158,7 @@ const styles = StyleSheet.create({
 
     buttonContainer:{
         position: 'absolute',
-        bottom: 250,
+        bottom: 200,
         backgroundColor: Colors.light.tint,
         padding: 10,
         borderRadius: 10,

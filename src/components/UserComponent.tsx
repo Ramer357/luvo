@@ -19,7 +19,7 @@ const UserComponent = ({user} : User) => {
     const {colors} = useTheme();
     const router = useRouter();
     const handlePress = () => {
-      router.push(`/profile/${user.id}`);
+      router.push(`/(user)/userlist/${user.id}`);
     };
     return (
         <Pressable onPress={handlePress}>

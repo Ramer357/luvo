@@ -22,6 +22,7 @@ type Profile = {
     group: string,
     username: string,
     avatar_url: string,
+    display_name: string,
 }
 
 export default function AuthProvider({children} : PropsWithChildren){

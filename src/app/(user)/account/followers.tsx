@@ -1,0 +1,75 @@
+import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native'
+import React, { useEffect, useState } from 'react'
+import { SafeAreaView } from 'react-native-safe-area-context'
+import { useGetFollowerList, useGetFollowingList } from '@/api/follows'
+import UserComponent from '@/components/UserComponent'
+import { useGetUserById, useGetUsers } from '@/api/profiles'
+import { useAuth } from '@/providers/AuthProvider'
+import { supabase } from '@/lib/supabase'
+import { Ionicons } from '@expo/vector-icons'
+import { useTheme } from '@react-navigation/native'
+import { useRouter } from 'expo-router'
+type Profile = {
+  id: string
+  username: string,
+  avatar_url: string,
+  email: string,
+}
+type User = {
+  item: Profile
+}
+const Followers = () => {
+  const {data: users} = useGetUsers();
+  const {data: followers} = useGetFollowerList();
+  const {colors} = useTheme();
+  const router = useRouter();
+  // console.log(following[0].follower_id);
+  const [filteredUsers, setFilteredUsers] = useState<Profile[]>();
+  
+  useEffect(() => {
+    const fetchUsers = async () => {
+      if (!followers) return;
+      const users: Profile[] = [];
+      for (const item of followers) {
+        const followerId = item.follower_id;
+        const { data, error } = await supabase.from('profiles').select().eq('id', followerId).single();
+        if (data && !error) {
+          users.push(data as Profile);
+        }
+      }
+      setFilteredUsers(users);
+    };
+    fetchUsers();
+  }, [followers]);
+  
+  return (
+    <SafeAreaView style={styles.container}>
+      <View style={{flexDirection: 'row', alignItems: 'center', marginBottom: 15}}>
+        <Pressable onPress={()=>router.back()} style={({pressed}) => [
+          pressed ? {opacity : 0.17} : {opacity: 1},
+          {margin: 10,}
+        ]}>
+          <Ionicons name='chevron-back' size={40} color={colors.text}/>
+        </Pressable>
+        <Text style={{fontSize: 30, fontWeight: '500'}}>Followers</Text>
+      </View>
+
+      <FlatList
+        data={filteredUsers}
+        keyExtractor={(item) => item.id}
+        renderItem={({item} : User) => (
+          <UserComponent user={item} />
+        )}
+        contentContainerStyle={{gap: 0}}
+      />
+    </SafeAreaView>
+  )
+}
+
+export default Followers
+
+const styles = StyleSheet.create({
+  container:{
+    flex: 1,
+  },
+})

@@ -129,24 +129,25 @@ const Avatar = ({url, size = 50, onUpload, showButton} : Props) => {
         <Image
           source={{ uri: avatarUrl }}
           accessibilityLabel="Avatar"
-          style={[avatarSize, styles.avatar, styles.image]}
+          style={[avatarSize, styles.avatar, styles.image, {borderRadius: size/2}]}
+          resizeMode='contain'
         />
       ) : (
         <Image
           source={require('@assets/images/defaultavatar2.png')}
           accessibilityLabel="Avatar"
-          style={[avatarSize, styles.avatar, styles.image]}
+          style={[avatarSize, styles.avatar, styles.image,{borderRadius: size/2}]}
         />
         // <View style={[avatarSize, styles.avatar, styles.noImage]} />
       )}
     {showButton && (
       <TouchableOpacity
-        style={styles.cameraIconContainer}
+        style={{...styles.cameraIconContainer, borderRadius: size/10}}
         onPress={()=> setModalVisible(true)}
         disabled={uploading}
         accessibilityLabel="Change avatar"
       >
-        <Feather name="camera" size={20} color="#fff" />
+        <Feather name="camera" size={size/5} color='#fff' />
       </TouchableOpacity>
     )}
 
@@ -206,12 +207,12 @@ const Avatar = ({url, size = 50, onUpload, showButton} : Props) => {
 
 const styles = StyleSheet.create({
   avatar: {
-    borderRadius: 200,
     overflow: 'hidden',
     maxWidth: '100%',
+    maxHeight: '100%',
   },
   image: {
-    objectFit: 'cover',
+    // objectFit: 'cover',
     paddingTop: 0,
   },
   noImage: {
@@ -226,7 +227,6 @@ const styles = StyleSheet.create({
     bottom: 0,
     right: 5,
     backgroundColor: 'rgba(0,0,0,0.6)',
-    borderRadius: 16,
     padding: 4,
     zIndex: 2,
   },

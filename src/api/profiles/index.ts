@@ -4,9 +4,10 @@ import { useAuth } from '@/providers/AuthProvider';
 
 export const useUpdateProfile = () => {
   const {session} = useAuth();
-  if(!session?.user) throw new Error("No user on this session!"); 
     return useMutation({
         mutationFn: async ({username, avatar_url} : {username: string, avatar_url: string}) => {
+            if(!session?.user) return null; 
+
             const updates = {
                 id: session?.user.id,
                 username,
@@ -24,14 +25,14 @@ export const useUpdateProfile = () => {
     },
     onError: (error) => {
         console.error(error.message);
-    }
+    },
   });
 };
 
-export const useGetUserInfo = (userId : string) => {
+export const useGetUserById = (userId : string) => {
     const {session} = useAuth();
 
-    if(!session?.user) throw new Error("No user on this session!");
+    if(!session?.user) return null;
     return useQuery({
         queryKey:['profiles', userId],
         queryFn: async () => {
@@ -50,11 +51,10 @@ export const useGetUserInfo = (userId : string) => {
 
 export const useGetUsers = () => {
     const {session} = useAuth();
-
-    if(!session?.user) throw new Error("No user on this session!");
     return useQuery({
         queryKey:['profiles'],
         queryFn: async () => {
+            if(!session?.user) return null;
             const {data, error} = await supabase
                 .from('profiles')
                 .select('*');
@@ -62,6 +62,7 @@ export const useGetUsers = () => {
 
             return data;
         },
+        
         
     })
 }
