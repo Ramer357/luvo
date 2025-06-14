@@ -14,20 +14,20 @@ import useSavePost, { useGetSaved, useUnSavePost } from '@/api/saved';
 import * as Haptics from 'expo-haptics';
 
 export default function TabOneScreen() {
-  const router = useRouter();
-  const { session, profile, isAdmin } = useAuth();
+  
   const [posts, setPosts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [swiperKey, setSwiperKey] = useState(0);
   const supabaseUrl = 'https://dnypqbxkdjvxgnxykhia.supabase.co';
   const [likedPosts, setLikedPosts] = useState<{ [key: string]: boolean }>({});
-  // const [savedPosts, setSavedPosts] = useState<{ [key: string]: boolean }>({});
   const [updatePending, setUpdatePending] = useState(false);
   const scaleAnim = useRef(new Animated.Value(0)).current;
   const opacityAnim = useRef(new Animated.Value(0)).current;
   const { mutate: savePost } = useSavePost();
   const { mutate: unsavePost } = useUnSavePost();
-  const { data: savedPosts, error } = useGetSaved();
+  const { data: savedPosts } = useGetSaved();
+  const [savedMap, setSavedMap] = useState<{ [key: string]: boolean }>({});
+
   const [refreshing, setRefreshing] = useState(false);
 
   const getAvatarUrl = (avatarPath: string) => {
@@ -35,6 +35,16 @@ export default function TabOneScreen() {
     if (avatarPath.startsWith('http')) return avatarPath;
     return `${supabaseUrl}/storage/v1/object/public/avatars/${avatarPath}`;
   };
+
+useEffect(() => {
+  if (savedPosts) {
+    const map: { [key: string]: boolean } = {};
+    savedPosts.forEach(item => {
+      map[item.post_id] = true;
+    });
+    setSavedMap(map);
+  }
+}, [savedPosts]);
 
   const DOUBLE_TAP_DELAY = 300; // milliseconds
   let lastTap = 0;
@@ -182,14 +192,23 @@ export default function TabOneScreen() {
     }
   };
 
+const handleSave = async (post: any) => {
+  const isSaved = savedMap[post.id];
 
-  const handleSave = (post: any) => {
-    if (savedPosts?.some((item) => item.post_id === post.id)) {
-      unsavePost({ post_id: post.id });
-    };
-    savePost({ post_id: post.id });
+  setSavedMap(prev => ({ ...prev, [post.id]: !isSaved }));
 
-  };
+  try {
+    if (isSaved) {
+      await unsavePost({ post_id: post.id });
+    } else {
+      await savePost({ post_id: post.id });
+    }
+  } catch (e) {
+    console.warn('Save toggle failed', e);
+
+    setSavedMap(prev => ({ ...prev, [post.id]: isSaved }));
+  }
+};
 
   if (loading) {
     return (
@@ -217,7 +236,9 @@ export default function TabOneScreen() {
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
         }
       >
-        {posts.map((post) => (
+        {posts.map((post) => {
+          
+          return (
           <View key={post.id?.toString() ?? Math.random().toString()} style={styles.card}>
             <View style={styles.cardHeader}>
               <Image
@@ -256,15 +277,15 @@ export default function TabOneScreen() {
               {/* Save Button */}
               <TouchableOpacity onPress={() => handleSave(post)}>
                 <MaterialIcons
-                  name={savedPosts?.some(item => item.post_id === post.id) ? 'bookmark' : 'bookmark-outline'}
+                  name={savedMap[post.id] ? 'bookmark' : 'bookmark-outline'}
                   size={28}
-                  color={savedPosts?.some(item => item.post_id === post.id) ? '#8900b9' : '#fff'}
+                  color={savedMap[post.id] ? '#8900b9' : '#fff'}
                 />
               </TouchableOpacity>
             </View>
             <Text style={styles.timeText}>{timeSince(post.created_at)}</Text>
           </View>
-        ))}
+        )})}
       </ScrollView>
     </View>
   );
