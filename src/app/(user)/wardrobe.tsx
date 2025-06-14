@@ -1,62 +1,60 @@
-import { Dimensions, FlatList, SafeAreaView, StyleSheet, TouchableOpacity, TouchableWithoutFeedback } from 'react-native';
+import { Animated, Dimensions, FlatList, SafeAreaView, StyleSheet, TouchableOpacity, TouchableWithoutFeedback } from 'react-native';
 import { Image } from 'react-native';
 import EditScreenInfo from '@/components/EditScreenInfo';
 import { Text, View } from '@/components/Themed';
 import { useGetSaved } from '@/api/saved';
-import { MaterialIcons } from '@expo/vector-icons';
+import { Ionicons, MaterialIcons } from '@expo/vector-icons';
 import { supabase } from '@/lib/supabase';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import Avatar from '@/components/Avatar';
+import {  useQueryClient } from '@tanstack/react-query';
+import { useAuth } from '@/providers/AuthProvider';
 
 export default function Wardrobe() {
-  // const {data: posts} = useGetSaved();
-const [posts, setPosts] = useState<any>(null);
+  const { session, profile, isAdmin } = useAuth();
+  const {data: posts} = useGetSaved();
+  const queryClient = useQueryClient();
   useEffect(()=>{
-    const fetchPosts = async() => {
-      const { data, error } = await supabase
-        .from('saved')
-        .select('*, profiles(username, avatar_url)')
-        .order('created_at', { ascending: false });
-      if(error) throw new Error(error.message);
-      setPosts(data);
-        
-    }
-    fetchPosts();
+    const channels = supabase.channel('saved-all-channel')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'saved' },
+        (payload) => {
+          queryClient.invalidateQueries({queryKey: ['saved', session?.user.id]});
+        }
+      )
+  .subscribe()
+  return () => {
+    channels.unsubscribe();
+  }
   },[]);
-
- const getAvatarUrl = (avatarPath: string) => {
-    if (!avatarPath) return 'https://ui-avatars.com/api/?name=User';
-    if (avatarPath.startsWith('http')) return avatarPath;
-      const supabaseUrl = 'https://dnypqbxkdjvxgnxykhia.supabase.co';
-    return `${supabaseUrl}/storage/v1/object/public/avatars/${avatarPath}`;
-  };
   return (
     <SafeAreaView style={styles.container}>
+      {posts?.length===0 && (
+        <Text style={{top: 50, fontWeight: '600', fontSize: 20}}>You wardrobe is empty! Go save some outfits</Text>
+      )}
       <FlatList
         data={posts}
         renderItem={(post) =>{
-          // console.log(post.item);
           return(
           <View key={post.item.id?.toString() ?? Math.random().toString()} style={styles.card}>
             <View style={styles.cardHeader}>
-              <Image
-                source={{ uri: getAvatarUrl(post.item.profiles?.avatar_url) }}  
-                style={styles.avatar}
+              <Avatar
+                size={64}
+                url={post.item.posts.profiles.avatar_url}
+                showButton={false}
+                onUpload={() => {}}
               />
-              <Text style={styles.profileName}>{post.item.profiles?.username || 'Unknown'}</Text>
+              <Text style={styles.profileName}>{post.item.posts.profiles.username || 'Unknown'}</Text>
             </View>
-            <View>
+            <View style={{backgroundColor: 'transparent'}}>
               <Image
-                source={{ uri: post.item.photo_url }}
+                source={{uri: post.item.posts.photo_url}}
                 style={styles.image}
                 resizeMode="cover"
               />
             </View>
-            <Text style={styles.bio}>{post.item.bio}</Text>
-            <View style={{ flexDirection: 'row', backgroundColor: "transparent", top: -45, marginRight: 230 }}>
-              <Text style={{ color: '#fff', fontSize: 20, right: 16, top: 1 }}>
-                {post.item.likes || 0}
-              </Text>
-            </View>
+            <Text style={styles.bio}>{post.item.posts.bio}</Text>
           </View>
           )
         }
@@ -105,7 +103,7 @@ const styles = StyleSheet.create({
   },
   image: {
     width: '105%',
-    height: '90%',
+    aspectRatio: 0.6,
     borderRadius: 12,
     marginBottom: 16,
   },
@@ -141,5 +139,6 @@ const styles = StyleSheet.create({
     color: 'white',
     fontWeight: 'bold',
     fontSize: 26,
+    marginLeft: 16,
   },
 });
