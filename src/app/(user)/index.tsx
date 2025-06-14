@@ -10,6 +10,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { Ionicons, MaterialIcons } from '@expo/vector-icons';
 import post from '../post';
+import useSavePost, { useGetSaved, useUnSavePost } from '@/api/saved';
 
 export default function TabOneScreen() {
   const router = useRouter();
@@ -19,11 +20,13 @@ export default function TabOneScreen() {
   const [swiperKey, setSwiperKey] = useState(0);
   const supabaseUrl = 'https://dnypqbxkdjvxgnxykhia.supabase.co';
   const [likedPosts, setLikedPosts] = useState<{ [key: string]: boolean }>({});
-  const [savedPosts, setSavedPosts] = useState<{ [key: string]: boolean }>({});
+  // const [savedPosts, setSavedPosts] = useState<{ [key: string]: boolean }>({});
   const [updatePending, setUpdatePending] = useState(false);
   const scaleAnim = useRef(new Animated.Value(0)).current;
   const opacityAnim = useRef(new Animated.Value(0)).current;
-
+  const {mutate: savePost} = useSavePost();
+  const {mutate: unsavePost} = useUnSavePost();
+  const{data: savedPosts, error} = useGetSaved();
 
   const getAvatarUrl = (avatarPath: string) => {
     if (!avatarPath) return 'https://ui-avatars.com/api/?name=User';
@@ -141,14 +144,11 @@ export default function TabOneScreen() {
 
 
   const handleSave = (post: any) => {
-    setSavedPosts(prev => ({ ...prev, [post.id]: true }));
-    // Save links to wardrobe (local storage or Supabase)
-    // Example: Save to AsyncStorage
-    AsyncStorage.setItem(
-      `wardrobe_${post.id}`,
-      JSON.stringify(post.links)
-    );
-    Toast.show({ type: 'success', text1: 'Saved to wardrobe!' });
+    if(savedPosts?.some((item) => item.post_id === post.id)){
+      unsavePost({post_id: post.id});
+    };
+    savePost({post_id: post.id});
+    
   };
 
   if (loading) {
@@ -206,9 +206,9 @@ export default function TabOneScreen() {
               {/* Save Button */}
               <TouchableOpacity onPress={() => handleSave(post)}>
                 <MaterialIcons
-                  name={savedPosts[post.id] ? 'bookmark' : 'bookmark-outline'}
+                  name={savedPosts?.some(item => item.post_id === post.id) ? 'bookmark' : 'bookmark-outline'}
                   size={28}
-                  color={savedPosts[post.id] ? '#8900b9' : '#fff'}
+                  color={savedPosts?.some(item => item.post_id === post.id) ? '#8900b9' : '#fff'}
                 />
               </TouchableOpacity>
             </View>

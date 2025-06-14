@@ -102,7 +102,7 @@ export default function ProfilePage() {
             ]}
             onPress={handleFollow}
             >
-            <Text style={{textAlign: 'center', color: 'white', fontWeight: '500', fontSize: 20}}>{following ? 'Following' : 'Follow'}</Text>
+            <Text style={{textAlign: 'center', color: following ? colors.text : 'white', fontWeight: '500', fontSize: 20}}>{following ? 'Following' : 'Follow'}</Text>
           </Pressable>
         </View>
 
