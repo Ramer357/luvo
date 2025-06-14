@@ -37,6 +37,7 @@ export default function TakePhoto() {
   const isFocused = useIsFocused();
   const modalAnim = useRef(new Animated.Value(modalHeight)).current;
   const [userId, setUserId] = useState<string | null>(null);
+  const [selectedPhotoUri, setSelectedPhotoUri] = useState<string | null>(null);
 
   useEffect(() => {
     const fetchUser = async () => {
@@ -105,12 +106,14 @@ export default function TakePhoto() {
   };
 
   const uploadPhoto = async () => {
-    if (!previewUri) return;
-    setIsUploading(true);
-    router.push({ pathname: "/post", params: { photoUri: previewUri } });
+    const uriToUpload = previewUri ?? selectedPhotoUri;
+    if (!uriToUpload) return;
 
+    setIsUploading(true);
+    router.push({ pathname: "/post", params: { photoUri: uriToUpload } });
     setIsUploading(false);
   };
+
 
   if (!permission || !galleryPermission) {
     return <Text>Requesting permissions...</Text>;
@@ -132,13 +135,19 @@ export default function TakePhoto() {
 
   return (
     <SafeAreaView style={styles.container}>
-      {previewUri ? (
+      {(previewUri || selectedPhotoUri) ? (
         <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#000' }}>
-          <Image source={{ uri: previewUri }} style={{ width: "100%", height: "100%", borderRadius: 20 }} />
+          <Image
+            source={{ uri: previewUri ?? selectedPhotoUri! }}
+            style={{ width: "100%", height: "100%", borderRadius: 20 }}
+          />
           <View style={{ flexDirection: 'row', marginTop: 20 }}>
             <TouchableOpacity
-              style={[styles.retakeButton, { marginRight: 10, zIndex: 20, }]}
-              onPress={() => setPreviewUri(null)}
+              style={[styles.retakeButton, { marginRight: 10, zIndex: 20 }]}
+              onPress={() => {
+                setPreviewUri(null);
+                setSelectedPhotoUri(null);
+              }}
               disabled={isUploading}
             >
               <AntDesign name="close" size={25} color={"white"} />
@@ -260,7 +269,12 @@ export default function TakePhoto() {
                 horizontal
                 keyExtractor={(item) => item.id}
                 renderItem={({ item }) => (
-                  <Image source={{ uri: item.uri }} style={styles.imageThumbnail} />
+                  <TouchableOpacity onPress={() => {
+                    setSelectedPhotoUri(item.uri);
+                    setGalleryVisible(false); // hide gallery on select
+                  }}>
+                    <Image source={{ uri: item.uri }} style={styles.imageThumbnail} />
+                  </TouchableOpacity>
                 )}
                 showsHorizontalScrollIndicator={false}
               />
