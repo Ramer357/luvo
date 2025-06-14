@@ -1,4 +1,4 @@
-import { ActivityIndicator, StyleSheet, Dimensions, Image, FlatList, ScrollView, TouchableOpacity, TouchableWithoutFeedback, Animated, Easing } from 'react-native';
+import { ActivityIndicator, StyleSheet, Dimensions, Image, FlatList, ScrollView, TouchableOpacity, TouchableWithoutFeedback, Animated, Easing, RefreshControl } from 'react-native';
 import EditScreenInfo from '@/components/EditScreenInfo';
 import { Text, View } from '@/components/Themed';
 import { Button } from 'react-native-elements';
@@ -6,11 +6,12 @@ import { useRouter } from 'expo-router';
 import { useAuth } from '@/providers/AuthProvider';
 import Toast from 'react-native-toast-message';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { supabase } from '@/lib/supabase';
 import { Ionicons, MaterialIcons } from '@expo/vector-icons';
 import post from '../post';
 import useSavePost, { useGetSaved, useUnSavePost } from '@/api/saved';
+import * as Haptics from 'expo-haptics';
 
 export default function TabOneScreen() {
   
@@ -22,11 +23,12 @@ export default function TabOneScreen() {
   const [updatePending, setUpdatePending] = useState(false);
   const scaleAnim = useRef(new Animated.Value(0)).current;
   const opacityAnim = useRef(new Animated.Value(0)).current;
-  const {mutate: savePost} = useSavePost();
-  const {mutate: unsavePost} = useUnSavePost();
-  const{data: savedPosts} = useGetSaved();
+  const { mutate: savePost } = useSavePost();
+  const { mutate: unsavePost } = useUnSavePost();
+  const { data: savedPosts } = useGetSaved();
   const [savedMap, setSavedMap] = useState<{ [key: string]: boolean }>({});
 
+  const [refreshing, setRefreshing] = useState(false);
 
   const getAvatarUrl = (avatarPath: string) => {
     if (!avatarPath) return 'https://ui-avatars.com/api/?name=User';
@@ -52,6 +54,7 @@ useEffect(() => {
     if (now - lastTap < DOUBLE_TAP_DELAY) {
       triggerHeartAnimation(); // show animation
       handleLike(postId, currentLikes); // like logic
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     }
     lastTap = now;
   };
@@ -84,6 +87,37 @@ useEffect(() => {
     ]).start();
   };
 
+  function timeSince(dateString: string): string {
+    if (!dateString) return 'unknown date';
+
+    const createdAt = new Date(dateString);
+    if (isNaN(createdAt.getTime())) return 'invalid date';
+
+    const now = new Date();
+    const seconds = Math.floor((now.getTime() - createdAt.getTime()) / 1000);
+
+    const intervals = [
+      { label: 'year', seconds: 31536000 },
+      { label: 'month', seconds: 2592000 },
+      { label: 'day', seconds: 86400 },
+      { label: 'hour', seconds: 3600 },
+      { label: 'minute', seconds: 60 },
+      { label: 'second', seconds: 1 },
+    ];
+
+    for (let interval of intervals) {
+      const count = Math.floor(seconds / interval.seconds);
+      if (count >= 1) {
+        const plural = count > 1 ? 's' : '';
+        return `${count} ${interval.label}${plural} ago`;
+      }
+    }
+
+    return 'just now';
+  }
+
+
+
   useEffect(() => {
     const loadLikedPosts = async () => {
       const stored = await AsyncStorage.getItem('likedPosts');
@@ -95,23 +129,30 @@ useEffect(() => {
     loadLikedPosts();
   }, []);
 
+
+  const fetchPosts = async () => {
+    const { data, error } = await supabase
+      .from('posts')
+      .select('*, profiles(username, avatar_url)')
+      .order('created_at', { ascending: false });
+
+    if (!error) {
+      setPosts(data || []);
+      setLoading(false);
+    } else {
+      console.log('Error fetching posts:', error);
+    }
+  };
+
   useEffect(() => {
-    const fetchPosts = async () => {
-      const { data, error } = await supabase
-        .from('posts')
-        .select('*, profiles(username, avatar_url)')
-        .order('created_at', { ascending: false });
-
-      if (!error) {
-        setPosts(data || []);
-        setLoading(false);
-      }
-      else {
-        console.log('Update succeeded:', data);
-      }
-    };
-
     fetchPosts();
+  }, []);
+
+  const onRefresh = useCallback(() => {
+    setRefreshing(true);
+    fetchPosts()
+      .then(() => setRefreshing(false))
+      .catch(() => setRefreshing(false));
   }, []);
 
   const handleLike = async (postId: string, currentCount: number | null) => {
@@ -191,6 +232,9 @@ const handleSave = async (post: any) => {
       <ScrollView
         contentContainerStyle={{ paddingBottom: 90, alignItems: 'center' }}
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+        }
       >
         {posts.map((post) => {
           
@@ -202,6 +246,11 @@ const handleSave = async (post: any) => {
                 style={styles.avatar}
               />
               <Text style={styles.profileName}>{post.profiles?.username || 'Unknown'}</Text>
+
+              {/* Insert timestamp here */}
+              <View style={styles.badgeWrapper}>
+                <Text style={styles.timeText}>{timeSince(post.created_at)}</Text>
+              </View>
             </View>
             <TouchableWithoutFeedback onPress={() => handleDoubleTapLike(post.id, post.likes ?? 0)}>
               <Image
@@ -211,15 +260,22 @@ const handleSave = async (post: any) => {
               />
             </TouchableWithoutFeedback>
             <Text style={styles.bio}>{post.bio}</Text>
-            <View style={{ flexDirection: 'row', backgroundColor: "transparent", top: -45, marginRight: 230 }}>
+            <View style={{ flexDirection: 'row', backgroundColor: "transparent", top: -53, marginRight: 230 }}>
               {/* Like Button */}
-              <TouchableOpacity onPress={() => handleLike(post.id, post.likes ?? 0)} style={{ marginRight: 20 }}>
+              <TouchableOpacity
+                onPress={() => {
+                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+                  handleLike(post.id, post.likes ?? 0);
+                }}
+                style={{ marginRight: 20 }}
+              >
                 <Ionicons
                   name={likedPosts[post.id] ? 'heart' : 'heart-outline'}
                   size={28}
                   color={likedPosts[post.id] ? '#FF0000' : '#fff'}
                 />
               </TouchableOpacity>
+
               <Text style={{ color: '#fff', fontSize: 20, right: 16, top: 1 }}>
                 {post.likes || 0}
               </Text>
@@ -286,8 +342,8 @@ const styles = StyleSheet.create({
   bio: {
     color: 'white',
     fontSize: 18,
-    marginTop: 20,
-    textAlign: 'center',
+    marginTop: 25,
+    alignSelf: "flex-start"
   },
   link: {
     color: '#8900b9',
@@ -315,5 +371,27 @@ const styles = StyleSheet.create({
     color: 'white',
     fontWeight: 'bold',
     fontSize: 26,
+  },
+  timeText: {
+    color: '#aaa',
+    fontSize: 12,
+    fontWeight: '500',
+    fontStyle: 'italic',
+  },
+  badgeWrapper: {
+    alignSelf: 'flex-start',
+    backgroundColor: '#222',
+    paddingVertical: 4,
+    paddingHorizontal: 10,
+    borderRadius: 12,
+    marginTop: 6,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.5,
+    shadowRadius: 2,
+    elevation: 3,
+    marginLeft: 55,
+    marginRight: 20,
+    top: 14
   },
 });
