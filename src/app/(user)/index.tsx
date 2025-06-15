@@ -40,6 +40,7 @@ useEffect(() => {
   if (savedPosts) {
     const map: { [key: string]: boolean } = {};
     savedPosts.forEach(item => {
+      if(!item.post_id) return;
       map[item.post_id] = true;
     });
     setSavedMap(map);

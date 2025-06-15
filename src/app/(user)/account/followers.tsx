@@ -51,7 +51,7 @@ const Followers = () => {
         ]}>
           <Ionicons name='chevron-back' size={40} color={colors.text}/>
         </Pressable>
-        <Text style={{fontSize: 30, fontWeight: '500'}}>Followers</Text>
+        <Text style={{fontSize: 30, fontWeight: '500', color: colors.text}}>Followers</Text>
       </View>
 
       <FlatList

@@ -2,7 +2,7 @@ import { View, Text } from 'react-native'
 import React, { createContext, PropsWithChildren, useContext, useEffect, useState } from 'react'
 import { Session } from '@supabase/supabase-js'
 import { supabase } from '@/lib/supabase'
-
+import { Tables } from '@/types/database.types'
 type AuthData= {
     session: Session | null,
     isAdmin: boolean,
@@ -18,12 +18,7 @@ const AuthContext = createContext<AuthData>({
     
 })
 
-type Profile = {
-    group: string,
-    username: string,
-    avatar_url: string,
-    display_name: string,
-}
+type Profile = Tables<'profiles'>;
 
 export default function AuthProvider({children} : PropsWithChildren){
     const [session, setSession] = useState<Session | null>(null);

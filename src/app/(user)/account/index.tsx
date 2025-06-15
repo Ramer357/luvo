@@ -1,4 +1,4 @@
-import { StyleSheet , Image, TouchableOpacity, useColorScheme, Alert, Pressable, Modal, Platform, Appearance} from 'react-native';
+import { StyleSheet , Image, TouchableOpacity, useColorScheme, Alert, Pressable, Modal, Platform, Appearance, ActivityIndicator, FlatList, ScrollView} from 'react-native';
 import EditScreenInfo from '@/components/EditScreenInfo';
 import { Text, View } from '@/components/Themed';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -15,7 +15,7 @@ import { isLoading } from 'expo-font';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useGetFollowerList, useGetFollowing, useGetFollowingList } from '@/api/follows';
-
+import { useGetPostsByUser } from '@/api/posts';
 export default function TabTwoScreen() {
   const {colors} = useTheme();
   const router = useRouter();
@@ -25,7 +25,8 @@ export default function TabTwoScreen() {
   const {mutate: updateUser} = useUpdateProfile();
   const {data: followers} = useGetFollowerList();
   const {data: following} = useGetFollowingList();
-  const [followingModal, setFollowingModal] = useState<boolean>(false);
+  if(!session) return <ActivityIndicator />;
+  const {data: posts} = useGetPostsByUser(session.user.id);
   const queryClient = useQueryClient();
   useEffect(()=> {
     if(profile?.avatar_url){
@@ -179,6 +180,23 @@ function toggleColorScheme(){
         </View>
 
         <View style={styles.separator} />
+      <View style={styles.postsContainer}>
+        {!posts || posts.length === 0 && (
+          <Text style={{top: 20, fontSize: 20, fontWeight: '500'}}>No posts</Text>
+        )}
+        {posts && posts.length > 0 && (
+          <FlatList
+            data={posts}
+            renderItem={(item)=>{
+              // console.log(item.item.photo_url);
+              return (
+                <Image source={{uri: item.item.photo_url}} style={{width: '33%', aspectRatio: 0.5, margin: 1}} />
+              );
+            }}
+            numColumns={3}
+          />
+        )}
+      </View>
 
       <View style={[styles.logOutButton, {backgroundColor: colors.background}]}>
         <TouchableOpacity onPress={handleLogOut} style={{flexDirection: 'row', alignItems: 'center'}}>
@@ -197,6 +215,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'white'
   },
   followContainer:{
+    top: 20,
     backgroundColor: 'transparent',
     marginVertical: 15,
     flexDirection: 'row',
@@ -216,6 +235,7 @@ const styles = StyleSheet.create({
 
   },
   separator:{
+    top:25,
     width: '100%',
     backgroundColor: '#ccc',
     height: 0.6,
@@ -235,7 +255,7 @@ const styles = StyleSheet.create({
   },
   topStats:{
     // flexDirection: 'row',
-    flex: 0.4,
+    height: '40%',
     alignItems: 'center',
     justifyContent: 'center',
     paddingTop: 30,
@@ -253,6 +273,11 @@ const styles = StyleSheet.create({
 
   topButton: {
     marginHorizontal: 10,
+  },
+  postsContainer:{
+    height: '40%',
+    top: 25,
+    backgroundColor: 'transparent',
   }, 
   logOutButton: {
     position: 'absolute',
