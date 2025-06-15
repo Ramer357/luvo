@@ -47,9 +47,9 @@ const Followers = () => {
       <View style={{flexDirection: 'row', alignItems: 'center', marginBottom: 15}}>
         <Pressable onPress={()=>router.back()} style={({pressed}) => [
           pressed ? {opacity : 0.17} : {opacity: 1},
-          {margin: 10,}
+          {marginRight: 10,}
         ]}>
-          <Ionicons name='chevron-back' size={40} color={colors.text}/>
+          <Ionicons name='chevron-back' size={35} color={colors.text}/>
         </Pressable>
         <Text style={{fontSize: 30, fontWeight: '500', color: colors.text}}>Following</Text>
       </View>

@@ -11,7 +11,7 @@ export const useUpdateProfile = () => {
             const updates = {
 
             }
-        const { data, error } = await supabase.from('profiles').update({
+        const { data, error } = await supabase.from('profiles').upsert({
                 id: session?.user.id,
                 username,
                 avatar_url,

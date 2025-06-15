@@ -34,31 +34,6 @@ export default function TabTwoScreen() {
     }
   },[profile])
 
-  // const handleLogOut = async() => {
-  //   const {error} = await supabase.auth.signOut();
-  //   if(error) throw new Error(error.message);
-    
-  //   setAvatarUrl('');
-  //   queryClient.clear();
-  //   router.replace('/sign-in');
-  // }
-  const handleLogOut = () => {
-    Alert.alert(
-      'Are you sure?',
-      'Do you really want to log out?',
-      [
-        { text: 'No', style: 'cancel' },
-        {
-          text: 'Yes',
-          onPress: async () => {
-            queryClient.clear();
-            await supabase.auth.signOut();
-            router.replace('/sign-in');
-          }
-        },
-      ]
-    );
-  };
   async function updateProfile({
     avatar_url,
     username,
@@ -138,7 +113,7 @@ function toggleColorScheme(){
             )}
             
           </TouchableOpacity>
-          <TouchableOpacity style={styles.topButton}>
+          <TouchableOpacity onPress={()=>{router.push('/account/settings')}} style={styles.topButton}>
             <Feather name='settings' size={30} color={colors.text} />
           </TouchableOpacity>
 
@@ -149,7 +124,7 @@ function toggleColorScheme(){
             <Avatar
               size={120}
               url={avatarUrl}
-              showButton={true}
+              showButton={false}
               onUpload={async (url: string) => {
                 if(avatarUrl && !avatarUrl.includes('defaultavatar')){
                   await deleteAvatar(avatarUrl);
@@ -160,8 +135,16 @@ function toggleColorScheme(){
             />
 
           <View style={styles.credentials}>
-            <Text style={{fontSize: 30, fontWeight: '600', color: colors.text}}>{profile?.display_name}</Text>
-            <Text style={styles.userStyle}>@{profile?.username}</Text>
+            <View style={{alignItems: 'center'}}>
+              <Text style={{fontSize: 30, fontWeight: '600', color: colors.text}}>{profile?.display_name}</Text>
+              <Text style={styles.userStyle}>@{profile?.username}</Text>
+            </View>
+            <Pressable onPress={()=>{router.push('/account/editprofile')}} style={({pressed}) => [
+              styles.editProfile,
+              pressed ? {backgroundColor: Colors.light.pressedColor} : {backgroundColor: Colors.light.tint}
+            ]}>
+              <Text style={{fontSize: 16, color: 'white'}}>Edit profile</Text>
+            </Pressable>
           </View>
         </View>          
         <View style={styles.separator} />
@@ -198,12 +181,6 @@ function toggleColorScheme(){
         )}
       </View>
 
-      <View style={[styles.logOutButton, {backgroundColor: colors.background}]}>
-        <TouchableOpacity onPress={handleLogOut} style={{flexDirection: 'row', alignItems: 'center'}}>
-          <MaterialCommunityIcons name="logout" size={20} color="red" style={{ marginRight: 10 }} />
-          <Text style={{color: 'red', fontSize: 20, fontWeight: '500'}}>Log Out</Text>
-        </TouchableOpacity>
-      </View>
     </SafeAreaView>
   );
 }
@@ -287,5 +264,11 @@ const styles = StyleSheet.create({
     width: 100,
     alignItems: 'center',
     marginLeft: 20,
+  },
+  editProfile:{
+    top: 20,
+    backgroundColor: Colors.light.tint,
+    padding: 10,
+    borderRadius: 30,
   },
 });
