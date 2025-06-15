@@ -247,11 +247,6 @@ const handleSave = async (post: any) => {
                 style={styles.avatar}
               />
               <Text style={styles.profileName}>{post.profiles?.username || 'Unknown'}</Text>
-
-              {/* Insert timestamp here */}
-              <View style={styles.badgeWrapper}>
-                <Text style={styles.timeText}>{timeSince(post.created_at)}</Text>
-              </View>
             </View>
             <TouchableWithoutFeedback onPress={() => handleDoubleTapLike(post.id, post.likes ?? 0)}>
               <Image
@@ -289,6 +284,7 @@ const handleSave = async (post: any) => {
                 />
               </TouchableOpacity>
             </View>
+            <Text style={styles.timeText}>{timeSince(post.created_at)}</Text>
           </View>
         )})}
       </ScrollView>
@@ -378,6 +374,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '500',
     fontStyle: 'italic',
+    bottom:80,
   },
   badgeWrapper: {
     alignSelf: 'flex-start',
@@ -385,7 +382,6 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     paddingHorizontal: 10,
     borderRadius: 12,
-    marginTop: 6,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.5,
@@ -393,6 +389,5 @@ const styles = StyleSheet.create({
     elevation: 3,
     marginLeft: 55,
     marginRight: 20,
-    top: 14
   },
 });
