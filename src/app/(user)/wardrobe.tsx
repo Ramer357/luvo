@@ -25,7 +25,7 @@ export default function Wardrobe() {
       )
   .subscribe()
   return () => {
-    channels.unsubscribe();
+    supabase.removeChannel(channels);
   }
   },[]);
   return (
@@ -41,20 +41,20 @@ export default function Wardrobe() {
             <View style={styles.cardHeader}>
               <Avatar
                 size={64}
-                url={post.item.posts.profiles.avatar_url}
+                url={post.item.posts?.profiles.avatar_url || ''}
                 showButton={false}
                 onUpload={() => {}}
               />
-              <Text style={styles.profileName}>{post.item.posts.profiles.username || 'Unknown'}</Text>
+              <Text style={styles.profileName}>{post.item.posts?.profiles.username || 'Unknown'}</Text>
             </View>
             <View style={{backgroundColor: 'transparent'}}>
               <Image
-                source={{uri: post.item.posts.photo_url}}
+                source={{uri: post.item.posts?.photo_url || ''}}
                 style={styles.image}
                 resizeMode="cover"
               />
             </View>
-            <Text style={styles.bio}>{post.item.posts.bio}</Text>
+            <Text style={styles.bio}>{post.item.posts?.bio || ''}</Text>
           </View>
           )
         }

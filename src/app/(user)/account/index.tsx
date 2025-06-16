@@ -1,4 +1,4 @@
-import { StyleSheet , Image, TouchableOpacity, useColorScheme, Alert, Pressable, Modal, Platform, Appearance} from 'react-native';
+import { StyleSheet , Image, TouchableOpacity, useColorScheme, Alert, Pressable, Modal, Platform, Appearance, ActivityIndicator, FlatList, ScrollView} from 'react-native';
 import EditScreenInfo from '@/components/EditScreenInfo';
 import { Text, View } from '@/components/Themed';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -15,7 +15,7 @@ import { isLoading } from 'expo-font';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useGetFollowerList, useGetFollowing, useGetFollowingList } from '@/api/follows';
-
+import { useGetPostsByUser } from '@/api/posts';
 export default function TabTwoScreen() {
   const {colors} = useTheme();
   const router = useRouter();
@@ -25,7 +25,8 @@ export default function TabTwoScreen() {
   const {mutate: updateUser} = useUpdateProfile();
   const {data: followers} = useGetFollowerList();
   const {data: following} = useGetFollowingList();
-  const [followingModal, setFollowingModal] = useState<boolean>(false);
+  if(!session) return <ActivityIndicator />;
+  const {data: posts} = useGetPostsByUser(session.user.id);
   const queryClient = useQueryClient();
   useEffect(()=> {
     if(profile?.avatar_url){
@@ -33,31 +34,6 @@ export default function TabTwoScreen() {
     }
   },[profile])
 
-  // const handleLogOut = async() => {
-  //   const {error} = await supabase.auth.signOut();
-  //   if(error) throw new Error(error.message);
-    
-  //   setAvatarUrl('');
-  //   queryClient.clear();
-  //   router.replace('/sign-in');
-  // }
-  const handleLogOut = () => {
-    Alert.alert(
-      'Are you sure?',
-      'Do you really want to log out?',
-      [
-        { text: 'No', style: 'cancel' },
-        {
-          text: 'Yes',
-          onPress: async () => {
-            queryClient.clear();
-            await supabase.auth.signOut();
-            router.replace('/sign-in');
-          }
-        },
-      ]
-    );
-  };
   async function updateProfile({
     avatar_url,
     username,
@@ -137,7 +113,7 @@ function toggleColorScheme(){
             )}
             
           </TouchableOpacity>
-          <TouchableOpacity style={styles.topButton}>
+          <TouchableOpacity onPress={()=>{router.push('/account/settings')}} style={styles.topButton}>
             <Feather name='settings' size={30} color={colors.text} />
           </TouchableOpacity>
 
@@ -148,7 +124,7 @@ function toggleColorScheme(){
             <Avatar
               size={120}
               url={avatarUrl}
-              showButton={true}
+              showButton={false}
               onUpload={async (url: string) => {
                 if(avatarUrl && !avatarUrl.includes('defaultavatar')){
                   await deleteAvatar(avatarUrl);
@@ -159,8 +135,16 @@ function toggleColorScheme(){
             />
 
           <View style={styles.credentials}>
-            <Text style={{fontSize: 30, fontWeight: '600', color: colors.text}}>{profile?.display_name}</Text>
-            <Text style={styles.userStyle}>@{profile?.username}</Text>
+            <View style={{alignItems: 'center'}}>
+              <Text style={{fontSize: 30, fontWeight: '600', color: colors.text}}>{profile?.display_name}</Text>
+              <Text style={styles.userStyle}>@{profile?.username}</Text>
+            </View>
+            <Pressable onPress={()=>{router.push('/account/editprofile')}} style={({pressed}) => [
+              styles.editProfile,
+              pressed ? {backgroundColor: Colors.light.pressedColor} : {backgroundColor: Colors.light.tint}
+            ]}>
+              <Text style={{fontSize: 16, color: 'white'}}>Edit profile</Text>
+            </Pressable>
           </View>
         </View>          
         <View style={styles.separator} />
@@ -179,13 +163,24 @@ function toggleColorScheme(){
         </View>
 
         <View style={styles.separator} />
-
-      <View style={[styles.logOutButton, {backgroundColor: colors.background}]}>
-        <TouchableOpacity onPress={handleLogOut} style={{flexDirection: 'row', alignItems: 'center'}}>
-          <MaterialCommunityIcons name="logout" size={20} color="red" style={{ marginRight: 10 }} />
-          <Text style={{color: 'red', fontSize: 20, fontWeight: '500'}}>Log Out</Text>
-        </TouchableOpacity>
+      <View style={styles.postsContainer}>
+        {!posts || posts.length === 0 && (
+          <Text style={{top: 20, fontSize: 20, fontWeight: '500'}}>No posts</Text>
+        )}
+        {posts && posts.length > 0 && (
+          <FlatList
+            data={posts}
+            renderItem={(item)=>{
+              // console.log(item.item.photo_url);
+              return (
+                <Image source={{uri: item.item.photo_url}} style={{width: '33%', aspectRatio: 0.5, margin: 1}} />
+              );
+            }}
+            numColumns={3}
+          />
+        )}
       </View>
+
     </SafeAreaView>
   );
 }
@@ -197,6 +192,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'white'
   },
   followContainer:{
+    top: 20,
     backgroundColor: 'transparent',
     marginVertical: 15,
     flexDirection: 'row',
@@ -216,6 +212,7 @@ const styles = StyleSheet.create({
 
   },
   separator:{
+    top:25,
     width: '100%',
     backgroundColor: '#ccc',
     height: 0.6,
@@ -235,7 +232,7 @@ const styles = StyleSheet.create({
   },
   topStats:{
     // flexDirection: 'row',
-    flex: 0.4,
+    height: '40%',
     alignItems: 'center',
     justifyContent: 'center',
     paddingTop: 30,
@@ -253,6 +250,11 @@ const styles = StyleSheet.create({
 
   topButton: {
     marginHorizontal: 10,
+  },
+  postsContainer:{
+    height: '40%',
+    top: 25,
+    backgroundColor: 'transparent',
   }, 
   logOutButton: {
     position: 'absolute',
@@ -262,5 +264,11 @@ const styles = StyleSheet.create({
     width: 100,
     alignItems: 'center',
     marginLeft: 20,
+  },
+  editProfile:{
+    top: 20,
+    backgroundColor: Colors.light.tint,
+    padding: 10,
+    borderRadius: 30,
   },
 });

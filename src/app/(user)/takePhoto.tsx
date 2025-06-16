@@ -181,7 +181,7 @@ export default function TakePhoto() {
               />
             )}
             {/* Back */}
-            <TouchableOpacity onPress={() => router.push('/(user)')} style={styles.backButton}>
+            <TouchableOpacity onPress={() => router.replace('/(user)')} style={styles.backButton}>
               <BlurView
                 intensity={50}
                 tint="dark"

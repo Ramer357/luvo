@@ -36,6 +36,17 @@ export default function TabOneScreen() {
     return `${supabaseUrl}/storage/v1/object/public/avatars/${avatarPath}`;
   };
 
+useEffect(() => {
+  if (savedPosts) {
+    const map: { [key: string]: boolean } = {};
+    savedPosts.forEach(item => {
+      if(!item.post_id) return;
+      map[item.post_id] = true;
+    });
+    setSavedMap(map);
+  }
+}, [savedPosts]);
+
   const DOUBLE_TAP_DELAY = 300; // milliseconds
   let lastTap = 0;
 

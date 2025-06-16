@@ -9,12 +9,15 @@ export const useUpdateProfile = () => {
             if(!session?.user) return null; 
 
             const updates = {
+
+            }
+        const { data, error } = await supabase.from('profiles').upsert({
                 id: session?.user.id,
                 username,
                 avatar_url,
-                updated_at: new Date(),
-            }
-        const { data, error } = await supabase.from('profiles').upsert(updates)
+                updated_at: new Date().toDateString(),
+                email: session.user.email,
+        })
         if (error) {
             throw new Error(error.message);
         }

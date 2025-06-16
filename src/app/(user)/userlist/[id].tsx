@@ -9,6 +9,7 @@ import Avatar from '@/components/Avatar';
 import Colors from '@/constants/Colors';
 import useFollowUser, { useGetFollowing, useUnFollowUser } from '@/api/follows';
 import { useAuth } from '@/providers/AuthProvider';
+import { Tables } from '@/types/database.types';
 
 export default function ProfilePage() {
   const {colors} = useTheme();
@@ -34,13 +35,7 @@ export default function ProfilePage() {
     }
   }
 
-  type Profile = {
-    id: string,
-    avatar_url:string,
-    username: string,
-    updated_at: string,
-    email: string,
-  };
+  type Profile = Tables<'profiles'>;
 
   const [profile, setProfile] = useState<Profile | null>(null);
 
