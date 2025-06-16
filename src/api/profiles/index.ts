@@ -5,16 +5,14 @@ import { useAuth } from '@/providers/AuthProvider';
 export const useUpdateProfile = () => {
   const {session} = useAuth();
     return useMutation({
-        mutationFn: async ({username, avatar_url} : {username: string, avatar_url: string}) => {
+        mutationFn: async ({username, avatar_url, display_name, bio} : {username: string, avatar_url: string, display_name: string, bio: string}) => {
             if(!session?.user) return null; 
-
-            const updates = {
-
-            }
         const { data, error } = await supabase.from('profiles').upsert({
                 id: session?.user.id,
                 username,
                 avatar_url,
+                display_name,
+                bio,
                 updated_at: new Date().toDateString(),
                 email: session.user.email,
         })
@@ -33,9 +31,7 @@ export const useUpdateProfile = () => {
 };
 
 export const useGetUserById = (userId : string) => {
-    const {session} = useAuth();
-
-    if(!session?.user) return null;
+    // if(!session?.user) return null;
     return useQuery({
         queryKey:['profiles', userId],
         queryFn: async () => {
@@ -48,6 +44,7 @@ export const useGetUserById = (userId : string) => {
 
             return data;
         },
+        enabled:!!userId
         
     })
 }

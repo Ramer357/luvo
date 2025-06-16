@@ -9,12 +9,8 @@ import { supabase } from '@/lib/supabase'
 import { Ionicons } from '@expo/vector-icons'
 import { useTheme } from '@react-navigation/native'
 import { useRouter } from 'expo-router'
-type Profile = {
-  id: string
-  username: string,
-  avatar_url: string,
-  email: string,
-}
+import { Tables } from '@/types/database.types'
+type Profile = Tables<'profiles'>
 type User = {
   item: Profile
 }

@@ -1,17 +1,14 @@
 import { StyleSheet , Image, TouchableOpacity, useColorScheme, Alert, Pressable, Modal, Platform, Appearance, ActivityIndicator, FlatList, ScrollView} from 'react-native';
-import EditScreenInfo from '@/components/EditScreenInfo';
 import { Text, View } from '@/components/Themed';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '@/providers/AuthProvider';
-import { LinearGradient } from 'expo-linear-gradient';
 import Colors from '@/constants/Colors';
-import { Feather, Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { Feather } from '@expo/vector-icons';
 import { useTheme } from '@react-navigation/native';
-import { useContext, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import Avatar from '@/components/Avatar';
 import { supabase } from '@/lib/supabase';
-import { useUpdateProfile } from '@/api/profiles';
-import { isLoading } from 'expo-font';
+import { useGetUserById, useUpdateProfile } from '@/api/profiles';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useGetFollowerList, useGetFollowing, useGetFollowingList } from '@/api/follows';
@@ -20,39 +17,52 @@ export default function TabTwoScreen() {
   const {colors} = useTheme();
   const router = useRouter();
   const [loading, setLoading] = useState<boolean>(false);
-  const {profile, session} = useAuth();
+  const { session} = useAuth();
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const {mutate: updateUser} = useUpdateProfile();
   const {data: followers} = useGetFollowerList();
   const {data: following} = useGetFollowingList();
-  if(!session) return <ActivityIndicator />;
-  const {data: posts} = useGetPostsByUser(session.user.id);
+
+  if (!session) {
+    return (
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+        <ActivityIndicator size="large" />
+      </View>
+    );
+  }
+  const {data:profile} = useGetUserById(session.user.id);
+  const {data: posts, isLoading: postsLoading, error: postsError} = useGetPostsByUser(session.user.id);
+
+  if (postsError) {
+    return <Text>Error loading posts: {postsError.message}</Text>;
+}
   const queryClient = useQueryClient();
+
   useEffect(()=> {
     if(profile?.avatar_url){
       setAvatarUrl(profile.avatar_url);
     }
   },[profile])
 
-  async function updateProfile({
-    avatar_url,
-    username,
-  }: {
-    avatar_url: string,
-    username: string
-  }) {
-    setLoading(true);
-    try {
+  // async function updateProfile({
+  //   avatar_url,
+  //   username,
+  // }: {
+  //   avatar_url: string,
+  //   username: string
+  // }) {
+  //   setLoading(true);
+  //   try {
       
-      updateUser({username, avatar_url});
-    } catch (error) {
-      if (error instanceof Error) {
-        Alert.alert(error.message)
-      }
-    } finally {
-      setLoading(false)
-    }
-  }
+  //     updateUser({username, avatar_url, });
+  //   } catch (error) {
+  //     if (error instanceof Error) {
+  //       Alert.alert(error.message)
+  //     }
+  //   } finally {
+  //     setLoading(false)
+  //   }
+  // }
 async function deleteAvatar(path: string) {
   // Only delete if it's not the default avatar
   try {
@@ -124,14 +134,8 @@ function toggleColorScheme(){
             <Avatar
               size={120}
               url={avatarUrl}
-              showButton={false}
-              onUpload={async (url: string) => {
-                if(avatarUrl && !avatarUrl.includes('defaultavatar')){
-                  await deleteAvatar(avatarUrl);
-                }
-                setAvatarUrl(url)
-                updateProfile({ username: profile?.username || '',avatar_url: url })
-              }}
+                showButton={false}
+                onUpload={()=>{}}
             />
 
           <View style={styles.credentials}>
@@ -170,6 +174,7 @@ function toggleColorScheme(){
         {posts && posts.length > 0 && (
           <FlatList
             data={posts}
+            // keyExtractor={(item) => item.id}
             renderItem={(item)=>{
               // console.log(item.item.photo_url);
               return (

@@ -4,13 +4,9 @@ import { useTheme } from '@react-navigation/native'
 import Avatar from './Avatar'
 import Colors from '@/constants/Colors'
 import { Link, useRouter } from 'expo-router'
+import { Tables } from '@/types/database.types'
 
-type Profile = {
-  id: string
-  username: string,
-  avatar_url: string,
-  email: string,
-}
+type Profile = Tables<'profiles'>;
 type User = {
   user: Profile
 }

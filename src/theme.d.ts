@@ -10,7 +10,7 @@ declare module '@react-navigation/native' {
       text: string;
       border: string;
       notification: string;
-      cardElement: string; // ✅ Custom addition
+      cardElement: string;
     };
   };
 

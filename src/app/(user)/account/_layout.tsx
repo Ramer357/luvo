@@ -9,7 +9,7 @@ const AccountStack = () => {
         <Stack.Screen name='following' options={{headerShown: false}} />
         <Stack.Screen name='followers' options={{headerShown: false}} />
         <Stack.Screen name='settings' options={{headerShown: false}} />
-        <Stack.Screen name='editprofile' options={{headerShown: false}} />
+        <Stack.Screen name='editprofile' options={{headerShown: true, headerBackButtonDisplayMode: 'minimal', headerTitle: "Edit profile", headerStyle:{backgroundColor: 'transparent'}}} />
     </Stack>
   )
 }

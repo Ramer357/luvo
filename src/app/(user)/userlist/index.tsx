@@ -8,13 +8,9 @@ import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '@/providers/AuthProvider';
 import { useTheme } from '@react-navigation/native';
 import { AntDesign, FontAwesome } from '@expo/vector-icons';
+import { Tables } from '@/types/database.types';
 
-type Profile = {
-  id: string
-  username: string,
-  avatar_url: string,
-  email: string,
-}
+type Profile = Tables<'profiles'>;
 type User = {
   item: Profile
 }
@@ -54,9 +50,9 @@ export default function FriendList() {
   return (
     <View style={{...styles.container, backgroundColor: colors.background}}>
       <View style={{backgroundColor: colors.card, ...styles.searchBar}}>
-        <View style={{flexDirection: 'row', borderRadius: 5, backgroundColor: colors.card}}>
-          <FontAwesome name='search' size={20} color={colors.cardElement} style={{margin: 8}}/>
-          <TextInput ref={searchRef} placeholder='Search user...' placeholderTextColor={colors.cardElement} style={{color: colors.text}} onChangeText={setSearch}  />
+        <View style={{flexDirection: 'row', borderRadius: 16, backgroundColor: colors.card}}>
+          <FontAwesome name='search' size={24} color={colors.cardElement} style={{margin: 8}}/>
+          <TextInput ref={searchRef} placeholder='Search user...' placeholderTextColor={colors.cardElement} style={{color: colors.text, fontSize: 16}} onChangeText={setSearch}  />
         </View>
         <Pressable onPress={clearSearch} style={({pressed}) => [
             pressed ? {opacity : 0.17} : {opacity: 1},
@@ -70,9 +66,10 @@ export default function FriendList() {
         <FlatList
           data={filteredUsersBySearch}
           keyExtractor={(item) => item.id}
-          renderItem={({item} : User) => (
+          renderItem={({item}:User) => (
             <UserComponent user={item} />
           )}
+          style={{top: 20}}
           contentContainerStyle={{gap: 0}}
         />
       )}
@@ -97,9 +94,10 @@ const styles = StyleSheet.create({
     width: '80%',
   },
   searchBar:{
+    top: 16,
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: 5,
+    borderRadius: 16,
     width: '95%',
     justifyContent: 'space-between'
   },
