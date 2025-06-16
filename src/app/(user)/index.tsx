@@ -14,20 +14,20 @@ import useSavePost, { useGetSaved, useUnSavePost } from '@/api/saved';
 import * as Haptics from 'expo-haptics';
 
 export default function TabOneScreen() {
-  
+  const router = useRouter();
+  const { session, profile, isAdmin } = useAuth();
   const [posts, setPosts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [swiperKey, setSwiperKey] = useState(0);
   const supabaseUrl = 'https://dnypqbxkdjvxgnxykhia.supabase.co';
   const [likedPosts, setLikedPosts] = useState<{ [key: string]: boolean }>({});
+  // const [savedPosts, setSavedPosts] = useState<{ [key: string]: boolean }>({});
   const [updatePending, setUpdatePending] = useState(false);
   const scaleAnim = useRef(new Animated.Value(0)).current;
   const opacityAnim = useRef(new Animated.Value(0)).current;
   const { mutate: savePost } = useSavePost();
   const { mutate: unsavePost } = useUnSavePost();
-  const { data: savedPosts } = useGetSaved();
-  const [savedMap, setSavedMap] = useState<{ [key: string]: boolean }>({});
-
+  const { data: savedPosts, error } = useGetSaved();
   const [refreshing, setRefreshing] = useState(false);
 
   const getAvatarUrl = (avatarPath: string) => {
@@ -35,16 +35,6 @@ export default function TabOneScreen() {
     if (avatarPath.startsWith('http')) return avatarPath;
     return `${supabaseUrl}/storage/v1/object/public/avatars/${avatarPath}`;
   };
-
-useEffect(() => {
-  if (savedPosts) {
-    const map: { [key: string]: boolean } = {};
-    savedPosts.forEach(item => {
-      map[item.post_id] = true;
-    });
-    setSavedMap(map);
-  }
-}, [savedPosts]);
 
   const DOUBLE_TAP_DELAY = 300; // milliseconds
   let lastTap = 0;
@@ -192,23 +182,14 @@ useEffect(() => {
     }
   };
 
-const handleSave = async (post: any) => {
-  const isSaved = savedMap[post.id];
 
-  setSavedMap(prev => ({ ...prev, [post.id]: !isSaved }));
+  const handleSave = (post: any) => {
+    if (savedPosts?.some((item) => item.post_id === post.id)) {
+      unsavePost({ post_id: post.id });
+    };
+    savePost({ post_id: post.id });
 
-  try {
-    if (isSaved) {
-      await unsavePost({ post_id: post.id });
-    } else {
-      await savePost({ post_id: post.id });
-    }
-  } catch (e) {
-    console.warn('Save toggle failed', e);
-
-    setSavedMap(prev => ({ ...prev, [post.id]: isSaved }));
-  }
-};
+  };
 
   if (loading) {
     return (
@@ -236,9 +217,7 @@ const handleSave = async (post: any) => {
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
         }
       >
-        {posts.map((post) => {
-          
-          return (
+        {posts.map((post) => (
           <View key={post.id?.toString() ?? Math.random().toString()} style={styles.card}>
             <View style={styles.cardHeader}>
               <Image
@@ -277,15 +256,15 @@ const handleSave = async (post: any) => {
               {/* Save Button */}
               <TouchableOpacity onPress={() => handleSave(post)}>
                 <MaterialIcons
-                  name={savedMap[post.id] ? 'bookmark' : 'bookmark-outline'}
+                  name={savedPosts?.some(item => item.post_id === post.id) ? 'bookmark' : 'bookmark-outline'}
                   size={28}
-                  color={savedMap[post.id] ? '#8900b9' : '#fff'}
+                  color={savedPosts?.some(item => item.post_id === post.id) ? '#8900b9' : '#fff'}
                 />
               </TouchableOpacity>
             </View>
             <Text style={styles.timeText}>{timeSince(post.created_at)}</Text>
           </View>
-        )})}
+        ))}
       </ScrollView>
     </View>
   );
