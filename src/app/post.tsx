@@ -8,10 +8,12 @@ import { useAuth } from '@/providers/AuthProvider';
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import ContentLoader, { Rect } from 'react-content-loader/native';
-import { AntDesign, Entypo } from '@expo/vector-icons';
+import { AntDesign, Entypo, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useLocalSearchParams } from 'expo-router';
 import { decode } from 'base64-arraybuffer';
 import * as FileSystem from 'expo-file-system';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import { Easing } from 'react-native-reanimated';
 
 export default function Post() {
   const router = useRouter();
@@ -24,6 +26,7 @@ export default function Post() {
   const [links, setLinks] = useState<string[]>([""]);
   const dynamicMinHeight = 800 + links.length * 60;
   const { photoUri } = useLocalSearchParams();
+  const [isWeeklyTheme, setIsWeeklyTheme] = useState(false);
 
   useEffect(() => {
     setLinks((prev) => {
@@ -88,15 +91,14 @@ export default function Post() {
       // Save post info to Supabase table
       const { data, error } = await supabase
         .from('posts')
-        .insert([
-          {
-            user_id: session.user.id,
-            photo_url: publicUrlData.publicUrl,
-            bio,
-            links,
-            created_at: new Date().toISOString(),
-          },
-        ]);
+        .insert([{
+          user_id: session.user.id,
+          photo_url: publicUrlData.publicUrl,
+          bio,
+          links,
+          created_at: new Date().toISOString(),
+          is_weekly_theme: isWeeklyTheme,
+        }]);
       if (error) {
         console.error('Supabase insert error:', error);
         alert('Failed to save post!');
@@ -111,6 +113,15 @@ export default function Post() {
       setIsUploading(false);
     }
   };
+
+  const scale = useSharedValue(1);
+
+  const animatedStyle = useAnimatedStyle(() => {
+    return {
+      transform: [{ scale: scale.value }],
+    };
+  });
+
 
   return (
     <KeyboardAvoidingView
@@ -163,6 +174,44 @@ export default function Post() {
                 maxLength={200}
                 placeholderTextColor="#888"
               />
+              <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 10 }}>
+                <TouchableOpacity
+                  activeOpacity={0.8}
+                  onPress={() => {
+                    setIsWeeklyTheme(!isWeeklyTheme);
+                    scale.value = withSpring(1.2, { damping: 5 }, () => {
+                      scale.value = withSpring(1);
+                    });
+                  }}
+                >
+                  <Animated.View
+                    style={[
+                      {
+                        width: 34,
+                        height: 34,
+                        borderRadius: 17,
+                        marginRight: 10,
+                        justifyContent: 'center',
+                        alignItems: 'center',
+                        backgroundColor: isWeeklyTheme ? '#57B9FF' : '#222',
+                        shadowColor: isWeeklyTheme ? '#8900b9' : 'transparent',
+                        shadowOffset: { width: 0, height: 0 },
+                        shadowOpacity: 0.9,
+                        shadowRadius: 6,
+                        borderWidth: 2,
+                        borderColor: isWeeklyTheme ? '#fff' : '#999',
+                      },
+                      animatedStyle,
+                    ]}
+                  >
+                    {isWeeklyTheme && (
+                      <MaterialCommunityIcons name="star-four-points" size={22} color="white" />
+                    )}
+                  </Animated.View>
+                </TouchableOpacity>
+                <Text style={{ color: 'white', fontSize: 17 }}>Weekly Theme</Text>
+              </View>
+
               {/* Number Selector */}
               <View style={styles.selectorRow}>
                 <TouchableOpacity

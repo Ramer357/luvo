@@ -36,17 +36,6 @@ export default function TabOneScreen() {
     return `${supabaseUrl}/storage/v1/object/public/avatars/${avatarPath}`;
   };
 
-useEffect(() => {
-  if (savedPosts) {
-    const map: { [key: string]: boolean } = {};
-    savedPosts.forEach(item => {
-      if(!item.post_id) return;
-      map[item.post_id] = true;
-    });
-    setSavedMap(map);
-  }
-}, [savedPosts]);
-
   const DOUBLE_TAP_DELAY = 300; // milliseconds
   let lastTap = 0;
 
@@ -245,7 +234,7 @@ useEffect(() => {
               />
             </TouchableWithoutFeedback>
             <Text style={styles.bio}>{post.bio}</Text>
-            <View style={{ flexDirection: 'row', backgroundColor: "transparent", top: -53, marginRight: 230 }}>
+            <View style={{ flexDirection: 'row', backgroundColor: "transparent", top: -53, marginRight: 270 }}>
               {/* Like Button */}
               <TouchableOpacity
                 onPress={() => {
@@ -285,7 +274,7 @@ const { width } = Dimensions.get('window');
 
 const styles = StyleSheet.create({
   container: {
-    marginTop: 80,
+    marginTop: 90,
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
@@ -306,13 +295,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   card: {
-    marginTop: 20,
     marginBottom: 30,
     backgroundColor: '#222',
     borderRadius: 16,
     alignItems: 'center',
     padding: 20,
-    width: width * 0.9,
+    width: width * 1,
     height: width * 1.7,
     shadowColor: '#000',
     shadowOpacity: 0.2,

@@ -80,7 +80,7 @@ export default function TakePhoto() {
   const loadGallery = async () => {
     const album = await MediaLibrary.getAssetsAsync({
       mediaType: 'photo',
-      first: 50,
+      first: 100,
       sortBy: [['creationTime', false]],
     });
 
