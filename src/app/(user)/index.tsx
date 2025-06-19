@@ -106,8 +106,6 @@ export default function TabOneScreen() {
     return 'just now';
   }
 
-
-
   useEffect(() => {
     const loadLikedPosts = async () => {
       const stored = await AsyncStorage.getItem('likedPosts');

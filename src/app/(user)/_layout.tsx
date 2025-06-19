@@ -8,6 +8,7 @@ import { useColorScheme } from '@components/useColorScheme';
 import { Entypo, FontAwesome5, MaterialCommunityIcons } from '@expo/vector-icons';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { BlurView } from 'expo-blur';
+import UniversalHeader from '../universalHeader';
 // import ProfilePage from './profile/[userId]';
 
 // You can explore the built-in icon families and icons on the web at https://icons.expo.fyi/
@@ -23,137 +24,170 @@ function TabBarIcon(props: {
 export default function TabLayout() {
   const colorScheme = useColorScheme();
   const isDarkMode = colorScheme === 'dark';
+  const { usePathname } = require('expo-router');
+  const pathname = usePathname();
+  const showHeader = pathname === '/' || pathname === '/weeklyTheme';
 
   return (
-    <Tabs
-      screenOptions={{
-        tabBarShowLabel: false,
-        tabBarBackground: () => (
-          <BlurView
-            intensity={45}
-            style={{
-              ...StyleSheet.absoluteFillObject,
-              borderRadius: 36,
-              overflow: "hidden",
-              backgroundColor: "transparent",
-            }}
-          />
-        ),
-        tabBarStyle:
-        {
-          position: 'absolute',
-          bottom: 35,
-          left: 30,
-          right: 30,
-          borderRadius: 36,
-          height: 71,
-          width: "100%",
-          borderTopWidth: 0,
-          ...styles.shadow
-        },
-        tabBarIconStyle: {
-          alignItems: 'center',
-          justifyContent: 'center',
-          //flex: 1,
-          top: 15,
-        },
-      }}>
-      <Tabs.Screen
-        name="index"
-        options={{
-          title: 'For you',
-          tabBarIcon: ({ focused }) => (
-            <View style={{ alignItems: 'center', justifyContent: 'center', height: 60, width: 60 }}>
-              <MaterialCommunityIcons
-                name={focused ? "home" : "home-outline"}
-                color={Colors.light.tint}
-                size={focused ? 47 : 40}
-              />
-            </View>
-          ),
-          headerShown: true,
-          header: () => (
+    <>
+    {showHeader && <UniversalHeader />}
+      <Tabs
+        screenOptions={{
+          tabBarShowLabel: false,
+          tabBarBackground: () => (
             <BlurView
               intensity={45}
-              tint="dark"
               style={{
-                width: '100%',
-                height: 90,
-                justifyContent: 'flex-end',
-                alignItems: 'center',
-                paddingBottom: 10,
-                position: 'absolute',
-                top: 0,
-                left: 0,
+                ...StyleSheet.absoluteFillObject,
+                borderRadius: 36,
+                overflow: "hidden",
+                backgroundColor: "transparent",
               }}
-            >
-              <Text style={{
-                color: 'white',
-                fontSize: 28,
-                fontWeight: 'bold',
-                letterSpacing: 1,
-              }}>
-                For you
-              </Text>
-            </BlurView>
+            />
           ),
-        }}
+          tabBarStyle:
+          {
+            position: 'absolute',
+            bottom: 35,
+            left: 30,
+            right: 30,
+            borderRadius: 36,
+            height: 71,
+            width: "100%",
+            borderTopWidth: 0,
+            ...styles.shadow
+          },
+          tabBarIconStyle: {
+            alignItems: 'center',
+            justifyContent: 'center',
+            //flex: 1,
+            top: 15,
+          },
+        }}>
+        <Tabs.Screen
+          name="index"
+          options={{
+            title: 'For you',
+            tabBarIcon: ({ focused }) => (
+              <View style={{ alignItems: 'center', justifyContent: 'center', height: 60, width: 60 }}>
+                <MaterialCommunityIcons
+                  name={focused ? "home" : "home-outline"}
+                  color={Colors.light.tint}
+                  size={focused ? 47 : 40}
+                />
+              </View>
+            ),
+            headerShown: false,
+            header: () => (
+              <BlurView
+                intensity={45}
+                tint="dark"
+                style={{
+                  width: '100%',
+                  height: 90,
+                  justifyContent: 'flex-end',
+                  alignItems: 'center',
+                  paddingBottom: 10,
+                  position: 'absolute',
+                  top: 0,
+                  left: 0,
+                }}
+              >
+              </BlurView>
+            ),
+          }}
         // component={IndexScreen}
-      />
-      <Tabs.Screen
-        name="userlist"
-        options={{
-          title: 'Userlist',
-          tabBarIcon: ({ focused }) => (
-            <View style={{ alignItems: 'center', justifyContent: 'center', height: 60, width: 60, }}>
-              <FontAwesome5 name="search" color={Colors.light.tint} size={focused ? 37 : 30} />
-            </View>
-          ),
-          headerShown: false,
-        }}
+        />
+        <Tabs.Screen
+          name="userlist"
+          options={{
+            title: 'Userlist',
+            tabBarIcon: ({ focused }) => (
+              <View style={{ alignItems: 'center', justifyContent: 'center', height: 60, width: 60, }}>
+                <FontAwesome5 name="search" color={Colors.light.tint} size={focused ? 37 : 30} />
+              </View>
+            ),
+            headerShown: false,
+          }}
         // component={FriendList}
-      />
-      <Tabs.Screen
-        name="takePhoto"
-        options={{
-          title: 'TakePhoto',
-          tabBarIcon: ({ focused }) => (
-            <View style={{ alignItems: 'center', justifyContent: 'center', height: 70, width: 70, bottom: 0 }}>
-              <Entypo name="circle-with-plus" color={Colors.light.tint} size={70} />
-            </View>
-          ),
-          headerShown: false,
-          tabBarStyle: { display: 'none' }, // Hide the tab bar on this screen
-        }}
+        />
+        <Tabs.Screen
+          name="takePhoto"
+          options={{
+            title: 'TakePhoto',
+            tabBarIcon: ({ focused }) => (
+              <View style={{ alignItems: 'center', justifyContent: 'center', height: 70, width: 70, bottom: 0 }}>
+                <Entypo name="circle-with-plus" color={Colors.light.tint} size={70} />
+              </View>
+            ),
+            headerShown: false,
+            tabBarStyle: { display: 'none' }, // Hide the tab bar on this screen
+          }}
         // component={TakePhoto}
-      />
-      <Tabs.Screen
-        name="wardrobe"
-        options={{
-          title: 'Wardrobe',
-          tabBarIcon: ({ focused }) => (
-            <View style={{ alignItems: 'center', justifyContent: 'center', height: 60, width: 60, }}>
-              <MaterialCommunityIcons name="wardrobe" color={Colors.light.tint} size={focused ? 37 : 30} />
-            </View>
-          ),
-          headerShown: false,
-        }}
+        />
+        <Tabs.Screen
+          name="wardrobe"
+          options={{
+            title: 'Wardrobe',
+            tabBarIcon: ({ focused }) => (
+              <View style={{ alignItems: 'center', justifyContent: 'center', height: 60, width: 60, }}>
+                <MaterialCommunityIcons name="wardrobe" color={Colors.light.tint} size={focused ? 37 : 30} />
+              </View>
+            ),
+            headerShown: false,
+          }}
         // component={wardrobe}
-      />
-      <Tabs.Screen
-        name="account"
-        options={{
-          title: 'Account',
-          headerShown: false,
-          tabBarIcon: ({ focused }) => (
-            <View style={{ alignItems: 'center', justifyContent: 'center', height: 60, width: 60, }}>
-              <MaterialCommunityIcons name="account" color={Colors.light.tint} size={focused ? 42 : 35} />
-            </View>
-          ),
-        }}
+        />
+        <Tabs.Screen
+          name="account"
+          options={{
+            title: 'Account',
+            headerShown: false,
+            tabBarIcon: ({ focused }) => (
+              <View style={{ alignItems: 'center', justifyContent: 'center', height: 60, width: 60, }}>
+                <MaterialCommunityIcons name="account" color={Colors.light.tint} size={focused ? 42 : 35} />
+              </View>
+            ),
+          }}
         // component={TabTwoScreen}
-      />
-    </Tabs>
+        />
+        <Tabs.Screen
+          name="weeklyTheme"
+          options={{
+            tabBarButton: () => null,
+            tabBarItemStyle: { display: 'none' },
+            tabBarIcon: ({ focused }) => (
+              <View style={{ alignItems: 'center', justifyContent: 'center', height: 60, width: 60 }}>
+                <MaterialCommunityIcons
+                  name={focused ? "home" : "home-outline"}
+                  color={Colors.light.tint}
+                  size={focused ? 47 : 40}
+                />
+              </View>
+            ),
+            headerShown: false,
+            header: () => (
+              <BlurView
+                intensity={45}
+                tint="dark"
+                style={{
+                  width: '100%',
+                  height: 90,
+                  justifyContent: 'flex-end',
+                  alignItems: 'center',
+                  paddingBottom: 10,
+                  position: 'absolute',
+                  top: 0,
+                  left: 0,
+                }}
+              >
+              </BlurView>
+            ),
+          }}
+        // component={IndexScreen}
+        />
+      </Tabs>
+    </>
   );
 }
 
