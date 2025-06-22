@@ -13,6 +13,8 @@ import post from '../post';
 import useSavePost, { useGetSaved, useUnSavePost } from '@/api/saved';
 import * as Haptics from 'expo-haptics';
 import WeeklyThemePopup from '../weeklyPopUp';
+import { getCurrentTheme } from '@/constants/weeklyThemes';
+import { BlurView } from 'expo-blur';
 
 export default function WeeklyTheme() {
   const router = useRouter();
@@ -312,8 +314,35 @@ export default function WeeklyTheme() {
   return (
     <View style={styles.container}>
       <WeeklyThemePopup />
+      <BlurView
+        intensity={45}
+        tint="dark"
+        style={{
+          position: 'absolute',
+          top: 0,
+          width: '101%',
+          height:'7%',
+          alignItems: 'center',
+          justifyContent: 'center',
+          paddingVertical: 10,
+          borderRadius: 18,
+          overflow: 'hidden',
+          backgroundColor: 'rgba(201, 59, 252, 0.59)', 
+          zIndex: 10,
+        }}
+      >
+        <Text style={{
+          color: '#fff',
+          fontSize: 15,
+          fontWeight: 'bold',
+          letterSpacing: 1,
+          marginTop:10,
+        }}>
+          This week's theme: {getCurrentTheme()}
+        </Text>
+      </BlurView>
       <ScrollView
-        contentContainerStyle={{ paddingBottom: 90, alignItems: 'center' }}
+        contentContainerStyle={{paddingTop: 65, paddingBottom: 90, alignItems: 'center' }}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
@@ -400,6 +429,7 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor:'transparent'
   },
   title: {
     fontSize: 20,
