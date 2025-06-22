@@ -12,6 +12,7 @@ import { Ionicons, MaterialIcons } from '@expo/vector-icons';
 import post from '../post';
 import useSavePost, { useGetSaved, useUnSavePost } from '@/api/saved';
 import * as Haptics from 'expo-haptics';
+import WeeklyThemePopup from '../weeklyPopUp';
 
 export default function WeeklyTheme() {
   const router = useRouter();
@@ -310,6 +311,7 @@ export default function WeeklyTheme() {
 
   return (
     <View style={styles.container}>
+      <WeeklyThemePopup />
       <ScrollView
         contentContainerStyle={{ paddingBottom: 90, alignItems: 'center' }}
         showsVerticalScrollIndicator={false}
