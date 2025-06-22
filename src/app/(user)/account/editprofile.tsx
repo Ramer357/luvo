@@ -80,7 +80,7 @@ async function deleteAvatar(path: string) {
   }
 }
   return (
-    <SafeAreaView style={styles.container}>
+    <View style={styles.container}>
       {/* <View style={styles.header}>
 
         <Pressable onPress={()=>router.back()} style={({pressed}) => [
@@ -132,7 +132,11 @@ async function deleteAvatar(path: string) {
           <View style={styles.username}>
             <Text style={{color: colors.text, fontSize: 20, fontWeight: '600'}}>Bio</Text>
             <Pressable onPress={()=>router.push('/(user)/account/bio')} style={styles.editDisplayName} >
-              <Text style={{color: colors.text, fontSize: 20}}>{profile?.username}</Text>
+              {profile?.bio && profile?.bio?.length <= 20 ? (
+                <Text style={{color: colors.text, fontSize: 20}}>{profile?.bio}</Text>
+              ) : (
+                <Text style={{color: colors.text, fontSize: 20}}>{profile?.bio?.slice(0, 20)}...</Text>
+              )}
               <Ionicons name='chevron-forward' size={20} color={colors.text}/>
             </Pressable>
           </View>
@@ -141,7 +145,7 @@ async function deleteAvatar(path: string) {
 
         
 
-    </SafeAreaView>
+    </View>
   )
 }
 

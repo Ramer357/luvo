@@ -5,11 +5,12 @@ const AppLightTheme = {
   colors: {
     ...DefaultTheme.colors,
     text: '#000000',
-    card: '#cccccc',
+    card: '#e6e6e6',
     border: '#9F9F9F',
     primary: '#333333',
     cardElement: '#a6a6a6',
     background: '#ffffff',
+    // placeHolder: '#b3b3b3',
   }
 }
 

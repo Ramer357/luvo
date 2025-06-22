@@ -48,12 +48,12 @@ const EditProfileField = () => {
 
   return (
     <SafeAreaView style={styles.container}>
-        <Stack.Screen options={{headerShown: true, headerTitle: field === 'displayname' ? "Edit name" : `Edit ${field}`, headerBackButtonDisplayMode: 'minimal', headerStyle: {backgroundColor: 'transparent'}, headerRight: () => (
+        <Stack.Screen options={{headerShown: true, headerTitle: field === 'displayname' ? "Edit name" : `Edit ${field}`, headerBackButtonDisplayMode: 'minimal', headerStyle: {backgroundColor: colors.background}, headerRight: () => (
             <TouchableOpacity onPress={handleDone}>
                 <Text style={{color: Colors.light.tint, fontSize: 16}}>Done</Text>
             </TouchableOpacity>
    ),
-    headerTitleStyle: {fontSize: 16},
+    // headerTitleStyle: {fontSize: 20},
    }} />
       {/* <View style={styles.header}>
 
@@ -72,7 +72,7 @@ const EditProfileField = () => {
       </View> */}
       
       <View style={[styles.input, {backgroundColor: colors.card, borderColor: focused ? Colors.light.tint : 'transparent'}]}>
-        <TextInput onFocus={()=>setFocused(true)} onBlur={()=>setFocused(false)} placeholder={field === 'displayname' ? 'Name' : `${place}`} style={{fontSize: 20, color: colors.text}} value={inputText} onChangeText={setInputText} />
+        <TextInput multiline={true} returnKeyType='next' onFocus={()=>setFocused(true)} onBlur={()=>setFocused(false)} placeholder={field === 'displayname' ? 'Name' : `${place}`} style={{fontSize: 20, color: colors.text}} placeholderTextColor={colors.cardElement}  value={inputText} onChangeText={setInputText} />
       </View>
       {field === 'displayname' && (
         <View style={[styles.longText]}>
@@ -95,6 +95,19 @@ const EditProfileField = () => {
             </Text>
             <Text style={{fontWeight: "400", fontSize:16, textAlign: 'left', color: colors.text, top: 16}}>
                 Example: <Text style={{color: Colors.light.tint}}>johndoe_235</Text>
+            </Text>
+        </View>
+      )}
+      {field === 'bio' && (
+        <View style={[styles.longText]}>
+            <Text style={{fontWeight: "400", fontSize:16, textAlign: 'left', color: colors.text}}>
+                Share something about yourself!
+            </Text>
+            <Text style={{fontWeight: "400", fontSize:16, textAlign: 'left', color: colors.text, top: 4}}>
+                You can describe your work, hobbies, favorite quote, or anything you'd like others to know.
+            </Text>
+            <Text style={{fontWeight: "400", fontSize:16, textAlign: 'left', color: colors.text, top: 16}}>
+                Please keep it under <Text style={{color: Colors.light.tint}}>50 characters</Text>.
             </Text>
         </View>
       )}

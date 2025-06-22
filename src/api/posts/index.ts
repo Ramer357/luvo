@@ -3,7 +3,8 @@ import React, { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/providers/AuthProvider'
-
+import { Tables } from '@/types/database.types'
+type Post = Tables<'posts'>;
 // export default function useGetPostsByUser() {
 //     const {session} = useAuth();
 //     const queryClient = useQueryClient();
@@ -37,12 +38,12 @@ import { useAuth } from '@/providers/AuthProvider'
 export const useGetPostsByUser = (userId: string) => {
     const {session} = useAuth();
     if(!session?.user) throw new Error("No user on this session!");
-    return useQuery({
+    return useQuery<Post[]>({
         queryKey:['posts', userId],
         queryFn: async () => {
             const {data, error} = await supabase
                 .from('posts')
-                .select('*, profiles(username, avatar_url))')
+                .select('*, profiles(username, avatar_url)')
                 .eq('user_id', userId)
                 .order('created_at', {ascending: false});
             if(error) throw new Error(error.message);

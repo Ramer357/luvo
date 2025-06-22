@@ -46,37 +46,6 @@ export default function TabTwoScreen() {
       ]
     );
   };
-  async function updateProfile({
-    avatar_url,
-    username,
-  }: {
-    avatar_url: string,
-    username: string
-  }) {
-    setLoading(true);
-    try {
-      
-      updateUser({username, avatar_url});
-    } catch (error) {
-      if (error instanceof Error) {
-        Alert.alert(error.message)
-      }
-    } finally {
-      setLoading(false)
-    }
-  }
-async function deleteAvatar(path: string) {
-  // Only delete if it's not the default avatar
-  try {
-    console.warn(path);
-    const { error } = await supabase.storage.from('avatars').remove([path]);
-    if (error) {
-      console.warn('Failed to delete previous avatar:', error.message);
-    }
-  } catch (err) {
-    console.warn('Error deleting avatar:', err);
-  }
-}
 
 
 

@@ -10,7 +10,8 @@ const AppDarkTheme = {
     cardElement: '#595959',
     primary: '#f9f9f9',
     // background: '#121212',
-    background: '#0d0d0d'
+    background: '#0d0d0d',
+    // placeHolder: '#737373',
   }
 }
 
