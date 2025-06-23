@@ -30,7 +30,7 @@ export default function TabLayout() {
 
   return (
     <>
-    {showHeader && <UniversalHeader />}
+      {showHeader && <UniversalHeader />}
       <Tabs
         screenOptions={{
           tabBarShowLabel: false,
@@ -66,6 +66,10 @@ export default function TabLayout() {
         }}>
         <Tabs.Screen
           name="index"
+          listeners={({ navigation, route }) => ({
+            tabPress: (e) => {
+            },
+          })}
           options={{
             title: 'For you',
             tabBarIcon: ({ focused }) => (

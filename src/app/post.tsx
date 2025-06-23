@@ -14,6 +14,7 @@ import { decode } from 'base64-arraybuffer';
 import * as FileSystem from 'expo-file-system';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { Easing } from 'react-native-reanimated';
+import Toast from 'react-native-toast-message';
 
 export default function Post() {
   const router = useRouter();
@@ -105,6 +106,11 @@ export default function Post() {
       } else {
         router.replace("/(user)")
         setIsUploading(false);
+        Toast.show({
+          type: 'success',
+          text1: "You Just Dropped a Fit! 🔥",
+          text2: "Your fit just hit the grid! 💯👗👟"
+        });
         // Optionally navigate away or reset form here
       }
     } catch (err) {
