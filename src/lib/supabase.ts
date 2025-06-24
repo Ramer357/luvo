@@ -5,8 +5,8 @@ import { createClient } from '@supabase/supabase-js'
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Database } from '@/types/database.types';
 
-const supabaseUrl = 'https://dnypqbxkdjvxgnxykhia.supabase.co';
-const supabaseAnonKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRueXBxYnhrZGp2eGdueHlraGlhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDg0NTAxNzMsImV4cCI6MjA2NDAyNjE3M30.bsgGCvBykyc86d7sJFqRydj6jw9yZWkCFSxIRXoWE7c';
+const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL || '';
+const supabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY || '';
 
 
 export const supabase = createClient<Database>(supabaseUrl, supabaseAnonKey, {

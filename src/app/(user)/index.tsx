@@ -13,6 +13,15 @@ import { Ionicons, MaterialIcons } from '@expo/vector-icons';
 import post from '../post';
 import useSavePost, { useGetSaved, useUnSavePost } from '@/api/saved';
 import * as Haptics from 'expo-haptics';
+import Post from '@/components/Post';
+import { Tables } from '@/types/types';
+
+type PostType = Tables<'posts'>;
+type Profile = {
+  username: string,
+  avatar_url: string,
+}
+type PostWithProfile = PostType & { profiles: Profile };
 
 export default function TabOneScreen() {
   const router = useRouter();
@@ -135,7 +144,7 @@ export default function TabOneScreen() {
       .order('created_at', { ascending: false });
 
     if (!error) {
-      setPosts(shuffleArray(data || []));
+      setPosts(data || []);
       setLoading(false);
     } else {
       console.log('Error fetching posts:', error);
@@ -184,7 +193,7 @@ export default function TabOneScreen() {
     setUpdatePending(true);
     const { error } = await supabase
       .from('posts')
-      .update({ likes: newCount })
+      .update({ likes_count: newCount })
       .eq('id', postId);
     setUpdatePending(false);
 
@@ -237,53 +246,54 @@ export default function TabOneScreen() {
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
         }
       >
-        {posts.map((post) => (
-          <View key={post.id?.toString() ?? Math.random().toString()} style={styles.card}>
-            <View style={styles.cardHeader}>
-              <Image
-                source={{ uri: getAvatarUrl(post.profiles?.avatar_url) }}
-                style={styles.avatar}
-              />
-              <Text style={styles.profileName}>{post.profiles?.username || 'Unknown'}</Text>
-            </View>
-            <TouchableWithoutFeedback onPress={() => handleDoubleTapLike(post.id, post.likes ?? 0)}>
-              <Image
-                source={{ uri: post.photo_url }}
-                style={styles.image}
-                resizeMode="cover"
-              />
-            </TouchableWithoutFeedback>
-            <Text style={styles.caption}>{post.bio}</Text>
-            <View style={{ flexDirection: 'row', backgroundColor: "transparent", top: -53, marginRight: 270 }}>
-              {/* Like Button */}
-              <TouchableOpacity
-                onPress={() => {
-                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-                  handleLike(post.id, post.likes ?? 0);
-                }}
-                style={{ marginRight: 20 }}
-              >
-                <Ionicons
-                  name={likedPosts[post.id] ? 'heart' : 'heart-outline'}
-                  size={28}
-                  color={likedPosts[post.id] ? '#FF0000' : '#fff'}
-                />
-              </TouchableOpacity>
+        {posts.map((post : PostWithProfile) => (
+          <Post key={post.id} {...post} />
+          // <View key={post.id?.toString() ?? Math.random().toString()} style={styles.card}>
+          //   <View style={styles.cardHeader}>
+          //     <Image
+          //       source={{ uri: getAvatarUrl(post.profiles?.avatar_url) }}
+          //       style={styles.avatar}
+          //     />
+          //     <Text style={styles.profileName}>{post.profiles?.username || 'Unknown'}</Text>
+          //   </View>
+          //   <TouchableWithoutFeedback onPress={() => handleDoubleTapLike(post.id, post.likes ?? 0)}>
+          //     <Image
+          //       source={{ uri: post.photo_url }}
+          //       style={styles.image}
+          //       resizeMode="cover"
+          //     />
+          //   </TouchableWithoutFeedback>
+          //   <Text style={styles.caption}>{post.bio}</Text>
+          //   <View style={{ flexDirection: 'row', backgroundColor: "transparent", top: -53, marginRight: 270 }}>
+          //     {/* Like Button */}
+          //     <TouchableOpacity
+          //       onPress={() => {
+          //         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+          //         handleLike(post.id, post.likes ?? 0);
+          //       }}
+          //       style={{ marginRight: 20 }}
+          //     >
+          //       <Ionicons
+          //         name={likedPosts[post.id] ? 'heart' : 'heart-outline'}
+          //         size={28}
+          //         color={likedPosts[post.id] ? '#FF0000' : '#fff'}
+          //       />
+          //     </TouchableOpacity>
 
-              <Text style={{ color: '#fff', fontSize: 20, right: 16, top: 1 }}>
-                {post.likes || 0}
-              </Text>
-              {/* Save Button */}
-              <TouchableOpacity onPress={() => handleSave(post)}>
-                <MaterialIcons
-                  name={savedPosts?.some(item => item.post_id === post.id) ? 'bookmark' : 'bookmark-outline'}
-                  size={28}
-                  color={savedPosts?.some(item => item.post_id === post.id) ? '#8900b9' : '#fff'}
-                />
-              </TouchableOpacity>
-            </View>
-            <Text style={styles.timeText}>{timeSince(post.created_at)}</Text>
-          </View>
+          //     <Text style={{ color: '#fff', fontSize: 20, right: 16, top: 1 }}>
+          //       {post.likes || 0}
+          //     </Text>
+          //     {/* Save Button */}
+          //     <TouchableOpacity onPress={() => handleSave(post)}>
+          //       <MaterialIcons
+          //         name={savedPosts?.some(item => item.post_id === post.id) ? 'bookmark' : 'bookmark-outline'}
+          //         size={28}
+          //         color={savedPosts?.some(item => item.post_id === post.id) ? '#8900b9' : '#fff'}
+          //       />
+          //     </TouchableOpacity>
+          //   </View>
+          //   <Text style={styles.timeText}>{timeSince(post.created_at)}</Text>
+          // </View>
         ))}
       </ScrollView>
     </View>

@@ -12,8 +12,10 @@ import { useAuth } from '@/providers/AuthProvider';
 
 export default function Wardrobe() {
   const { session, profile, isAdmin } = useAuth();
-  const {data: posts} = useGetSaved();
+  const {data: posts,  isLoading, error} = useGetSaved();
   const queryClient = useQueryClient();
+  if(error) throw new Error(error.message);
+  if(isLoading) return <Text>Loading...</Text>
   useEffect(()=>{
     const channels = supabase.channel('saved-all-channel')
       .on(

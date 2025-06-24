@@ -3,7 +3,7 @@ import React, { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/providers/AuthProvider'
-import { Tables } from '@/types/database.types'
+import { Tables } from '@/types/types'
 type Post = Tables<'posts'>;
 type Profile = {
     username: string,
@@ -65,7 +65,7 @@ export const useGetPostById = (postId: string) => {
         queryFn: async () => {
             const {data, error} = await supabase
                 .from('posts')
-                .select('*, profiles(username, avatar_url)')
+                .select('*,profiles(username, avatar_url)')
                 .eq('id', postId)
                 .single();
             if(error) throw new Error(error.message);

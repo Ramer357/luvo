@@ -62,18 +62,18 @@ export function useUnSavePost() {
 
 export const useGetSaved = () => {
     const {session} = useAuth();
-    if(!session?.user) throw new Error("No user on this session!");
     return useQuery({
-        queryKey:['saved', session.user.id],
+        queryKey:['saved', session?.user.id],
         queryFn: async () => {
             const {data, error} = await supabase
                 .from('saved')
-                .select('*, posts(photo_url,likes,caption, profiles(username, avatar_url))')
-                .eq('user_id', session.user.id)
+                .select('*, posts(photo_url,likes_count,caption, profiles(username, avatar_url))')
+                .eq('user_id', session?.user.id || '')
                 .order('created_at', {ascending: false});
             if(error) throw new Error(error.message);
 
             return data;
         },
+        enabled: !!session?.user.id
     })
 }

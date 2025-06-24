@@ -35,7 +35,6 @@ export default function TabTwoScreen() {
     };
   };
   const [allPosts, setAllPosts] = useState<PostWithProfile[]>([]);
-
   if (!session) {
     return (
       <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
@@ -164,21 +163,19 @@ export default function TabTwoScreen() {
                 ) : (
                   <Feather name='sun' size={24} color={colors.text} />
                 )}
-
+                
               </TouchableOpacity>
               <TouchableOpacity onPress={()=>{router.push('/account/settings')}} style={styles.topButton}>
                 <Feather name='settings' size={24} color={colors.text} />
               </TouchableOpacity>
-            </View>
-          ),
-          headerTitleStyle: { fontSize: 20 },
-        }} />
-        {!posts || posts.length === 0 && (
-          <Text style={{ top: 20, fontSize: 20, fontWeight: '500' }}>No posts</Text>
-        )}
-        {posts && posts.length > 0 && (
+          </View>
+   ),
+    headerTitleStyle: {fontSize: 20},
+   }} />
+
+        {/* {posts && posts.length > 0 && ( */}
           <FlatList
-            data={posts}
+            data={Array.isArray(posts) ? posts : []}
             keyExtractor={(item) => item.id}
             renderItem={(post) => {
               return (
@@ -251,11 +248,11 @@ export default function TabTwoScreen() {
 
                 <View style={styles.followContainer}>
 
-                    <Pressable style={styles.followerList} onPress={handleFollowingList}>
+                    <Pressable style={styles.followerList} onPress={handleFollowerList}>
                       <Text style={{fontSize: 24, fontWeight: '600'}}>{followers?.length}</Text>
                       <Text style={{fontSize: 16, fontWeight: '400', opacity: 0.5}}>Followers</Text>
                     </Pressable>
-                    <Pressable style={styles.followerList} onPress={handleFollowerList}>
+                    <Pressable style={styles.followerList} onPress={handleFollowingList}>
                       <Text style={{fontSize: 24, fontWeight: '600'}}>{following?.length}</Text>
                       <Text style={{fontSize: 16, fontWeight: '400', opacity: 0.5}}>Following</Text>
                     </Pressable>
@@ -264,7 +261,7 @@ export default function TabTwoScreen() {
               </View>
             }
           />
-        )}
+        {/* )} */}
       </View>
     </>
   );
@@ -333,12 +330,8 @@ const styles = StyleSheet.create({
   followerList: {
     alignItems: 'center'
   },
-
   topButton: {
     marginHorizontal: 10,
-    marginBottom: -34,
-    top: -19,
-    right: 18
   },
   postsContainer: {
     flex: 1,
