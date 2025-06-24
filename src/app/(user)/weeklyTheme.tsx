@@ -391,7 +391,7 @@ export default function WeeklyTheme() {
             shadowRadius: 10
           }}>
             <Text style={{ color: '#fff', fontSize: 22, fontWeight: 'bold', marginBottom: 16 }}>
-              Leaderboard
+              Top Snatchers
             </Text>
             {leaderboard.map((user, idx) => (
               <View
