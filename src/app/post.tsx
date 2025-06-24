@@ -108,7 +108,7 @@ export default function Post() {
         setIsUploading(false);
         Toast.show({
           type: 'success',
-          text1: "You Just Dropped a Fit! 🔥",
+          text1: "Your fit is ready to be snatched! 🔥",
           text2: "Your fit just hit the grid! 💯👗👟"
         });
         // Optionally navigate away or reset form here

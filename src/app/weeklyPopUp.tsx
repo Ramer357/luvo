@@ -29,15 +29,15 @@ export default function WeeklyThemePopup() {
     <Modal visible={visible} transparent animationType="fade">
       <View style={styles.overlay}>
         <ImageBackground
-          source={require('assets/images/gradient4.png')} 
+          source={require('assets/images/gradient4.png')}
           style={styles.popup}
           imageStyle={styles.imageBg}
         >
           <TouchableOpacity style={styles.closeButton} onPress={closePopup}>
-            <AntDesign name='close' size={20}/>
+            <AntDesign name='close' size={20} />
           </TouchableOpacity>
-          <View style={{marginBottom:20}}>
-             <Text style={styles.themeText}>This week's theme is {getCurrentTheme()}</Text>
+          <View style={{ marginBottom: 20 }}>
+            <Text style={styles.themeText}>This week's theme is {getCurrentTheme()}</Text>
           </View>
         </ImageBackground>
       </View>
@@ -51,6 +51,10 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.45)',
     justifyContent: 'center',
     alignItems: 'center',
+    shadowColor: '#8900b9',
+    shadowOffset: { width: 0, height: 20 },
+    shadowOpacity: 0.4,
+    shadowRadius: 10
   },
   popup: {
     width: "90%",
@@ -65,7 +69,7 @@ const styles = StyleSheet.create({
   },
   imageBg: {
     borderRadius: 30,
-    width:'120%',
+    width: '120%',
     opacity: 1, // adjust as needed
   },
   closeButton: {

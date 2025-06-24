@@ -36,6 +36,7 @@ export default function WeeklyTheme() {
   const { data: savedPosts, error } = useGetSaved();
   const [refreshing, setRefreshing] = useState(false);
   const [leaderboardVisible, setLeaderboardVisible] = useState(false);
+  const lastThemeRef = useRef(getCurrentTheme());
 
   useEffect(() => {
     const channel = supabase
@@ -228,7 +229,31 @@ export default function WeeklyTheme() {
     return 'just now';
   }
 
+  useEffect(() => {
+  const checkAndResetWeeklyTheme = async () => {
+    const currentTheme = getCurrentTheme();
+    if (lastThemeRef.current !== currentTheme) {
+      // Week has changed, delete all weekly theme posts
+      const { error } = await supabase
+        .from('posts')
+        .delete()
+        .eq('is_weekly_theme', true);
+      if (!error) {
+        setPosts([]); // Clear posts in UI
+        lastThemeRef.current = currentTheme;
+        Toast.show({ type: 'success', text1: 'Weekly theme reset!' });
+      } else {
+        Toast.show({ type: 'error', text1: 'Failed to reset weekly theme.' });
+      }
+    }
+  };
 
+  // Check on mount and whenever the theme changes
+  checkAndResetWeeklyTheme();
+  // Optionally, check periodically (e.g., every hour)
+  const interval = setInterval(checkAndResetWeeklyTheme, 60 * 60 * 1000); // every hour
+  return () => clearInterval(interval);
+}, []);
 
   useEffect(() => {
     const loadLikedPosts = async () => {
@@ -241,6 +266,13 @@ export default function WeeklyTheme() {
     loadLikedPosts();
   }, []);
 
+  function shuffleArray(array: any[]) {
+    for (let i = array.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [array[i], array[j]] = [array[j], array[i]];
+    }
+    return array;
+  }
 
   const fetchPosts = async () => {
     const { data, error } = await supabase
@@ -250,6 +282,7 @@ export default function WeeklyTheme() {
       .order('created_at', { ascending: false });
 
     if (!error) {
+      setPosts(shuffleArray(data || []));
       setPosts(data || []);
       setLoading(false);
     } else {
@@ -352,6 +385,10 @@ export default function WeeklyTheme() {
             width: '85%',
             maxHeight: '80%',
             alignItems: 'center',
+            shadowColor: '#8900b9',
+            shadowOffset: { width: 0, height: 0 },
+            shadowOpacity: 0.5,
+            shadowRadius: 10
           }}>
             <Text style={{ color: '#fff', fontSize: 22, fontWeight: 'bold', marginBottom: 16 }}>
               Leaderboard
@@ -368,7 +405,7 @@ export default function WeeklyTheme() {
                 }}
               >
                 <Text style={{ color: '#fff', fontSize: 18, width: 28 }}>{idx + 1}.</Text>
-                <View style={{ width: 44, height: 44, justifyContent: 'center', alignItems: 'center',backgroundColor:'transparent'}}>
+                <View style={{ width: 44, height: 44, justifyContent: 'center', alignItems: 'center', backgroundColor: 'transparent' }}>
                   {idx === 0 && (
                     <LottieView
                       source={require('@assets/animations/sparkleAnimation.json')}

@@ -120,6 +120,13 @@ export default function TabOneScreen() {
     loadLikedPosts();
   }, []);
 
+  function shuffleArray(array: any[]) {
+    for (let i = array.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [array[i], array[j]] = [array[j], array[i]];
+    }
+    return array;
+  }
 
   const fetchPosts = async () => {
     const { data, error } = await supabase
@@ -128,7 +135,7 @@ export default function TabOneScreen() {
       .order('created_at', { ascending: false });
 
     if (!error) {
-      setPosts(data || []);
+      setPosts(shuffleArray(data || []));
       setLoading(false);
     } else {
       console.log('Error fetching posts:', error);
