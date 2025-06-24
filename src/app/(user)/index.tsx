@@ -2,7 +2,8 @@ import { ActivityIndicator, StyleSheet, Dimensions, Image, FlatList, ScrollView,
 import EditScreenInfo from '@/components/EditScreenInfo';
 import { Text, View } from '@/components/Themed';
 import { Button } from 'react-native-elements';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useNavigation, useRouter } from 'expo-router';
+import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { useAuth } from '@/providers/AuthProvider';
 import Toast from 'react-native-toast-message';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -23,12 +24,14 @@ export default function TabOneScreen() {
   const [likedPosts, setLikedPosts] = useState<{ [key: string]: boolean }>({});
   // const [savedPosts, setSavedPosts] = useState<{ [key: string]: boolean }>({});
   const [updatePending, setUpdatePending] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const scaleAnim = useRef(new Animated.Value(0)).current;
   const opacityAnim = useRef(new Animated.Value(0)).current;
   const { mutate: savePost } = useSavePost();
   const { mutate: unsavePost } = useUnSavePost();
   const { data: savedPosts, error } = useGetSaved();
-  const [refreshing, setRefreshing] = useState(false);
+  const navigation = useNavigation() as BottomTabNavigationProp<any>;
+  const scrollRef = useRef<ScrollView>(null);
 
   const getAvatarUrl = (avatarPath: string) => {
     if (!avatarPath) return 'https://ui-avatars.com/api/?name=User';
@@ -117,6 +120,13 @@ export default function TabOneScreen() {
     loadLikedPosts();
   }, []);
 
+  function shuffleArray(array: any[]) {
+    for (let i = array.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [array[i], array[j]] = [array[j], array[i]];
+    }
+    return array;
+  }
 
   const fetchPosts = async () => {
     const { data, error } = await supabase
@@ -125,7 +135,7 @@ export default function TabOneScreen() {
       .order('created_at', { ascending: false });
 
     if (!error) {
-      setPosts(data || []);
+      setPosts(shuffleArray(data || []));
       setLoading(false);
     } else {
       console.log('Error fetching posts:', error);
@@ -142,6 +152,17 @@ export default function TabOneScreen() {
       .then(() => setRefreshing(false))
       .catch(() => setRefreshing(false));
   }, []);
+
+  useEffect(() => {
+    const unsubscribe = navigation.addListener('tabPress', (e) => {
+      onRefresh();
+      scrollRef.current?.scrollTo({ y: 0, animated: true });
+      setTimeout(() => {
+        scrollRef.current?.scrollTo({ y: -5, animated: false });
+      }, 300); // after animation duration
+    });
+    return unsubscribe;
+  }, [navigation, onRefresh]);
 
   const handleLike = async (postId: string, currentCount: number | null) => {
     if (updatePending) return;
@@ -209,6 +230,7 @@ export default function TabOneScreen() {
   return (
     <View style={styles.container}>
       <ScrollView
+        ref={scrollRef}
         contentContainerStyle={{ paddingBottom: 90, alignItems: 'center' }}
         showsVerticalScrollIndicator={false}
         refreshControl={
@@ -349,7 +371,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '500',
     fontStyle: 'italic',
-    bottom:80,
+    bottom: 80,
   },
   badgeWrapper: {
     alignSelf: 'flex-start',

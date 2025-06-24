@@ -1,25 +1,40 @@
-import { StyleSheet , Image, TouchableOpacity, useColorScheme, Alert, Pressable, Modal, Platform, Appearance, ActivityIndicator, FlatList, ScrollView} from 'react-native';
+import { StyleSheet, Image, TouchableOpacity, useColorScheme, Alert, Pressable, Modal, Platform, Appearance, ActivityIndicator, FlatList, ScrollView } from 'react-native';
 import { Text, View } from '@/components/Themed';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '@/providers/AuthProvider';
 import Colors from '@/constants/Colors';
 import { Feather } from '@expo/vector-icons';
 import { useTheme } from '@react-navigation/native';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Avatar from '@/components/Avatar';
 import { supabase } from '@/lib/supabase';
 import { useGetUserById, useUpdateProfile } from '@/api/profiles';
 import { useQueryClient } from '@tanstack/react-query';
-import { Stack, useRouter } from 'expo-router';
+import { Stack, useFocusEffect, useRouter } from 'expo-router';
 import { useGetFollowerList, useGetFollowingList } from '@/api/follows';
 import { useGetPostsByUser } from '@/api/posts';
+import LottieView from 'lottie-react-native';
+import React from 'react';
+import { colors } from 'react-native-elements';
 export default function TabTwoScreen() {
-  const {colors} = useTheme();
+  const { colors } = useTheme();
   const router = useRouter();
-  const { session} = useAuth();
+  const { session } = useAuth();
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
-  const {data: followers} = useGetFollowerList();
-  const {data: following} = useGetFollowingList();
+  const { data: followers } = useGetFollowerList();
+  const { data: following } = useGetFollowingList();
+  const [crownAnimated, setCrownAnimated] = useState(false);
+  type PostWithProfile = {
+    id: string;
+    user_id: string;
+    upVote: number | null;
+    downVote: number | null;
+    profiles: {
+      username: string;
+      avatar_url: string | null;
+    };
+  };
+  const [allPosts, setAllPosts] = useState<PostWithProfile[]>([]);
 
   if (!session) {
     return (
@@ -28,19 +43,25 @@ export default function TabTwoScreen() {
       </View>
     );
   }
-  const {data:profile, isLoading: profileLoading} = useGetUserById(session.user.id);
-  const {data: posts, isLoading: postsLoading, error: postsError} = useGetPostsByUser(session.user.id);
+  const { data: profile, isLoading: profileLoading } = useGetUserById(session.user.id);
+  const { data: posts, isLoading: postsLoading, error: postsError } = useGetPostsByUser(session.user.id);
 
   if (postsError) {
     return <Text>Error loading posts: {postsError.message}</Text>;
-}
+  }
   const queryClient = useQueryClient();
 
-  useEffect(()=> {
-    if(profile?.avatar_url){
+  useEffect(() => {
+    if (profile?.avatar_url) {
       setAvatarUrl(profile.avatar_url);
     }
-  },[profile])
+  }, [profile])
+
+  useFocusEffect(
+    React.useCallback(() => {
+      setCrownAnimated(false);
+    }, [])
+  );
 
   // async function updateProfile({
   //   avatar_url,
@@ -51,7 +72,7 @@ export default function TabTwoScreen() {
   // }) {
   //   setLoading(true);
   //   try {
-      
+
   //     updateUser({username, avatar_url, });
   //   } catch (error) {
   //     if (error instanceof Error) {
@@ -62,38 +83,76 @@ export default function TabTwoScreen() {
   //   }
   // }
 
-useEffect(()=>{
+  useEffect(() => {
+    const fetchAllPosts = async () => {
+      const { data, error } = await supabase
+        .from('posts')
+        .select('id, user_id, upVote, downVote, profiles(username, avatar_url)');
+      if (!error) setAllPosts(data);
+    };
+    fetchAllPosts();
+  }, []);
+
+  useEffect(() => {
     const channels = supabase.channel('profiles-subscribtion')
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'profiles', filter: `id=eq.${session?.user.id}` },
         (payload) => {
-          queryClient.invalidateQueries({queryKey: ['profiles']});
+          queryClient.invalidateQueries({ queryKey: ['profiles'] });
           console.log('Change received!', payload);
         }
       )
       .subscribe()
 
-      return () => {
-        supabase.removeChannel(channels);
-      }
-},[])
+    return () => {
+      supabase.removeChannel(channels);
+    }
+  }, [])
 
-const handleFollowingList = () => {
+  const leaderboard = useMemo(() => {
+  if (!allPosts) return [];
+  type UserMapValue = {
+    userId: string;
+    username: string;
+    avatar: string;
+    score: number;
+  };
+  const userMap: { [key: string]: UserMapValue } = {};
+  allPosts.forEach(post => {
+    const userId = post.user_id || 'unknown';
+    if (!userMap[userId]) {
+      userMap[userId] = {
+        userId,
+        username: post.profiles?.username || 'Unknown',
+        avatar: post.profiles?.avatar_url || '',
+        score: 0,
+      };
+    }
+    userMap[userId].score += (post.upVote ?? 0) - (post.downVote ?? 0);
+  });
+  return Object.values(userMap)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 10);
+}, [allPosts]);
+
+  const isNumberOne = leaderboard.length > 0 && leaderboard[0].userId === profile?.id;
+
+  const handleFollowingList = () => {
     router.push('/(user)/account/following');
-}
-const handleFollowerList = () => {
-    router.push('/(user)/account/followers');
-}
-const colorScheme = useColorScheme();
-const [scheme, setScheme] = useState(colorScheme);
-function toggleColorScheme(){
-  if(Platform.OS !== 'web'){
-    const newScheme = scheme === 'dark' ? 'light' : 'dark';
-    Appearance.setColorScheme(newScheme);
-    setScheme(newScheme);
   }
-}
+  const handleFollowerList = () => {
+    router.push('/(user)/account/followers');
+  }
+  const colorScheme = useColorScheme();
+  const [scheme, setScheme] = useState(colorScheme);
+  function toggleColorScheme() {
+    if (Platform.OS !== 'web') {
+      const newScheme = scheme === 'dark' ? 'light' : 'dark';
+      Appearance.setColorScheme(newScheme);
+      setScheme(newScheme);
+    }
+  }
   return (
     <>
       <View style={styles.postsContainer}>
@@ -105,23 +164,23 @@ function toggleColorScheme(){
                 ) : (
                   <Feather name='sun' size={24} color={colors.text} />
                 )}
-                
+
               </TouchableOpacity>
               <TouchableOpacity onPress={()=>{router.push('/account/settings')}} style={styles.topButton}>
                 <Feather name='settings' size={24} color={colors.text} />
               </TouchableOpacity>
-          </View>
-   ),
-    headerTitleStyle: {fontSize: 20},
-   }} />
+            </View>
+          ),
+          headerTitleStyle: { fontSize: 20 },
+        }} />
         {!posts || posts.length === 0 && (
-          <Text style={{top: 20, fontSize: 20, fontWeight: '500'}}>No posts</Text>
+          <Text style={{ top: 20, fontSize: 20, fontWeight: '500' }}>No posts</Text>
         )}
-        {posts && posts.length > 0  && (
+        {posts && posts.length > 0 && (
           <FlatList
             data={posts}
             keyExtractor={(item) => item.id}
-            renderItem={(post)=>{
+            renderItem={(post) => {
               return (
                 <Pressable style={{width: '33%', aspectRatio: 0.5, margin: 1}} onPress={() => {router.push({pathname: '/(user)/account/[id]', params: {id: post.item.id}})}}>
                   <Image source={{uri: post.item.photo_url || ''}} style={{width: '100%', aspectRatio: 0.5}} />
@@ -130,16 +189,46 @@ function toggleColorScheme(){
             }}
             numColumns={3}
             ListHeaderComponent={
-              <View style={[styles.container, {backgroundColor: colors.background}]}>
-
-                  <View style={styles.topStats}>
-                    {profileLoading && (<Text>Loading avatar...</Text>)}
-                      <Avatar
-                        size={120}
-                        url={avatarUrl}
-                          showButton={false}
-                          onUpload={()=>{}}
-                      />
+              <View style={[styles.container, { backgroundColor: colors.background }]}>
+                {isNumberOne && (
+                  !crownAnimated ? (
+                    <LottieView
+                      source={require('@assets/animations/crownAnimation.json')}
+                      autoPlay
+                      loop={false}
+                      onAnimationFinish={() => setCrownAnimated(true)}
+                      style={{
+                        position: 'absolute',
+                        width: 180,
+                        height: 180,
+                        left: 106,
+                        top: -20,
+                        zIndex: 1,
+                      }}
+                    />
+                  ) : (
+                    <Image
+                      source={require('@assets/images/crown.png')}
+                      style={{
+                        position: 'absolute',
+                        width: 180,
+                        height: 180,
+                        left: 106,
+                        top: -20,
+                        zIndex: 1,
+                        resizeMode: 'contain',
+                      }}
+                    />
+                  )
+                )}
+                <View style={styles.topStats}>
+                  {profileLoading && (<Text>Loading avatar...</Text>)}
+                  <Avatar
+                    size={120}
+                    url={avatarUrl}
+                    showButton={false}
+                    onUpload={() => { }}
+                  />
 
                     <View style={styles.credentials}>
                       <View style={{alignItems: 'center', backgroundColor :'transparent'}}>
@@ -160,7 +249,7 @@ function toggleColorScheme(){
                     </View>
                   </View>          
 
-                  <View style={styles.followContainer}>
+                <View style={styles.followContainer}>
 
                     <Pressable style={styles.followerList} onPress={handleFollowingList}>
                       <Text style={{fontSize: 24, fontWeight: '600'}}>{followers?.length}</Text>
@@ -171,13 +260,13 @@ function toggleColorScheme(){
                       <Text style={{fontSize: 16, fontWeight: '400', opacity: 0.5}}>Following</Text>
                     </Pressable>
 
-                  </View>
+                </View>
               </View>
             }
           />
         )}
       </View>
-      </>
+    </>
   );
 }
 
@@ -187,7 +276,7 @@ const styles = StyleSheet.create({
     padding: 10,
     backgroundColor: 'white'
   },
-  followContainer:{
+  followContainer: {
     backgroundColor: 'transparent',
     marginVertical: 15,
     flexDirection: 'row',
@@ -205,13 +294,13 @@ const styles = StyleSheet.create({
     fontWeight: '400',
     opacity: 0.5
   },
-  separator:{
-    top:25,
+  separator: {
+    top: 25,
     width: '100%',
     backgroundColor: '#ccc',
     height: 0.6,
   },
-  emailStyle:{
+  emailStyle: {
     fontSize: 20,
     fontWeight: '400',
   },
@@ -220,34 +309,41 @@ const styles = StyleSheet.create({
     aspectRatio: 1,
     alignSelf: 'flex-start',
   },
-  credentials:{
-      backgroundColor: 'transparent',
-      alignItems: 'center'
+  credentials: {
+    backgroundColor: 'transparent',
+    alignItems: 'center'
   },
-  topStats:{
+  topStats: {
     // flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     paddingTop: 10,
     backgroundColor: 'transparent',
     borderRadius: 20,
+    marginTop: 70,
+    shadowColor:'#8900b9',
+    shadowOpacity:0.6,
+    shadowRadius:20
   },
-  header:{
+  header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between'
   },
-  followerList:{
+  followerList: {
     alignItems: 'center'
   },
 
   topButton: {
     marginHorizontal: 10,
+    marginBottom: -34,
+    top: -19,
+    right: 18
   },
-  postsContainer:{
+  postsContainer: {
     flex: 1,
     backgroundColor: 'transparent',
-  }, 
+  },
   logOutButton: {
     position: 'absolute',
     bottom: 150,

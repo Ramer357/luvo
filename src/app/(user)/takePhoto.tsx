@@ -38,6 +38,10 @@ export default function TakePhoto() {
   const modalAnim = useRef(new Animated.Value(modalHeight)).current;
   const [userId, setUserId] = useState<string | null>(null);
   const [selectedPhotoUri, setSelectedPhotoUri] = useState<string | null>(null);
+  const [cameraType, setCameraType] = useState<CameraType>('back');
+  const toggleCameraType = () => {
+    setCameraType((prev) => (prev === 'back' ? 'front' : 'back'));
+  };
 
   useEffect(() => {
     const fetchUser = async () => {
@@ -176,7 +180,7 @@ export default function TakePhoto() {
               <CameraView
                 ref={cameraRef}
                 style={StyleSheet.absoluteFill}
-                facing="back"
+                facing={cameraType}
                 flash={flash}
               />
             )}
@@ -248,6 +252,24 @@ export default function TakePhoto() {
                     pointerEvents="box-none"
                   />
                   <MaterialIcons name="photo-library" size={28} color="#fff" />
+                </TouchableOpacity>
+                <TouchableOpacity onPress={toggleCameraType} style={styles.flipButton}>
+                  <BlurView
+                    intensity={50}
+                    tint="dark"
+                    style={{
+                      position: 'absolute',
+                      top: 0,
+                      left: 0,
+                      width: 50,
+                      height: 50,
+                      borderRadius: 35,
+                      zIndex: -10,
+                      overflow: 'hidden'
+                    }}
+                    pointerEvents="box-none"
+                  />
+                  <MaterialIcons name="flip-camera-ios" size={30} color="#fff" />
                 </TouchableOpacity>
               </>
             )}
@@ -331,5 +353,9 @@ const styles = StyleSheet.create({
   },
   permissionButtonText: {
     color: '#fff', textAlign: 'center',
+  },
+  flipButton: {
+    position: 'absolute', bottom: 110, left: 15, backgroundColor: 'transparent',
+    padding: 10, borderRadius: 30, zIndex: 10,
   },
 });

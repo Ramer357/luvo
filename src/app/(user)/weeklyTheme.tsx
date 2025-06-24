@@ -1,4 +1,4 @@
-import { ActivityIndicator, StyleSheet, Dimensions, Image, FlatList, ScrollView, TouchableOpacity, TouchableWithoutFeedback, Animated, Easing, RefreshControl } from 'react-native';
+import { ActivityIndicator, StyleSheet, Dimensions, Image, FlatList, ScrollView, TouchableOpacity, TouchableWithoutFeedback, Animated, Easing, RefreshControl, Modal } from 'react-native';
 import EditScreenInfo from '@/components/EditScreenInfo';
 import { Text, View } from '@/components/Themed';
 import { Button } from 'react-native-elements';
@@ -8,13 +8,14 @@ import Toast from 'react-native-toast-message';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { supabase } from '@/lib/supabase';
-import { Ionicons, MaterialIcons } from '@expo/vector-icons';
+import { AntDesign, Feather, Ionicons, MaterialIcons } from '@expo/vector-icons';
 import post from '../post';
 import useSavePost, { useGetSaved, useUnSavePost } from '@/api/saved';
 import * as Haptics from 'expo-haptics';
 import WeeklyThemePopup from '../weeklyPopUp';
 import { getCurrentTheme } from '@/constants/weeklyThemes';
 import { BlurView } from 'expo-blur';
+import LottieView from 'lottie-react-native';
 
 export default function WeeklyTheme() {
   const router = useRouter();
@@ -34,6 +35,8 @@ export default function WeeklyTheme() {
   const { mutate: unsavePost } = useUnSavePost();
   const { data: savedPosts, error } = useGetSaved();
   const [refreshing, setRefreshing] = useState(false);
+  const [leaderboardVisible, setLeaderboardVisible] = useState(false);
+  const lastThemeRef = useRef(getCurrentTheme());
 
   useEffect(() => {
     const channel = supabase
@@ -144,6 +147,24 @@ export default function WeeklyTheme() {
     }
   };
 
+  const leaderboard = useMemo(() => {
+    const userMap: { [userId: string]: { username: string, avatar: string, score: number } } = {};
+    posts.forEach(post => {
+      const userId = post.profiles?.id || post.profiles?.username || 'unknown';
+      if (!userMap[userId]) {
+        userMap[userId] = {
+          username: post.profiles?.username || 'Unknown',
+          avatar: getAvatarUrl(post.profiles?.avatar_url),
+          score: 0,
+        };
+      }
+      userMap[userId].score += (post.upVote ?? 0) - (post.downVote ?? 0);
+    });
+    return Object.values(userMap)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 10); // top 10
+  }, [posts]);
+
   const handleDownvote = async (postId: string, currentCount: number | null) => {
     if (updatePending) return;
 
@@ -208,7 +229,31 @@ export default function WeeklyTheme() {
     return 'just now';
   }
 
+  useEffect(() => {
+  const checkAndResetWeeklyTheme = async () => {
+    const currentTheme = getCurrentTheme();
+    if (lastThemeRef.current !== currentTheme) {
+      // Week has changed, delete all weekly theme posts
+      const { error } = await supabase
+        .from('posts')
+        .delete()
+        .eq('is_weekly_theme', true);
+      if (!error) {
+        setPosts([]); // Clear posts in UI
+        lastThemeRef.current = currentTheme;
+        Toast.show({ type: 'success', text1: 'Weekly theme reset!' });
+      } else {
+        Toast.show({ type: 'error', text1: 'Failed to reset weekly theme.' });
+      }
+    }
+  };
 
+  // Check on mount and whenever the theme changes
+  checkAndResetWeeklyTheme();
+  // Optionally, check periodically (e.g., every hour)
+  const interval = setInterval(checkAndResetWeeklyTheme, 60 * 60 * 1000); // every hour
+  return () => clearInterval(interval);
+}, []);
 
   useEffect(() => {
     const loadLikedPosts = async () => {
@@ -221,6 +266,13 @@ export default function WeeklyTheme() {
     loadLikedPosts();
   }, []);
 
+  function shuffleArray(array: any[]) {
+    for (let i = array.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [array[i], array[j]] = [array[j], array[i]];
+    }
+    return array;
+  }
 
   const fetchPosts = async () => {
     const { data, error } = await supabase
@@ -230,6 +282,7 @@ export default function WeeklyTheme() {
       .order('created_at', { ascending: false });
 
     if (!error) {
+      setPosts(shuffleArray(data || []));
       setPosts(data || []);
       setLoading(false);
     } else {
@@ -310,9 +363,87 @@ export default function WeeklyTheme() {
     );
   }
 
-
   return (
+
     <View style={styles.container}>
+      <Modal
+        visible={leaderboardVisible}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setLeaderboardVisible(false)}
+      >
+        <View style={{
+          flex: 1,
+          backgroundColor: 'transparent',
+          justifyContent: 'center',
+          alignItems: 'center',
+        }}>
+          <View style={{
+            backgroundColor: '#222',
+            borderRadius: 20,
+            padding: 24,
+            width: '85%',
+            maxHeight: '80%',
+            alignItems: 'center',
+            shadowColor: '#8900b9',
+            shadowOffset: { width: 0, height: 0 },
+            shadowOpacity: 0.5,
+            shadowRadius: 10
+          }}>
+            <Text style={{ color: '#fff', fontSize: 22, fontWeight: 'bold', marginBottom: 16 }}>
+              Top Snatchers
+            </Text>
+            {leaderboard.map((user, idx) => (
+              <View
+                key={user.username}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  marginBottom: 12,
+                  backgroundColor: 'transparent',
+                  position: 'relative',
+                }}
+              >
+                <Text style={{ color: '#fff', fontSize: 18, width: 28 }}>{idx + 1}.</Text>
+                <View style={{ width: 44, height: 44, justifyContent: 'center', alignItems: 'center', backgroundColor: 'transparent' }}>
+                  {idx === 0 && (
+                    <LottieView
+                      source={require('@assets/animations/sparkleAnimation.json')}
+                      autoPlay
+                      loop
+                      style={{
+                        position: 'absolute',
+                        width: 90,
+                        height: 90,
+                        left: -28,
+                        top: -23,
+                        zIndex: 1,
+                      }}
+                    />
+                  )}
+                  <Image
+                    source={{ uri: user.avatar }}
+                    style={{
+                      width: 36,
+                      height: 36,
+                      borderRadius: 18,
+                      marginRight: 10,
+                      borderWidth: idx === 0 ? 2 : 0,
+                      borderColor: idx === 0 ? 'gold' : 'transparent',
+                      zIndex: 2,
+                    }}
+                  />
+                </View>
+                <Text style={{ color: '#fff', fontSize: 18, fontWeight: 'bold', marginRight: 10 }}>{user.username}</Text>
+                <Text style={{ color: '#fff', fontSize: 18 }}>{user.score} points</Text>
+              </View>
+            ))}
+            <TouchableOpacity onPress={() => setLeaderboardVisible(false)} style={{ marginTop: 18 }}>
+              <Text style={{ color: '#8900b9', fontSize: 18, fontWeight: 'bold' }}>Close</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
       <WeeklyThemePopup />
       <BlurView
         intensity={45}
@@ -321,28 +452,33 @@ export default function WeeklyTheme() {
           position: 'absolute',
           top: 0,
           width: '101%',
-          height:'7%',
+          height: '7%',
           alignItems: 'center',
           justifyContent: 'center',
+          flexDirection: 'row',
           paddingVertical: 10,
           borderRadius: 18,
           overflow: 'hidden',
-          backgroundColor: 'rgba(201, 59, 252, 0.59)', 
+          backgroundColor: 'rgba(201, 59, 252, 0.59)',
           zIndex: 10,
         }}
       >
-        <Text style={{
-          color: '#fff',
-          fontSize: 15,
-          fontWeight: 'bold',
-          letterSpacing: 1,
-          marginTop:10,
-        }}>
-          This week's theme: {getCurrentTheme()}
-        </Text>
+        <TouchableOpacity style={{ justifyContent: 'center', alignItems: 'center', marginTop: 13 }}
+          onPress={() => setLeaderboardVisible(true)}>
+          <Feather name='menu' color={'white'} />
+          <Text style={{
+            color: '#fff',
+            fontSize: 15,
+            fontWeight: 'bold',
+            letterSpacing: 1,
+            marginTop: 2,
+          }}>
+            This week's theme: {getCurrentTheme()}
+          </Text>
+        </TouchableOpacity>
       </BlurView>
       <ScrollView
-        contentContainerStyle={{paddingTop: 65, paddingBottom: 90, alignItems: 'center' }}
+        contentContainerStyle={{ paddingTop: 65, paddingBottom: 90, alignItems: 'center' }}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
@@ -429,7 +565,7 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor:'transparent'
+    backgroundColor: 'transparent'
   },
   title: {
     fontSize: 20,

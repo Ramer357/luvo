@@ -30,7 +30,7 @@ export default function TabLayout() {
 
   return (
     <>
-    {showHeader && <UniversalHeader />}
+      {showHeader && <UniversalHeader />}
       <Tabs
         screenOptions={{
           tabBarShowLabel: false,
@@ -45,17 +45,16 @@ export default function TabLayout() {
               }}
             />
           ),
-          tabBarStyle:
-          {
+          tabBarStyle: {
             position: 'absolute',
             bottom: 35,
-            left: 30,
-            right: 30,
-            borderRadius: 36,
+            marginHorizontal: '5%',   
             height: 71,
-            width: "100%",
+            borderRadius: 36,
+            backgroundColor: 'transparent',  
             borderTopWidth: 0,
-            ...styles.shadow
+            paddingBottom: 0,       
+            ...styles.shadow,
           },
           tabBarIconStyle: {
             alignItems: 'center',
@@ -66,6 +65,10 @@ export default function TabLayout() {
         }}>
         <Tabs.Screen
           name="index"
+          listeners={({ navigation, route }) => ({
+            tabPress: (e) => {
+            },
+          })}
           options={{
             title: 'For you',
             tabBarIcon: ({ focused }) => (
@@ -195,9 +198,10 @@ const styles = StyleSheet.create({
   shadow:
   {
     shadowColor: Colors.light.tint,
-    shadowOffset: { width: 0, height: 5 },
-    shadowOpacity: 0.25,
-    textShadowRadius: 5.5,
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.6,
+    shadowRadius:15,
+    textShadowRadius: 4,
     elevation: 10,
   }
 })
