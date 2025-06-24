@@ -98,17 +98,17 @@ function toggleColorScheme(){
     <>
       <View style={styles.postsContainer}>
         <Stack.Screen options={{headerShown: true, headerTitle: 'Profile', headerStyle: {backgroundColor: colors.background}, headerRight: () => (
-          <View style={{flexDirection: 'row'}}>
+          <View style={{flexDirection: 'row', alignItems: 'center', height: 24, backgroundColor: 'transparent'}}>
               <TouchableOpacity onPress={toggleColorScheme} style={styles.topButton}>
                 {scheme === 'dark' ? (
-                  <Feather name='moon' size={30} color={colors.text} />
+                  <Feather name='moon' size={24} color={colors.text} />
                 ) : (
-                  <Feather name='sun' size={30} color={colors.text} />
+                  <Feather name='sun' size={24} color={colors.text} />
                 )}
                 
               </TouchableOpacity>
               <TouchableOpacity onPress={()=>{router.push('/account/settings')}} style={styles.topButton}>
-                <Feather name='settings' size={30} color={colors.text} />
+                <Feather name='settings' size={24} color={colors.text} />
               </TouchableOpacity>
           </View>
    ),
@@ -123,7 +123,9 @@ function toggleColorScheme(){
             keyExtractor={(item) => item.id}
             renderItem={(post)=>{
               return (
-                <Image source={{uri: post.item.photo_url || ''}} style={{width: '33%', aspectRatio: 0.5, margin: 1}} />
+                <Pressable style={{width: '33%', aspectRatio: 0.5, margin: 1}} onPress={() => {router.push({pathname: '/(user)/account/[id]', params: {id: post.item.id}})}}>
+                  <Image source={{uri: post.item.photo_url || ''}} style={{width: '100%', aspectRatio: 0.5}} />
+                </Pressable>
               );
             }}
             numColumns={3}
@@ -141,9 +143,9 @@ function toggleColorScheme(){
 
                     <View style={styles.credentials}>
                       <View style={{alignItems: 'center', backgroundColor :'transparent'}}>
-                        <Text style={{fontSize: 30, fontWeight: '600', color: colors.text}}>{profile?.display_name}</Text>
+                        <Text style={{fontSize: 28, fontWeight: '600', color: colors.text}}>{profile?.display_name}</Text>
                         <Text style={styles.userStyle}>@{profile?.username}</Text>
-                        <View style={{paddingVertical: 8, backgroundColor: 'transparent'}}>
+                        <View style={{paddingVertical: 16, backgroundColor: 'transparent', alignItems: 'center'}}>
                           <Text style={{fontSize: 16, fontWeight: '400', color: colors.text, textAlign: 'center'}}>
                             {profile?.bio}
                           </Text>
@@ -161,12 +163,12 @@ function toggleColorScheme(){
                   <View style={styles.followContainer}>
 
                     <Pressable style={styles.followerList} onPress={handleFollowingList}>
-                      <Text style={{fontSize: 25, fontWeight: '600'}}>{followers?.length}</Text>
-                      <Text style={{fontSize: 18, fontWeight: '400', opacity: 0.5}}>Followers</Text>
+                      <Text style={{fontSize: 24, fontWeight: '600'}}>{followers?.length}</Text>
+                      <Text style={{fontSize: 16, fontWeight: '400', opacity: 0.5}}>Followers</Text>
                     </Pressable>
                     <Pressable style={styles.followerList} onPress={handleFollowerList}>
-                      <Text style={{fontSize: 25, fontWeight: '600'}}>{following?.length}</Text>
-                      <Text style={{fontSize: 18, fontWeight: '400', opacity: 0.5}}>Following</Text>
+                      <Text style={{fontSize: 24, fontWeight: '600'}}>{following?.length}</Text>
+                      <Text style={{fontSize: 16, fontWeight: '400', opacity: 0.5}}>Following</Text>
                     </Pressable>
 
                   </View>
@@ -195,11 +197,11 @@ const styles = StyleSheet.create({
     // borderBottomColor: '#ccc',
     // borderBottomWidth: 1,
     // borderTopWidth: 1,
-    paddingTop: 10
+    paddingTop: 5
   },
   userStyle: {
     backgroundColor: "transparent",
-    fontSize: 20,
+    fontSize: 18,
     fontWeight: '400',
     opacity: 0.5
   },
@@ -256,9 +258,9 @@ const styles = StyleSheet.create({
     marginLeft: 20,
   },
   editProfile:{
-    top: 20,
+    // top: 20,
     backgroundColor: Colors.light.tint,
-    padding: 10,
-    borderRadius: 30,
+    padding: 12,
+    borderRadius: 24,
   },
 });

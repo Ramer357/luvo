@@ -68,7 +68,7 @@ export const useGetSaved = () => {
         queryFn: async () => {
             const {data, error} = await supabase
                 .from('saved')
-                .select('*, posts(photo_url,likes,bio, profiles(username, avatar_url))')
+                .select('*, posts(photo_url,likes,caption, profiles(username, avatar_url))')
                 .eq('user_id', session.user.id)
                 .order('created_at', {ascending: false});
             if(error) throw new Error(error.message);

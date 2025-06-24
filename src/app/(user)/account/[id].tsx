@@ -1,0 +1,135 @@
+import { StyleSheet, Text, View, Image, ScrollView, Dimensions, Alert, ActivityIndicator } from 'react-native'
+import React from 'react'
+import { Tables } from '@/types/database.types'
+import { Stack, useLocalSearchParams } from 'expo-router'
+import { useGetPostById } from '@/api/posts'
+import { useTheme } from '@react-navigation/native'
+import Avatar from '@/components/Avatar'
+type Post = Tables<'posts'>
+const { width } = Dimensions.get('window');
+const AccountPostPage = () => {
+  const {id} = useLocalSearchParams();
+  const {data: post, isLoading} = useGetPostById(id.toString());
+  const {colors} = useTheme();
+  if(isLoading) return <ActivityIndicator />
+  if(!post) return Alert.alert('Post not found!');
+
+  return (
+
+    <View style={styles.container}>
+      <Stack.Screen options={{headerShown: true, headerTitle: "Post", headerBackButtonDisplayMode: 'minimal', headerStyle: {backgroundColor: colors.background}}} />
+          <View key={post.id?.toString() ?? Math.random().toString()} style={styles.card}>
+            <View style={styles.cardHeader}>
+              <Avatar
+                size={64}
+                url={post.profiles.avatar_url|| ''}
+                showButton={false}
+                onUpload={() => {}}
+              />
+              <Text style={styles.profileName}>{post.profiles?.username || 'Unknown'}</Text>
+            </View>
+            <View>
+              <Image
+                source={{ uri: post.photo_url || '' }}
+                style={styles.image}
+                resizeMode="cover"
+              />
+            </View>
+            
+            <Text style={styles.caption}>{post.caption}</Text>
+            <Text style={styles.timeText}>{timeSince(post.created_at)}</Text>
+          </View>
+    </View>
+  )
+}
+  function timeSince(dateString: string): string {
+    if (!dateString) return 'unknown date';
+
+    const createdAt = new Date(dateString);
+    if (isNaN(createdAt.getTime())) return 'invalid date';
+
+    const now = new Date();
+    const seconds = Math.floor((now.getTime() - createdAt.getTime()) / 1000);
+
+    const intervals = [
+      { label: 'year', seconds: 31536000 },
+      { label: 'month', seconds: 2592000 },
+      { label: 'day', seconds: 86400 },
+      { label: 'hour', seconds: 3600 },
+      { label: 'minute', seconds: 60 },
+      { label: 'second', seconds: 1 },
+    ];
+
+    for (let interval of intervals) {
+      const count = Math.floor(seconds / interval.seconds);
+      if (count >= 1) {
+        const plural = count > 1 ? 's' : '';
+        return `${count} ${interval.label}${plural} ago`;
+      }
+    }
+
+    return 'just now';
+  }
+export default AccountPostPage
+
+const styles = StyleSheet.create({
+  container:{
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  card: {
+    marginTop: 0,
+    marginBottom: 30,
+    backgroundColor: '#222',
+    borderRadius: 16,
+    alignItems: 'center',
+    padding: 20,
+    width: width * 0.9,
+    height: width * 1.7,
+    shadowColor: '#000',
+    shadowOpacity: 0.2,
+    shadowRadius: 10,
+    elevation: 5,
+  },
+  image: {
+    width: '105%',
+    aspectRatio: 0.6,
+    borderRadius: 12,
+    marginBottom: 16,
+  },
+  cardHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    position: 'absolute',
+    marginTop: 30,
+    left: 25,
+    zIndex: 10,
+    backgroundColor: 'transparent',
+  },
+  avatar: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    marginRight: 10,
+    backgroundColor: '#ccc',
+  },
+  profileName: {
+    color: 'white',
+    fontWeight: 'bold',
+    fontSize: 26,
+  },
+  timeText: {
+    color: '#aaa',
+    fontSize: 12,
+    fontWeight: '500',
+    fontStyle: 'italic',
+    bottom:80,
+  },
+  caption: {
+    color: 'white',
+    fontSize: 18,
+    marginTop: 25,
+    alignSelf: "flex-start"
+  },
+})

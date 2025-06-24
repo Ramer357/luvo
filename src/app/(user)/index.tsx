@@ -231,7 +231,7 @@ export default function TabOneScreen() {
                 resizeMode="cover"
               />
             </TouchableWithoutFeedback>
-            <Text style={styles.bio}>{post.bio}</Text>
+            <Text style={styles.caption}>{post.bio}</Text>
             <View style={{ flexDirection: 'row', backgroundColor: "transparent", top: -53, marginRight: 270 }}>
               {/* Like Button */}
               <TouchableOpacity
@@ -311,7 +311,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     marginBottom: 16,
   },
-  bio: {
+  caption: {
     color: 'white',
     fontSize: 18,
     marginTop: 25,

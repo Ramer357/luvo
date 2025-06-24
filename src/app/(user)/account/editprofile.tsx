@@ -117,21 +117,21 @@ async function deleteAvatar(path: string) {
           </View>
           <View style={styles.displayName}>
             <Text  style={{color: colors.text, fontSize: 20, fontWeight: '600'}}>Display Name</Text>
-            <Pressable onPress={()=>router.push('/(user)/account/displayname')} style={styles.editDisplayName} >
+            <Pressable onPress={()=>router.push('/(user)/account/edit/displayname')} style={styles.editDisplayName} >
               <Text style={{color: colors.text, fontSize: 20, fontWeight: '400'}}>{profile?.display_name}</Text>
               <Ionicons name='chevron-forward' size={20} color={colors.text}/>
             </Pressable>
           </View>
           <View style={styles.username}>
             <Text style={{color: colors.text, fontSize: 20, fontWeight: '600'}}>Username</Text>
-            <Pressable onPress={()=>router.push('/(user)/account/username')} style={styles.editDisplayName} >
+            <Pressable onPress={()=>router.push('/(user)/account/edit/username')} style={styles.editDisplayName} >
               <Text style={{color: colors.text, fontSize: 20}}>{profile?.username}</Text>
               <Ionicons name='chevron-forward' size={20} color={colors.text}/>
             </Pressable>
           </View>
           <View style={styles.username}>
             <Text style={{color: colors.text, fontSize: 20, fontWeight: '600'}}>Bio</Text>
-            <Pressable onPress={()=>router.push('/(user)/account/bio')} style={styles.editDisplayName} >
+            <Pressable onPress={()=>router.push({pathname: '/(user)/account/edit/[field]', params: {field: 'bio'}})} style={styles.editDisplayName} >
               {profile?.bio && profile?.bio?.length <= 20 ? (
                 <Text style={{color: colors.text, fontSize: 20}}>{profile?.bio}</Text>
               ) : (

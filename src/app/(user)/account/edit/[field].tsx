@@ -42,7 +42,11 @@ const EditProfileField = () => {
         if(field === 'username') {
             if(inputText.trim().includes(' ')) return Alert.alert('Please do not use spaces in your username!', 'Only use letters, numbers or underscores');
             else updateUser({username: inputText, avatar_url: profile?.avatar_url || '', display_name: profile.display_name, bio: profile?.bio || ""});}
-        if(field === 'bio') updateUser({username: profile?.username, avatar_url: profile?.avatar_url || '', display_name: profile.display_name, bio: inputText});
+        if(field === 'bio') {
+            if(inputText.length > 50)
+                return Alert.alert("Please keep the bio under 50 characters!", "You currently have " + inputText.length);
+            updateUser({username: profile?.username, avatar_url: profile?.avatar_url || '', display_name: profile.display_name, bio: inputText})
+        };
         router.back();
     }
 
@@ -73,6 +77,9 @@ const EditProfileField = () => {
       
       <View style={[styles.input, {backgroundColor: colors.card, borderColor: focused ? Colors.light.tint : 'transparent'}]}>
         <TextInput multiline={true} returnKeyType='next' onFocus={()=>setFocused(true)} onBlur={()=>setFocused(false)} placeholder={field === 'displayname' ? 'Name' : `${place}`} style={{fontSize: 20, color: colors.text}} placeholderTextColor={colors.cardElement}  value={inputText} onChangeText={setInputText} />
+        {field === 'bio' && (
+            <Text style={{color: colors.cardElement, alignSelf: 'flex-end'}}>{inputText.length}/50</Text>
+        )}
       </View>
       {field === 'displayname' && (
         <View style={[styles.longText]}>
@@ -133,6 +140,7 @@ const styles = StyleSheet.create({
         padding: 12,
         borderRadius: 15,
         width: '90%',
+        justifyContent: 'center',
         alignSelf: 'center',
         top: 32,
         borderWidth: 1,

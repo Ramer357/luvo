@@ -54,7 +54,7 @@ export default function Wardrobe() {
                 resizeMode="cover"
               />
             </View>
-            <Text style={styles.bio}>{post.item.posts?.bio || ''}</Text>
+            <Text style={styles.caption}>{post.item.posts?.caption || ''}</Text>
           </View>
           )
         }
@@ -107,7 +107,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     marginBottom: 16,
   },
-  bio: {
+  caption: {
     color: 'white',
     fontSize: 18,
     marginTop: 20,
