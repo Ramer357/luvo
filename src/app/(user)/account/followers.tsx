@@ -56,7 +56,7 @@ const Followers = () => {
         renderItem={({item} : User) => (
           <UserComponent user={item} />
         )}
-        contentContainerStyle={{gap: 0}}
+        contentContainerStyle={{gap: 15, marginLeft: 10}}
       />
     </SafeAreaView>
   )

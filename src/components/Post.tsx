@@ -266,7 +266,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     position: 'absolute',
     marginTop: 30,
-    left: 30,
+    left: 20,
     zIndex: 10,
     backgroundColor: 'transparent',
   },

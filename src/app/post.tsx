@@ -20,7 +20,7 @@ export default function Post() {
   const router = useRouter();
   const { session, profile, isAdmin } = useAuth();
   const [latestUrl, setLatestUrl] = useState<string | null>(null);
-  const [bio, setBio] = useState<string>("");
+  const [caption, setCaption] = useState<string>("");
   const [imageLoading, setImageLoading] = useState(true);
   const [numParts, setNumParts] = useState(1);
   const [isUploading, setIsUploading] = useState(false);
@@ -95,7 +95,7 @@ export default function Post() {
         .insert([{
           user_id: session.user.id,
           photo_url: publicUrlData.publicUrl,
-          bio,
+          caption: caption,
           links,
           created_at: new Date().toISOString(),
           is_weekly_theme: isWeeklyTheme,
@@ -175,8 +175,8 @@ export default function Post() {
               <TextInput
                 style={styles.input}
                 placeholder="What's on your mind?"
-                value={bio}
-                onChangeText={setBio}
+                value={caption}
+                onChangeText={setCaption}
                 maxLength={200}
                 placeholderTextColor="#888"
               />

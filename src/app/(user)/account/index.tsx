@@ -220,7 +220,7 @@ export default function TabTwoScreen() {
                   )
                 )}
                 <View style={styles.topStats}>
-                  {profileLoading && (<Text>Loading avatar...</Text>)}
+                  {profileLoading && (<ActivityIndicator />)}
                   <Avatar
                     size={120}
                     url={avatarUrl}
@@ -318,7 +318,7 @@ const styles = StyleSheet.create({
     paddingTop: 10,
     backgroundColor: 'transparent',
     borderRadius: 20,
-    marginTop: 70,
+    marginTop: 0,
     shadowColor:'#8900b9',
     shadowOpacity:0.6,
     shadowRadius:20
