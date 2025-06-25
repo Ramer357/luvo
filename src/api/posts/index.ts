@@ -8,6 +8,7 @@ type Post = Tables<'posts'>;
 type Profile = {
     username: string,
     avatar_url: string | null,
+    id: string,
 }
 type PostWithProfile = Post & { profiles: Profile };
 // export default function useGetPostsByUser() {
@@ -41,14 +42,12 @@ type PostWithProfile = Post & { profiles: Profile };
 
 
 export const useGetPostsByUser = (userId: string) => {
-    const {session} = useAuth();
-    if(!session?.user) throw new Error("No user on this session!");
     return useQuery<Post[]>({
         queryKey:['posts', userId],
         queryFn: async () => {
             const {data, error} = await supabase
                 .from('posts')
-                .select('*, profiles(username, avatar_url)')
+                .select('*, profiles(username, avatar_url, id)')
                 .eq('user_id', userId)
                 .order('created_at', {ascending: false});
             if(error) throw new Error(error.message);
@@ -58,14 +57,12 @@ export const useGetPostsByUser = (userId: string) => {
     })
 }
 export const useGetPostById = (postId: string) => {
-    const {session} = useAuth();
-    if(!session?.user) throw new Error("No user on this session!");
     return useQuery<PostWithProfile>({
         queryKey:['posts', postId],
         queryFn: async () => {
             const {data, error} = await supabase
                 .from('posts')
-                .select('*,profiles(username, avatar_url)')
+                .select('*,profiles(username, avatar_url, id)')
                 .eq('id', postId)
                 .single();
             if(error) throw new Error(error.message);

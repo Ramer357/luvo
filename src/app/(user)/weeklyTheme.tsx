@@ -321,7 +321,7 @@ export default function WeeklyTheme() {
     setUpdatePending(true);
     const { error } = await supabase
       .from('posts')
-      .update({ likes: newCount })
+      .update({ likes_count: newCount })
       .eq('id', postId);
     setUpdatePending(false);
 

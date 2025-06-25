@@ -25,8 +25,8 @@ export default function TabTwoScreen() {
   const {mutate: updateUser} = useUpdateProfile();
   const {data: followers} = useGetFollowerList();
   const {data: following} = useGetFollowingList();
-  if(!session) return <ActivityIndicator />;
-  const {data: posts} = useGetPostsByUser(session.user.id);
+
+  const {data: posts} = useGetPostsByUser(session?.user.id ?? '');
   const queryClient = useQueryClient();
 
   const handleLogOut = () => {

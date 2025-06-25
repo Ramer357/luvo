@@ -70,7 +70,7 @@ export default function FriendList() {
             <UserComponent user={item} />
           )}
           style={{top: 20}}
-          contentContainerStyle={{gap: 0}}
+          contentContainerStyle={{gap: 10, marginTop: 20, marginLeft: 5}}
         />
       )}
 

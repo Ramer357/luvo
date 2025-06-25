@@ -17,6 +17,32 @@ const EditProfile = () => {
     const {mutate:updateUser} = useUpdateProfile();
     const {session} = useAuth();
     const queryClient = useQueryClient();
+useEffect(()=>{
+    const channels = supabase.channel('edit-profiles-subscribtion')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'profiles', filter: `id=eq.${session?.user.id}` },
+        (payload) => {
+          queryClient.invalidateQueries({queryKey: ['profiles']});
+          
+          console.log('Change received!', payload);
+        }
+      )
+      .subscribe()
+
+      return () => {
+        supabase.removeChannel(channels);
+      }
+},[])
+
+  const {data: profile} = useGetUserById(session?.user.id ?? '');
+    useEffect(()=> {
+        if(profile?.avatar_url){
+        setAvatarUrl(profile.avatar_url);
+        }
+    },[profile]);
+
+    
   if (!session) {
     return (
       <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
@@ -24,12 +50,6 @@ const EditProfile = () => {
       </View>
     );
   }
-  const {data: profile} = useGetUserById(session.user.id);
-    useEffect(()=> {
-        if(profile?.avatar_url){
-        setAvatarUrl(profile.avatar_url);
-        }
-    },[profile]);
 
   async function updateProfile({
     avatar_url,
@@ -49,23 +69,7 @@ const EditProfile = () => {
       setLoading(false)
     }
   }
-useEffect(()=>{
-    const channels = supabase.channel('edit-profiles-subscribtion')
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'profiles', filter: `id=eq.${session?.user.id}` },
-        (payload) => {
-          queryClient.invalidateQueries({queryKey: ['profiles']});
-          
-          console.log('Change received!', payload);
-        }
-      )
-      .subscribe()
 
-      return () => {
-        supabase.removeChannel(channels);
-      }
-},[])
 
 async function deleteAvatar(path: string) {
   // Only delete if it's not the default avatar

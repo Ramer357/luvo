@@ -17,19 +17,16 @@ import Post from '@/components/Post';
 import { Tables } from '@/types/types';
 
 type PostType = Tables<'posts'>;
-type Profile = {
-  username: string,
-  avatar_url: string,
-}
+type Profile = Tables<'profiles'>
 type PostWithProfile = PostType & { profiles: Profile };
 
 export default function TabOneScreen() {
   const router = useRouter();
-  const { session, profile, isAdmin } = useAuth();
+  // const { session, profile, isAdmin } = useAuth();
   const [posts, setPosts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [swiperKey, setSwiperKey] = useState(0);
-  const supabaseUrl = 'https://dnypqbxkdjvxgnxykhia.supabase.co';
+  const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL;
   const [likedPosts, setLikedPosts] = useState<{ [key: string]: boolean }>({});
   // const [savedPosts, setSavedPosts] = useState<{ [key: string]: boolean }>({});
   const [updatePending, setUpdatePending] = useState(false);
@@ -140,7 +137,7 @@ export default function TabOneScreen() {
   const fetchPosts = async () => {
     const { data, error } = await supabase
       .from('posts')
-      .select('*, profiles(username, avatar_url)')
+      .select('*, profiles(username, avatar_url, id)')
       .order('created_at', { ascending: false });
 
     if (!error) {
@@ -172,7 +169,7 @@ export default function TabOneScreen() {
     });
     return unsubscribe;
   }, [navigation, onRefresh]);
-
+  
   const handleLike = async (postId: string, currentCount: number | null) => {
     if (updatePending) return;
 
@@ -247,7 +244,7 @@ export default function TabOneScreen() {
         }
       >
         {posts.map((post : PostWithProfile) => (
-          <Post key={post.id} {...post} />
+          <Post key={post.id} post={post} />
           // <View key={post.id?.toString() ?? Math.random().toString()} style={styles.card}>
           //   <View style={styles.cardHeader}>
           //     <Image

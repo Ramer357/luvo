@@ -35,15 +35,9 @@ export default function TabTwoScreen() {
     };
   };
   const [allPosts, setAllPosts] = useState<PostWithProfile[]>([]);
-  if (!session) {
-    return (
-      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
-        <ActivityIndicator size="large" />
-      </View>
-    );
-  }
-  const { data: profile, isLoading: profileLoading } = useGetUserById(session.user.id);
-  const { data: posts, isLoading: postsLoading, error: postsError } = useGetPostsByUser(session.user.id);
+
+  const { data: profile, isLoading: profileLoading } = useGetUserById(session?.user.id ?? '');
+  const { data: posts, isLoading: postsLoading, error: postsError } = useGetPostsByUser(session?.user.id ?? '');
 
   if (postsError) {
     return <Text>Error loading posts: {postsError.message}</Text>;
@@ -61,6 +55,13 @@ export default function TabTwoScreen() {
       setCrownAnimated(false);
     }, [])
   );
+  if (!session) {
+    return (
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+        <ActivityIndicator size="large" />
+      </View>
+    );
+  }
 
   // async function updateProfile({
   //   avatar_url,

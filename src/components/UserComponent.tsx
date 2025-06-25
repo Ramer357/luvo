@@ -35,11 +35,10 @@ const UserComponent = ({user} : User) => {
 const styles = StyleSheet.create({
     container: {
         width: '90%',
-        height: 80,
         borderRadius: 15,
         flexDirection: 'row',
         alignItems: 'center',
-        padding: 10,
+        padding: 0,
     },
   avatar: {
     borderRadius: 200,

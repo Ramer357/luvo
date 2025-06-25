@@ -9,16 +9,14 @@ import useSavePost, { useGetSaved, useUnSavePost } from '@/api/saved';
 import { useAuth } from '@/providers/AuthProvider';
 import Animated, { Extrapolation, interpolate, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useTheme } from '@react-navigation/native';
+import UserComponent from './UserComponent';
 
 type Post = Tables<'posts'>;
-type Profile = {
-  username: string,
-  avatar_url: string,
-}
+type Profile = Tables<'profiles'>
 type PostWithProfile = Post & { profiles: Profile };
 
 
-const Post = (post : PostWithProfile) => {
+const Post = ({post} :{post : PostWithProfile}) => {
   const {session} = useAuth();
   const [liked, setLiked] = useState(false);
   const [likeCount, setLikeCount] = useState(0);
@@ -26,13 +24,19 @@ const Post = (post : PostWithProfile) => {
   const {mutate: unsavePost} = useUnSavePost();
   const {data: savedPosts} = useGetSaved();
   const {colors} = useTheme();
-  if(!session) return <Text>No session found!</Text>;
+  
 
   useEffect(() => {
       fetchLikeStatus()
       fetchLikeCount()
-    }, [])
-    
+  }, [])
+
+  useEffect(() => {
+    likedAnim.value = liked ? 1 : 0;
+  }, [liked]);
+
+  // if(!session) return <Text>No session found!</Text>;
+
   const DOUBLE_TAP_DELAY = 300; // milliseconds
   let lastTap = 0;
   const handleDoubleTapLike = (postId: string, currentLikes: number | null) => {
@@ -50,7 +54,7 @@ const Post = (post : PostWithProfile) => {
       .from('likes')
       .select('id')
       .eq('post_id', post.id)
-      .eq('user_id', session?.user.id);
+      .eq('user_id', session?.user.id ?? '');
     if(!data) return;
     setLiked(data?.length > 0 ? true : false);
   }
@@ -63,15 +67,29 @@ const Post = (post : PostWithProfile) => {
 
   const toggleLike = async () => {
     if (liked) {
-       await supabase.from('likes').delete().eq('post_id', post.id).eq('user_id', session.user.id);
+      setLikeCount(likeCount-1);
+      try{
+       await supabase.from('likes').delete().eq('post_id', post.id).eq('user_id', session?.user.id ?? '');
+      }
+      catch(e){
+        console.log(e);
+        setLikeCount(likeCount+1);
+      }
       
     } else {
-      await supabase.from('likes').insert([
-        {
-          post_id: post.id,
-          user_id: session.user.id,
-        },
-      ])
+      setLikeCount(likeCount+1);
+      try{
+        await supabase.from('likes').insert([
+          {
+            post_id: post.id,
+            user_id: session?.user.id ?? '',
+          },
+        ])
+      }catch(e){
+        console.log(e);
+        setLikeCount(likeCount-1);
+      }
+
     }
 
     setLiked(!liked);
@@ -79,9 +97,7 @@ const Post = (post : PostWithProfile) => {
   }
 
   const likedAnim = useSharedValue(liked ? 1 : 0);
-  useEffect(() => {
-    likedAnim.value = liked ? 1 : 0;
-  }, [liked]);
+
   const outlineStyle = useAnimatedStyle(() => {
     return {
       transform: [
@@ -147,13 +163,14 @@ const Post = (post : PostWithProfile) => {
   return (
       <View key={post.id?.toString() ?? Math.random().toString()} style={styles.card}>
         <View style={styles.cardHeader}>
-            <Avatar
+            {/* <Avatar
               size={64}
               url={post.profiles.avatar_url || ''}
               showButton={false}
               onUpload={() => {}}
             />
-          <Text style={styles.profileName}>{post.profiles?.username || 'Unknown'}</Text>
+          <Text style={styles.profileName}>{post.profiles?.username || 'Unknown'}</Text> */}
+          <UserComponent user={post.profiles} />
         </View>
         <TouchableWithoutFeedback onPress={() => handleDoubleTapLike(post.id, post.likes_count ?? 0)}>
           <Image
@@ -246,11 +263,10 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   cardHeader: {
-    flexDirection: 'row',
     alignItems: 'center',
     position: 'absolute',
     marginTop: 30,
-    left: 25,
+    left: 30,
     zIndex: 10,
     backgroundColor: 'transparent',
   },

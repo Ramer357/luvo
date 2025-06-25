@@ -7,13 +7,13 @@ import { useAuth } from '@/providers/AuthProvider'
 export default function useSavePost() {
     const {session} = useAuth();
     const queryClient = useQueryClient();
-    if(!session) throw new Error("No session found");
+    // if(!session) throw new Error("No session found");
   return useMutation({
     mutationFn: async ({post_id} : {post_id : string}) => {
         const {data, error} = await supabase
             .from('saved')
             .insert({
-                user_id: session.user.id,
+                user_id: session?.user.id,
                 post_id
             });
         if(error) throw new Error(error.message);
@@ -21,7 +21,7 @@ export default function useSavePost() {
         return data;
     },
     async onSuccess(_data, variables) {
-        const queryKey = ['saved', session.user.id];
+        const queryKey = ['saved', session?.user.id];
         queryClient.cancelQueries({ queryKey });
         queryClient.setQueryData(queryKey, () => null);
         await queryClient.invalidateQueries({ queryKey,exact: true });
@@ -35,20 +35,19 @@ export default function useSavePost() {
 export function useUnSavePost() {
     const {session} = useAuth();
     const queryClient = useQueryClient();
-    if(!session) throw new Error("No session found");
   return useMutation({
     mutationFn: async ({post_id} : {post_id : string}) => {
         const {data, error} = await supabase
             .from('saved')
             .delete()
             .eq('post_id', post_id)
-            .eq('user_id', session.user.id);
+            .eq('user_id', session?.user.id ?? '');
         if(error) throw new Error(error.message);
 
         return data;
     },
     async onSuccess(_data, variables) {
-        const queryKey = ['saved', session.user.id];
+        const queryKey = ['saved', session?.user.id];
         queryClient.cancelQueries({ queryKey });
         queryClient.setQueryData(queryKey, () => null);
         await queryClient.invalidateQueries({ queryKey,exact: true });
@@ -56,7 +55,7 @@ export function useUnSavePost() {
             return ['saved'].includes(String(query.queryKey[0]));
         }});
 
-    }
+    },
   })
 }
 
@@ -74,6 +73,6 @@ export const useGetSaved = () => {
 
             return data;
         },
-        enabled: !!session?.user.id
+        enabled: !!session,
     })
 }
