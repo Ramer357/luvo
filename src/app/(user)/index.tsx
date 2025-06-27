@@ -237,7 +237,7 @@ export default function TabOneScreen() {
     <View style={styles.container}>
       <ScrollView
         ref={scrollRef}
-        contentContainerStyle={{ paddingBottom: 90, alignItems: 'center' }}
+        contentContainerStyle={{ paddingBottom: 120, alignItems: 'center' }}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />

@@ -321,11 +321,13 @@ const Post = ({ post }: { post: PostWithProfile }) => {
             </Animated.View>
 
             {/* Caption & time */}
-            <Animated.View style={[styles.bottom, fadedOutStyle]}>
-              <View style={styles.bottom}>
-                <Text style={styles.caption}>{post.caption}</Text>
+            <Animated.View style={[styles.bottomContainer, fadedOutStyle]}>
+              <BlurView intensity={45} tint="dark" style={styles.captionBox}>
+                {post.caption ? (
+                  <Text style={styles.caption}>{post.caption}</Text>
+                ) : null}
                 <Text style={styles.time}>{timeSince(post.created_at)}</Text>
-              </View>
+              </BlurView>
             </Animated.View>
           </View>
         </TouchableWithoutFeedback>
@@ -405,6 +407,20 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontSize: 14,
     marginTop: 2,
+  },
+  bottomContainer: {
+    position: 'absolute',
+    bottom: 12,
+    left: 10,
+    right: 10,
+    alignItems: 'flex-start',
+    zIndex: 5,
+  },
+  captionBox: {
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 16,
+    overflow: 'hidden',
   },
 });
 
