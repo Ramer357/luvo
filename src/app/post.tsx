@@ -190,26 +190,7 @@ export default function Post() {
                     });
                   }}
                 >
-                  <Animated.View
-                    style={[
-                      {
-                        width: 34,
-                        height: 34,
-                        borderRadius: 17,
-                        marginRight: 10,
-                        justifyContent: 'center',
-                        alignItems: 'center',
-                        backgroundColor: isWeeklyTheme ? '#57B9FF' : '#222',
-                        shadowColor: isWeeklyTheme ? '#8900b9' : 'transparent',
-                        shadowOffset: { width: 0, height: 0 },
-                        shadowOpacity: 0.9,
-                        shadowRadius: 6,
-                        borderWidth: 2,
-                        borderColor: isWeeklyTheme ? '#fff' : '#999',
-                      },
-                      animatedStyle,
-                    ]}
-                  >
+                  <Animated.View style={[styles.themeToggle, animatedStyle]}>
                     {isWeeklyTheme && (
                       <MaterialCommunityIcons name="star-four-points" size={22} color="white" />
                     )}
@@ -350,5 +331,20 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 30,
     alignSelf: 'center',
+  },
+  themeToggle: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#111',
+    borderColor: '#57B9FF',
+    borderWidth: 2,
+    shadowColor: '#57B9FF',
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.8,
+    shadowRadius: 6,
+    marginRight:10,
   },
 });

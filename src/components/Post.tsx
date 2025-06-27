@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { TouchableOpacity, Text, View, Image, TouchableWithoutFeedback, StyleSheet, Dimensions, Pressable } from 'react-native'
+import { TouchableOpacity, Text, View, Image, TouchableWithoutFeedback, StyleSheet, Dimensions, Pressable, Modal } from 'react-native'
 import { supabase } from '@/lib/supabase'
 import { Tables } from '@/types/types'
 import * as Haptics from 'expo-haptics';
@@ -7,28 +7,87 @@ import { Ionicons, MaterialCommunityIcons, MaterialIcons } from '@expo/vector-ic
 import Avatar from './Avatar';
 import useSavePost, { useGetSaved, useUnSavePost } from '@/api/saved';
 import { useAuth } from '@/providers/AuthProvider';
-import Animated, { Extrapolation, interpolate, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import Animated, { Extrapolation, FadeInUp, interpolate, useAnimatedStyle, useSharedValue, withSpring, withTiming, useAnimatedGestureHandler } from 'react-native-reanimated';
 import { useTheme } from '@react-navigation/native';
 import UserComponent from './UserComponent';
+import { BlurView } from 'expo-blur';
+import { LinearGradient } from 'expo-linear-gradient';
+import ImageViewer from 'react-native-image-zoom-viewer';
+import { Gesture, GestureDetector, GestureHandlerRootView, PinchGestureHandler, type PinchGestureHandlerGestureEvent } from 'react-native-gesture-handler';
 
 type Post = Tables<'posts'>;
 type Profile = Tables<'profiles'>
 type PostWithProfile = Post & { profiles: Profile };
 
 
-const Post = ({post} :{post : PostWithProfile}) => {
-  const {session} = useAuth();
+const SCREEN_WIDTH = Dimensions.get('window').width;
+
+const Post = ({ post }: { post: PostWithProfile }) => {
+  const { session } = useAuth();
   const [liked, setLiked] = useState(false);
   const [likeCount, setLikeCount] = useState(0);
-  const {mutate: savePost} = useSavePost();
-  const {mutate: unsavePost} = useUnSavePost();
-  const {data: savedPosts} = useGetSaved();
-  const {colors} = useTheme();
-  
+  const { mutate: savePost } = useSavePost();
+  const { mutate: unsavePost } = useUnSavePost();
+  const { data: savedPosts } = useGetSaved();
+  const isZooming = useSharedValue(false);
+  const { colors } = useTheme();
+  const bounce = useSharedValue(1);
+  const AnimatedLinearGradient = Animated.createAnimatedComponent(LinearGradient);
+  const [isZoomVisible, setIsZoomVisible] = useState(false);
+  const bounceStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: bounce.value }],
+  }));
+  const supabaseUrl = 'https://dnypqbxkdjvxgnxykhia.supabase.co';
+  const gradients: ReadonlyArray<readonly [string, string]> = [
+    ['transparent', 'rgba(107, 0, 113, 0.35)'],
+  ];
+  const randomGradient = gradients[Math.floor(Math.random() * gradients.length)];
+  const likeBounce = useSharedValue(1);
+
+  const likeBounceStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: likeBounce.value }],
+  }));
+
+  const animateLikeButton = () => {
+    likeBounce.value = withSpring(1.3, {}, () => {
+      likeBounce.value = withSpring(1);
+    });
+  };
+  const scale = useSharedValue(1);
+
+
+  // Import the correct type at the top of your file:
+  // import { PinchGestureHandlerGestureEvent } from 'react-native-gesture-handler';
+
+  const pinchGesture = Gesture.Pinch()
+    .onUpdate((e) => {
+      scale.value = e.scale;
+      isZooming.value = true;
+    })
+    .onEnd(() => {
+      scale.value = withTiming(1, { duration: 200 });
+      isZooming.value = false;
+    });
+
+  const animatedImageStyle = useAnimatedStyle(() => {
+    return {
+      transform: [{ scale: scale.value }],
+      position: isZooming.value ? 'absolute' : 'relative',
+      zIndex: isZooming.value ? 999 : 0,
+      top: isZooming.value ? 0 : undefined,
+      left: isZooming.value ? 0 : undefined,
+      right: isZooming.value ? 0 : undefined,
+      bottom: isZooming.value ? 0 : undefined,
+    };
+  });
+
+  const fadedOutStyle = useAnimatedStyle(() => ({
+    opacity: isZooming.value ? withTiming(0) : withTiming(1),
+  }));
 
   useEffect(() => {
-      fetchLikeStatus()
-      fetchLikeCount()
+    fetchLikeStatus()
+    fetchLikeCount()
   }, [])
 
   useEffect(() => {
@@ -55,46 +114,52 @@ const Post = ({post} :{post : PostWithProfile}) => {
       .select('id')
       .eq('post_id', post.id)
       .eq('user_id', session?.user.id ?? '');
-    if(!data) return;
+    if (!data) return;
     setLiked(data?.length > 0 ? true : false);
   }
 
   const fetchLikeCount = async () => {
     const { data: count, error } = await supabase.from('posts').select('likes_count').eq('id', post.id).single();
-    if(error) return console.error("Error fetching like count!");
+    if (error) return console.error("Error fetching like count!");
     setLikeCount(count.likes_count || 0);
   }
 
   const toggleLike = async () => {
-    if (liked) {
-      setLikeCount(likeCount-1);
-      try{
-       await supabase.from('likes').delete().eq('post_id', post.id).eq('user_id', session?.user.id ?? '');
-      }
-      catch(e){
+    const wasLiked = liked;
+
+    if (wasLiked) {
+      setLikeCount(likeCount - 1);
+      try {
+        await supabase
+          .from('likes')
+          .delete()
+          .eq('post_id', post.id)
+          .eq('user_id', session?.user.id ?? '');
+      } catch (e) {
         console.log(e);
-        setLikeCount(likeCount+1);
+        setLikeCount(likeCount + 1);
       }
-      
     } else {
-      setLikeCount(likeCount+1);
-      try{
+      setLikeCount(likeCount + 1);
+      try {
         await supabase.from('likes').insert([
           {
             post_id: post.id,
             user_id: session?.user.id ?? '',
           },
-        ])
-      }catch(e){
+        ]);
+        // 🔥 HAPTIC FEEDBACK ONLY WHEN LIKED
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      } catch (e) {
         console.log(e);
-        setLikeCount(likeCount-1);
+        setLikeCount(likeCount - 1);
       }
-
     }
 
-    setLiked(!liked);
+    setLiked(!wasLiked);
+    animateLikeButton();
     fetchLikeCount();
-  }
+  };
 
   const likedAnim = useSharedValue(liked ? 1 : 0);
 
@@ -159,136 +224,189 @@ const Post = ({post} :{post : PostWithProfile}) => {
       console.warn('Save toggle failed', e);
     }
   };
+  const getAvatarUrl = (avatarPath: string) => {
+    if (!avatarPath) return 'https://ui-avatars.com/api/?name=User';
+    if (avatarPath.startsWith('http')) return avatarPath;
+    return `${supabaseUrl}/storage/v1/object/public/avatars/${avatarPath}`;
+  };
+
+  // State for post image error
+  const [imageError, setImageError] = useState(false);
+  const [avatarError, setAvatarError] = useState(false);
+  const photoUri = post?.photo_url || '';
 
   return (
-      <View key={post.id?.toString() ?? Math.random().toString()} style={styles.card}>
-        <View style={styles.cardHeader}>
-            {/* <Avatar
-              size={64}
-              url={post.profiles.avatar_url || ''}
-              showButton={false}
-              onUpload={() => {}}
-            />
-          <Text style={styles.profileName}>{post.profiles?.username || 'Unknown'}</Text> */}
-          <UserComponent user={post.profiles} />
-        </View>
-        <TouchableWithoutFeedback onPress={() => handleDoubleTapLike(post.id, post.likes_count ?? 0)}>
-          <Image
-            source={{ uri: post.photo_url || ''}}
-            style={styles.image}
-            resizeMode="cover"
-          />
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <View style={styles.container}>
+        <TouchableWithoutFeedback
+          onPress={() => {
+            handleDoubleTapLike(post.id, post.likes_count);
+            bounce.value = withSpring(0.95, {}, () => {
+              bounce.value = withSpring(1);
+            });
+          }}
+        >
+          <View style={styles.imageWrapper}>
+            <GestureDetector gesture={pinchGesture}>
+              <Animated.View style={{ flex: 1 }}>
+                <Animated.Image
+                  source={{ uri: photoUri }}
+                  style={[styles.image, bounceStyle, animatedImageStyle]}
+                  resizeMode="cover"
+                />
+              </Animated.View>
+            </GestureDetector>
+            <Modal
+              visible={isZoomVisible}
+              onRequestClose={() => setIsZoomVisible(false)}
+              transparent={true}
+              style={{ margin: 0, backgroundColor: 'black' }}
+            >
+              <ImageViewer
+                imageUrls={[{ url: photoUri }]}
+                enableSwipeDown
+                onSwipeDown={() => setIsZoomVisible(false)}
+                backgroundColor="black"
+                renderIndicator={() => <></>}
+                saveToLocalByLongPress={false}
+              />
+            </Modal>
+
+
+            {/* Gradient for caption area
+            <AnimatedLinearGradient
+              colors={randomGradient}
+              style={[styles.gradient, fadedOutStyle]}
+            /> */}
+
+            {/* Avatar + Username */}
+            <Animated.View style={[styles.topLeft, fadedOutStyle]}>
+              <View style={styles.topLeft}>
+                {!avatarError && post.profiles?.avatar_url ? (
+                  <Image
+                    source={{ uri: getAvatarUrl(post.profiles?.avatar_url) }}
+                    style={styles.avatar}
+                    onError={() => setAvatarError(true)}
+                  />
+                ) : (
+                  <Ionicons name="person-circle-outline" size={36} color="#aaa" />
+                )}
+                <Text style={styles.username}>{post?.profiles?.username || 'Unknown'}</Text>
+              </View>
+            </Animated.View>
+
+            {/* Like + Save */}
+            <Animated.View style={[styles.topRight, fadedOutStyle]}>
+              <View style={styles.topRight}>
+                <View style={styles.iconWithLabel}>
+                  <TouchableOpacity onPress={toggleLike} style={styles.iconButton}>
+                    <Animated.View style={likeBounceStyle}>
+                      <MaterialCommunityIcons
+                        name="heart"
+                        size={30}
+                        color={liked ? 'red' : 'white'}
+                      />
+                    </Animated.View>
+                  </TouchableOpacity>
+                  <Text style={styles.iconLabel}>{likeCount}</Text>
+                </View>
+                <TouchableOpacity onPress={() => handleSave(post)} style={styles.iconButton}>
+                  <MaterialIcons
+                    name={savedPosts?.some(p => p.post_id === post.id) ? 'bookmark' : 'bookmark-outline'}
+                    size={28}
+                    color="#fff"
+                  />
+                </TouchableOpacity>
+              </View>
+            </Animated.View>
+
+            {/* Caption & time */}
+            <Animated.View style={[styles.bottom, fadedOutStyle]}>
+              <View style={styles.bottom}>
+                <Text style={styles.caption}>{post.caption}</Text>
+                <Text style={styles.time}>{timeSince(post.created_at)}</Text>
+              </View>
+            </Animated.View>
+          </View>
         </TouchableWithoutFeedback>
-        <Text style={styles.caption}>{post.caption}</Text>
-        <View style={{ flexDirection: 'row', backgroundColor: "transparent", top: -53, marginRight: 270 }}>
-
-
-          {/* Like Button */}
-          <Pressable
-            onPress={() => {
-              likedAnim.value = withSpring(likedAnim.value ? 0 : 1);
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-              toggleLike();
-            }}
-            style={{ marginRight: 20 }}
-          >
-          <Animated.View style={[StyleSheet.absoluteFillObject, outlineStyle]}>
-            <MaterialCommunityIcons
-              name={"heart-outline"}
-              size={32}
-              color={'white'}
-            />
-          </Animated.View>
-
-          <Animated.View style={fillStyle}>
-            <MaterialCommunityIcons name={"heart"} size={32} color={"red"} />
-          </Animated.View>
-          </Pressable>
-
-          <Text style={{ color: '#fff', fontSize: 20, right: 16, top: 1 }}>
-            {likeCount || 0}
-          </Text>
-
-
-          {/* Save Button */}
-          <TouchableOpacity onPress={() => handleSave(post)}>
-            <MaterialIcons
-              name={savedPosts?.some(item => item.post_id === post.id) ? 'bookmark' : 'bookmark-outline'}
-              size={28}
-              color={savedPosts?.some(item => item.post_id === post.id) ? '#8900b9' : '#fff'}
-            />
-          </TouchableOpacity>
-        </View>
-        <Text style={styles.timeText}>{timeSince(post.created_at)}</Text>
       </View>
-  )
+    </GestureHandlerRootView>
+  );
 }
-const {width} = Dimensions.get('window');
+
 const styles = StyleSheet.create({
-  center: {
-    flex: 1,
-    backgroundColor: 'black',
-    justifyContent: 'center',
-    alignItems: 'center',
+  container: {
+    width: SCREEN_WIDTH,
+    marginBottom: 0,
   },
-  card: {
-    marginBottom: 30,
-    backgroundColor: '#222',
-    borderRadius: 16,
-    alignItems: 'center',
-    padding: 20,
-    width: width * 1,
-    height: width * 1.7,
-    shadowColor: '#000',
-    shadowOpacity: 0.2,
-    shadowRadius: 10,
-    elevation: 5,
+  imageWrapper: {
+    position: 'relative',
+    width: SCREEN_WIDTH,
+    height: SCREEN_WIDTH * 1.25,
   },
   image: {
-    width: '105%',
-    height: '90%',
-    borderRadius: 12,
-    marginBottom: 16,
+    width: '100%',
+    height: '100%',
   },
-  caption: {
-    color: 'white',
-    fontSize: 18,
-    marginTop: 25,
-    alignSelf: "flex-start"
-  },
-  link: {
-    color: '#8900b9',
-    fontSize: 14,
-    textAlign: 'center',
-    marginBottom: 2,
-  },
-  cardHeader: {
-    alignItems: 'center',
+  gradient: {
     position: 'absolute',
-    marginTop: 30,
-    left: 20,
-    zIndex: 10,
-    backgroundColor: 'transparent',
+    bottom: 0,
+    height: 100,
+    width: '100%',
+  },
+  topLeft: {
+    position: 'absolute',
+    top: 14,
+    left: 7,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  topRight: {
+    position: 'absolute',
+    bottom: 14,
+    right: 14,
+    alignItems: 'flex-end',
+    gap: 16,
+  },
+  iconButton: {
+    padding: 6,
   },
   avatar: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    marginRight: 10,
-    backgroundColor: '#ccc',
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: '#333',
   },
-  profileName: {
+  username: {
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  bottom: {
+    position: 'absolute',
+    bottom: 14,
+    left: 7,
+    right: 14,
+  },
+  caption: {
+    color: '#fff',
+    fontSize: 16,
+    marginBottom: 4,
+  },
+  time: {
     color: 'white',
-    fontWeight: 'bold',
-    fontSize: 26,
+    fontSize: 13,
   },
-  timeText: {
-    color: '#aaa',
-    fontSize: 12,
-    fontWeight: '500',
-    fontStyle: 'italic',
-    bottom: 80,
+  iconWithLabel: {
+    alignItems: 'center',
   },
-})
+  iconLabel: {
+    color: '#fff',
+    fontSize: 14,
+    marginTop: 2,
+  },
+});
+
 
 export default Post

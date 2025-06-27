@@ -318,7 +318,7 @@ const styles = StyleSheet.create({
     paddingTop: 10,
     backgroundColor: 'transparent',
     borderRadius: 20,
-    marginTop: 0,
+    marginTop: 70,
     shadowColor:'#8900b9',
     shadowOpacity:0.6,
     shadowRadius:20
