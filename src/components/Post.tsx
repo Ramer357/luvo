@@ -22,7 +22,7 @@ type PostWithProfile = Post & { profiles: Profile };
 
 const SCREEN_WIDTH = Dimensions.get('window').width;
 
-const Post = ({ post }: { post: PostWithProfile }) => {
+const Post = ({ post, avatarSize, usernameFontSize }: { post: PostWithProfile, avatarSize: number, usernameFontSize: number }) => {
   const { session } = useAuth();
   const [liked, setLiked] = useState(false);
   const [likeCount, setLikeCount] = useState(0);
@@ -280,7 +280,7 @@ const Post = ({ post }: { post: PostWithProfile }) => {
             /> */}
 
             {/* Avatar + Username */}
-            <Animated.View style={[styles.topLeft, fadedOutStyle]}>
+            {/* <Animated.View style={[styles.topLeft, fadedOutStyle]}>
               <View style={styles.topLeft}>
                 {!avatarError && post.profiles?.avatar_url ? (
                   <Image
@@ -293,7 +293,10 @@ const Post = ({ post }: { post: PostWithProfile }) => {
                 )}
                 <Text style={styles.username}>{post?.profiles?.username || 'Unknown'}</Text>
               </View>
-            </Animated.View>
+            </Animated.View> */}
+          <View style={styles.topLeft}>
+            <UserComponent user={post.profiles} avatarSize={avatarSize} usernameFontSize={usernameFontSize} />
+          </View>
 
             {/* Like + Save */}
             <Animated.View style={[styles.topRight, fadedOutStyle]}>
@@ -341,6 +344,14 @@ const styles = StyleSheet.create({
     width: SCREEN_WIDTH,
     marginBottom: 0,
   },
+  cardHeader: {
+    alignItems: 'center',
+    position: 'absolute',
+    marginTop: 30,
+    left: 30,
+    zIndex: 10,
+    backgroundColor: 'transparent',
+  },
   imageWrapper: {
     position: 'relative',
     width: SCREEN_WIDTH,
@@ -357,6 +368,7 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   topLeft: {
+    backgroundColor: 'transparent',
     position: 'absolute',
     top: 14,
     left: 7,

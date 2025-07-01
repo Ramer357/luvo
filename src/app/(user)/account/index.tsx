@@ -11,7 +11,7 @@ import { supabase } from '@/lib/supabase';
 import { useGetUserById, useUpdateProfile } from '@/api/profiles';
 import { useQueryClient } from '@tanstack/react-query';
 import { Stack, useFocusEffect, useRouter } from 'expo-router';
-import { useGetFollowerList, useGetFollowingList } from '@/api/follows';
+import { useGetFollowerListById, useGetFollowingListById } from '@/api/follows';
 import { useGetPostsByUser } from '@/api/posts';
 import LottieView from 'lottie-react-native';
 import React from 'react';
@@ -21,8 +21,7 @@ export default function TabTwoScreen() {
   const router = useRouter();
   const { session } = useAuth();
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
-  const { data: followers } = useGetFollowerList();
-  const { data: following } = useGetFollowingList();
+
   const [crownAnimated, setCrownAnimated] = useState(false);
   type PostWithProfile = {
     id: string;
@@ -55,13 +54,7 @@ export default function TabTwoScreen() {
       setCrownAnimated(false);
     }, [])
   );
-  if (!session) {
-    return (
-      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
-        <ActivityIndicator size="large" />
-      </View>
-    );
-  }
+
 
   // async function updateProfile({
   //   avatar_url,
@@ -109,6 +102,16 @@ export default function TabTwoScreen() {
       supabase.removeChannel(channels);
     }
   }, [])
+  if (!session) {
+    return (
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+        <ActivityIndicator size="large" />
+      </View>
+    );
+  }
+  if(!session.user.id) return null;
+  const { data: followers } = useGetFollowerListById(session.user.id);
+  const { data: following } = useGetFollowingListById(session.user.id);
 
   const leaderboard = useMemo(() => {
   if (!allPosts) return [];
@@ -153,6 +156,7 @@ export default function TabTwoScreen() {
       setScheme(newScheme);
     }
   }
+
   return (
     <>
       <View style={styles.postsContainer}>

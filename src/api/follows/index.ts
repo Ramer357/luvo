@@ -79,34 +79,31 @@ export const useGetFollowing = (userId : string) => {
         },
     })
 }
-export const useGetFollowerList = () => {
-    const {session} = useAuth();
+export const useGetFollowerListById = (userId: string) => {
    
     return useQuery({
-        queryKey:['followerlist', session?.user.id],
+        queryKey:['followerlist', userId],
         queryFn: async () => {
-             if(!session?.user) return null;
             const {data, error} = await supabase
                 .from('follows')
                 .select('*')
-                .eq('following_id', session.user.id);
+                .eq('following_id', userId);
             if(error) throw new Error(error.message);
 
             return data;
         },
     })
 }
-export const useGetFollowingList = () => {
+export const useGetFollowingListById = (userId: string) => {
     const {session} = useAuth();
    
     return useQuery({
-        queryKey:['followinglist', session?.user.id],
+        queryKey:['followinglist', userId],
         queryFn: async () => {
-             if(!session?.user) return null;
             const {data, error} = await supabase
                 .from('follows')
                 .select('*')
-                .eq('follower_id', session.user.id);
+                .eq('follower_id', userId);
             if(error) throw new Error(error.message);
 
             return data;

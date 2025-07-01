@@ -67,10 +67,10 @@ export default function FriendList() {
           data={filteredUsersBySearch}
           keyExtractor={(item) => item.id}
           renderItem={({item}:User) => (
-            <UserComponent user={item} />
+            <UserComponent user={item} avatarSize={48} usernameFontSize={20} />
           )}
           style={{top: 20}}
-          contentContainerStyle={{gap: 10, marginTop: 20, marginLeft: 5}}
+          contentContainerStyle={{gap: 15, marginTop: 20, marginLeft: 5}}
         />
       )}
 

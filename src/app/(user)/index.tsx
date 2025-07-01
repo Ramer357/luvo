@@ -244,7 +244,7 @@ export default function TabOneScreen() {
         }
       >
         {posts.map((post : PostWithProfile) => (
-          <Post key={post.id} post={post} />
+          <Post key={post.id} post={post} avatarSize={56} usernameFontSize={24} />
           // <View key={post.id?.toString() ?? Math.random().toString()} style={styles.card}>
           //   <View style={styles.cardHeader}>
           //     <Image

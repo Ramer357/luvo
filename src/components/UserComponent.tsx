@@ -7,26 +7,31 @@ import { Link, useRouter } from 'expo-router'
 import { Tables } from '@/types/database.types'
 
 type Profile = Tables<'profiles'>;
-type User = {
-  user: Profile
+type Props = {
+  user: Profile,
+  avatarSize: number,
+  usernameFontSize: number,
 }
 
-const UserComponent = ({user} : User) => {
+const UserComponent = ({user, avatarSize, usernameFontSize} : Props) => {
     const {colors} = useTheme();
     const router = useRouter();
     const handlePress = () => {
       router.push(`/(user)/userlist/${user.id}`);
     };
+
     return (
-        <Pressable onPress={handlePress}>
+        <Pressable onPress={handlePress} style={({pressed}) => [
+          pressed ? {opacity: 0.5} : {opacity: 1}
+        ]}>
           <View style={[styles.container, {backgroundColor: 'transparent'}]}>
             <Avatar
-              size={50}
+              size={avatarSize}
               url={user.avatar_url}
               showButton={false}
               onUpload={() => {}}
             />
-            <Text style={{fontSize: 23, fontWeight: '500', marginLeft: 12, color:colors.text}}>{user.username}</Text>
+            <Text style={{fontSize: usernameFontSize, fontWeight: '500', marginLeft: 8, color:colors.text}}>{user.username}</Text>
           </View>
         </Pressable>
   )

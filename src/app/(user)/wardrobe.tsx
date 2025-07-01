@@ -1,18 +1,32 @@
-import { Animated, Dimensions, FlatList, SafeAreaView, StyleSheet, TouchableOpacity, TouchableWithoutFeedback } from 'react-native';
+import { Animated, Dimensions, FlatList, RefreshControl, SafeAreaView, ScrollView, StyleSheet, TouchableOpacity, TouchableWithoutFeedback } from 'react-native';
 import { Image } from 'react-native';
 import EditScreenInfo from '@/components/EditScreenInfo';
 import { Text, View } from '@/components/Themed';
 import { useGetSaved } from '@/api/saved';
 import { Ionicons, MaterialIcons } from '@expo/vector-icons';
 import { supabase } from '@/lib/supabase';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Avatar from '@/components/Avatar';
 import {  useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/providers/AuthProvider';
+import { Tables } from '@/types/types';
+import Post from '@/components/Post';
+
+type SavedType = Tables<'saved'>;
+type PostType = Tables<'posts'>
+type Profile = Tables<'profiles'>
+type SavedPostWithPost = SavedType & 
+{ 
+  posts: PostType & 
+  { 
+    profiles: Profile
+  }
+};
 
 export default function Wardrobe() {
   const { session, profile, isAdmin } = useAuth();
   const {data: posts,  isLoading, error} = useGetSaved();
+  // const [posts, setPosts] = useState<any[]>([]);
   const queryClient = useQueryClient();
   useEffect(()=>{
     const channels = supabase.channel('saved-all-channel')
@@ -29,39 +43,95 @@ export default function Wardrobe() {
   }
   },[]);
   return (
-    <SafeAreaView style={styles.container}>
-      {posts?.length===0 && (
-        <Text style={{top: 50, fontWeight: '600', fontSize: 20}}>You wardrobe is empty! Go save some outfits</Text>
-      )}
-      <FlatList
-        data={posts}
-        renderItem={(post) =>{
-          return(
-          <View key={post.item.id?.toString() ?? Math.random().toString()} style={styles.card}>
-            <View style={styles.cardHeader}>
-              <Avatar
-                size={64}
-                url={post.item.posts?.profiles.avatar_url || ''}
-                showButton={false}
-                onUpload={() => {}}
-              />
-              <Text style={styles.profileName}>{post.item.posts?.profiles.username || 'Unknown'}</Text>
-            </View>
-            <View style={{backgroundColor: 'transparent'}}>
-              <Image
-                source={{uri: post.item.posts?.photo_url || ''}}
-                style={styles.image}
-                resizeMode="cover"
-              />
-            </View>
-            <Text style={styles.caption}>{post.item.posts?.caption || ''}</Text>
-          </View>
-          )
-        }
-        }
+      <ScrollView
+        contentContainerStyle={{ paddingBottom: 120, alignItems: 'center' }}
+        showsVerticalScrollIndicator={false}
+      >
+        {posts?.map((post) => {
+          if (!post.posts) return null;
+          return (
+          <Post key={post.id} post={post.posts} avatarSize={56} usernameFontSize={24}  />
+          // <View key={post.id?.toString() ?? Math.random().toString()} style={styles.card}>
+          //   <View style={styles.cardHeader}>
+          //     <Image
+          //       source={{ uri: getAvatarUrl(post.profiles?.avatar_url) }}
+          //       style={styles.avatar}
+          //     />
+          //     <Text style={styles.profileName}>{post.profiles?.username || 'Unknown'}</Text>
+          //   </View>
+          //   <TouchableWithoutFeedback onPress={() => handleDoubleTapLike(post.id, post.likes ?? 0)}>
+          //     <Image
+          //       source={{ uri: post.photo_url }}
+          //       style={styles.image}
+          //       resizeMode="cover"
+          //     />
+          //   </TouchableWithoutFeedback>
+          //   <Text style={styles.caption}>{post.bio}</Text>
+          //   <View style={{ flexDirection: 'row', backgroundColor: "transparent", top: -53, marginRight: 270 }}>
+          //     {/* Like Button */}
+          //     <TouchableOpacity
+          //       onPress={() => {
+          //         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+          //         handleLike(post.id, post.likes ?? 0);
+          //       }}
+          //       style={{ marginRight: 20 }}
+          //     >
+          //       <Ionicons
+          //         name={likedPosts[post.id] ? 'heart' : 'heart-outline'}
+          //         size={28}
+          //         color={likedPosts[post.id] ? '#FF0000' : '#fff'}
+          //       />
+          //     </TouchableOpacity>
+
+          //     <Text style={{ color: '#fff', fontSize: 20, right: 16, top: 1 }}>
+          //       {post.likes || 0}
+          //     </Text>
+          //     {/* Save Button */}
+          //     <TouchableOpacity onPress={() => handleSave(post)}>
+          //       <MaterialIcons
+          //         name={savedPosts?.some(item => item.post_id === post.id) ? 'bookmark' : 'bookmark-outline'}
+          //         size={28}
+          //         color={savedPosts?.some(item => item.post_id === post.id) ? '#8900b9' : '#fff'}
+          //       />
+          //     </TouchableOpacity>
+          //   </View>
+          //   <Text style={styles.timeText}>{timeSince(post.created_at)}</Text>
+          // </View>
+        )})}
+      </ScrollView>
+    // <SafeAreaView style={styles.container}>
+    //   {posts?.length===0 && (
+    //     <Text style={{top: 50, fontWeight: '600', fontSize: 20}}>You wardrobe is empty! Go save some outfits</Text>
+    //   )}
+    //   <FlatList
+    //     data={posts}
+    //     renderItem={(post) =>{
+    //       return(
+    //       <View key={post.item.id?.toString() ?? Math.random().toString()} style={styles.card}>
+    //         <View style={styles.cardHeader}>
+    //           <Avatar
+    //             size={64}
+    //             url={post.item.posts?.profiles.avatar_url || ''}
+    //             showButton={false}
+    //             onUpload={() => {}}
+    //           />
+    //           <Text style={styles.profileName}>{post.item.posts?.profiles.username || 'Unknown'}</Text>
+    //         </View>
+    //         <View style={{backgroundColor: 'transparent'}}>
+    //           <Image
+    //             source={{uri: post.item.posts?.photo_url || ''}}
+    //             style={styles.image}
+    //             resizeMode="cover"
+    //           />
+    //         </View>
+    //         <Text style={styles.caption}>{post.item.posts?.caption || ''}</Text>
+    //       </View>
+    //       )
+    //     }
+    //     }
         
-      />
-    </SafeAreaView>
+    //   />
+    // </SafeAreaView>
   );
 }
 const { width } = Dimensions.get('window');

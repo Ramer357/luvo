@@ -16,6 +16,7 @@ import WeeklyThemePopup from '../weeklyPopUp';
 import { getCurrentTheme } from '@/constants/weeklyThemes';
 import { BlurView } from 'expo-blur';
 import LottieView from 'lottie-react-native';
+import Post from '@/components/Post';
 
 export default function WeeklyTheme() {
   const router = useRouter();
@@ -485,72 +486,73 @@ export default function WeeklyTheme() {
         }
       >
         {posts.map((post) => (
-          <View key={post.id?.toString() ?? Math.random().toString()} style={styles.card}>
-            <View style={styles.cardHeader}>
-              <Image
-                source={{ uri: getAvatarUrl(post.profiles?.avatar_url) }}
-                style={styles.avatar}
-              />
-              <Text style={styles.profileName}>{post.profiles?.username || 'Unknown'}</Text>
-            </View>
-            <TouchableWithoutFeedback onPress={() => handleDoubleTapLike(post.id, post.likes ?? 0)}>
-              <Image
-                source={{ uri: post.photo_url }}
-                style={styles.image}
-                resizeMode="cover"
-              />
-            </TouchableWithoutFeedback>
-            <Text style={styles.bio}>{post.bio}</Text>
-            <View style={{
-              flexDirection: 'row',
-              justifyContent: 'center',
-              alignItems: 'center',
-              width: '100%',
-              height: 30,
-              marginVertical: 10,
-              backgroundColor: "transparent"
-            }}>
-              {/* Upvote Button */}
-              <TouchableOpacity
-                onPress={() => {
-                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-                  handleUpvote(post.id, post.upvotes);
-                }}
-                style={[styles.voteButton, { backgroundColor: 'green' }]}
-              >
-                <Ionicons name="arrow-up" size={30} color="#fff" />
-              </TouchableOpacity>
+          <Post key={post.id} post={post} avatarSize={56} usernameFontSize={24}  />
+          // <View key={post.id?.toString() ?? Math.random().toString()} style={styles.card}>
+          //   <View style={styles.cardHeader}>
+          //     <Image
+          //       source={{ uri: getAvatarUrl(post.profiles?.avatar_url) }}
+          //       style={styles.avatar}
+          //     />
+          //     <Text style={styles.profileName}>{post.profiles?.username || 'Unknown'}</Text>
+          //   </View>
+          //   <TouchableWithoutFeedback onPress={() => handleDoubleTapLike(post.id, post.likes ?? 0)}>
+          //     <Image
+          //       source={{ uri: post.photo_url }}
+          //       style={styles.image}
+          //       resizeMode="cover"
+          //     />
+          //   </TouchableWithoutFeedback>
+          //   <Text style={styles.bio}>{post.bio}</Text>
+          //   <View style={{
+          //     flexDirection: 'row',
+          //     justifyContent: 'center',
+          //     alignItems: 'center',
+          //     width: '100%',
+          //     height: 30,
+          //     marginVertical: 10,
+          //     backgroundColor: "transparent"
+          //   }}>
+          //     {/* Upvote Button */}
+          //     <TouchableOpacity
+          //       onPress={() => {
+          //         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+          //         handleUpvote(post.id, post.upvotes);
+          //       }}
+          //       style={[styles.voteButton, { backgroundColor: 'green' }]}
+          //     >
+          //       <Ionicons name="arrow-up" size={30} color="#fff" />
+          //     </TouchableOpacity>
 
-              <Text style={[styles.voteCount, { color: 'green', marginHorizontal: 8 }]}>
-                {post.upVote ?? 0}
-              </Text>
+          //     <Text style={[styles.voteCount, { color: 'green', marginHorizontal: 8 }]}>
+          //       {post.upVote ?? 0}
+          //     </Text>
 
-              {/* Downvote Button */}
-              <TouchableOpacity
-                onPress={() => {
-                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-                  handleDownvote(post.id, post.downvotes);
-                }}
-                style={[styles.voteButton, { backgroundColor: 'red', marginLeft: 20 }]}
-              >
-                <Ionicons name="arrow-down" size={30} color="#fff" />
-              </TouchableOpacity>
+          //     {/* Downvote Button */}
+          //     <TouchableOpacity
+          //       onPress={() => {
+          //         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+          //         handleDownvote(post.id, post.downvotes);
+          //       }}
+          //       style={[styles.voteButton, { backgroundColor: 'red', marginLeft: 20 }]}
+          //     >
+          //       <Ionicons name="arrow-down" size={30} color="#fff" />
+          //     </TouchableOpacity>
 
-              <Text style={[styles.voteCount, { color: 'red', marginHorizontal: 8 }]}>
-                {post.downVote ?? 0}
-              </Text>
+          //     <Text style={[styles.voteCount, { color: 'red', marginHorizontal: 8 }]}>
+          //       {post.downVote ?? 0}
+          //     </Text>
 
-              {/* Save Button */}
-              <TouchableOpacity onPress={() => handleSave(post)} style={{ marginLeft: 20 }}>
-                <MaterialIcons
-                  name={savedPosts?.some(item => item.post_id === post.id) ? 'bookmark' : 'bookmark-outline'}
-                  size={30}
-                  color={savedPosts?.some(item => item.post_id === post.id) ? '#8900b9' : '#fff'}
-                />
-              </TouchableOpacity>
-            </View>
-            <Text style={styles.timeText}>{timeSince(post.created_at)}</Text>
-          </View>
+          //     {/* Save Button */}
+          //     <TouchableOpacity onPress={() => handleSave(post)} style={{ marginLeft: 20 }}>
+          //       <MaterialIcons
+          //         name={savedPosts?.some(item => item.post_id === post.id) ? 'bookmark' : 'bookmark-outline'}
+          //         size={30}
+          //         color={savedPosts?.some(item => item.post_id === post.id) ? '#8900b9' : '#fff'}
+          //       />
+          //     </TouchableOpacity>
+          //   </View>
+          //   <Text style={styles.timeText}>{timeSince(post.created_at)}</Text>
+          // </View>
         ))}
       </ScrollView>
     </View>
