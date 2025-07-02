@@ -5,7 +5,9 @@ import { Stack, useLocalSearchParams } from 'expo-router'
 import { useGetPostById } from '@/api/posts'
 import { useTheme } from '@react-navigation/native'
 import Avatar from '@/components/Avatar'
-type Post = Tables<'posts'>
+import Post from '@/components/Post'
+
+type PostType = Tables<'posts'>
 const { width } = Dimensions.get('window');
 const AccountPostPage = () => {
   const {id} = useLocalSearchParams();
@@ -15,10 +17,9 @@ const AccountPostPage = () => {
   if(!post) return Alert.alert('Post not found!');
 
   return (
-
     <View style={styles.container}>
       <Stack.Screen options={{headerShown: true, headerTitle: "Post", headerBackButtonDisplayMode: 'minimal', headerStyle: {backgroundColor: colors.background}}} />
-          <View key={post.id?.toString() ?? Math.random().toString()} style={styles.card}>
+          {/* <View key={post.id?.toString() ?? Math.random().toString()} style={styles.card}>
             <View style={styles.cardHeader}>
               <Avatar
                 size={64}
@@ -38,7 +39,8 @@ const AccountPostPage = () => {
             
             <Text style={styles.caption}>{post.caption}</Text>
             <Text style={styles.timeText}>{timeSince(post.created_at)}</Text>
-          </View>
+          </View> */}
+          <Post usernameFontSize={24} avatarSize={32} post={post} />
     </View>
   )
 }

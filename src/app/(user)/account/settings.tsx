@@ -14,7 +14,6 @@ import { useUpdateProfile } from '@/api/profiles';
 import { isLoading } from 'expo-font';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import { useGetFollowerList, useGetFollowing, useGetFollowingList } from '@/api/follows';
 import { useGetPostsByUser } from '@/api/posts';
 export default function TabTwoScreen() {
   const {colors} = useTheme();
@@ -23,8 +22,6 @@ export default function TabTwoScreen() {
   const {profile, session} = useAuth();
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const {mutate: updateUser} = useUpdateProfile();
-  const {data: followers} = useGetFollowerList();
-  const {data: following} = useGetFollowingList();
 
   const {data: posts} = useGetPostsByUser(session?.user.id ?? '');
   const queryClient = useQueryClient();

@@ -16,8 +16,6 @@ type User = {
 }
 const Followers = () => {
   const {session} = useAuth();
-  const {id: idString} = useLocalSearchParams();
-  const id = typeof idString === 'string' ? idString : Array.isArray(idString) ? idString[0] : '';
   const {data: users} = useGetUsers();
   const {colors} = useTheme();
   const router = useRouter();

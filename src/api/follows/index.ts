@@ -29,6 +29,7 @@ export default function useFollowUser() {
         await queryClient.invalidateQueries({predicate: (query) => {
             return ['followinglist', 'followerlist'].includes(String(query.queryKey[0]));
         }});
+         await queryClient.invalidateQueries({queryKey: ['follows', variables.following_id, session.user.id]});
 
     }
   })
@@ -57,7 +58,7 @@ export function useUnFollowUser() {
         await queryClient.invalidateQueries({predicate: (query) => {
             return ['followinglist', 'followerlist'].includes(String(query.queryKey[0]));
         }});
-        // await queryClient.invalidateQueries({queryKey: ['followinglist', session.user.id]});
+         await queryClient.invalidateQueries({queryKey: ['follows', variables.following_id, session.user.id]});
     }
   })
 }
@@ -72,6 +73,24 @@ export const useGetFollowing = (userId : string) => {
                 .select('*')
                 .eq('follower_id', session.user.id)
                 .eq('following_id', userId)
+                .single();
+            if(error) throw new Error(error.message);
+
+            return data;
+        },
+    })
+}
+export const useGetFollowingById = (followerId:string, followingId : string) => {
+    const {session} = useAuth();
+    if(!session?.user) throw new Error("No user on this session!");
+    return useQuery({
+        queryKey:['follows', followerId, followingId],
+        queryFn: async () => {
+            const {data, error} = await supabase
+                .from('follows')
+                .select('*')
+                .eq('follower_id', followerId)
+                .eq('following_id', followingId)
                 .single();
             if(error) throw new Error(error.message);
 

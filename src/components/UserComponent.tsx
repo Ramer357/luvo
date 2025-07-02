@@ -5,6 +5,7 @@ import Avatar from './Avatar'
 import Colors from '@/constants/Colors'
 import { Link, useRouter } from 'expo-router'
 import { Tables } from '@/types/database.types'
+import { useAuth } from '@/providers/AuthProvider'
 
 type Profile = Tables<'profiles'>;
 type Props = {
@@ -15,9 +16,11 @@ type Props = {
 
 const UserComponent = ({user, avatarSize, usernameFontSize} : Props) => {
     const {colors} = useTheme();
+    const {session} = useAuth();
     const router = useRouter();
     const handlePress = () => {
-      router.push(`/(user)/userlist/${user.id}`);
+      if(session?.user.id === user.id) router.push('/(user)/account')
+      else router.push(`/(user)/userlist/${user.id}`);
     };
 
     return (
