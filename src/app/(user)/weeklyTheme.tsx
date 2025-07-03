@@ -300,7 +300,7 @@ export default function WeeklyTheme() {
 
     if (!error) {
       setPosts(shuffleArray(data || []));
-      setPosts(data || []);
+      // setPosts(data || []);
       setLoading(false);
     } else {
       console.log('Error fetching posts:', error);

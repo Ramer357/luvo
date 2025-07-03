@@ -3,7 +3,7 @@ import { Text, View } from '@/components/Themed';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '@/providers/AuthProvider';
 import Colors from '@/constants/Colors';
-import { Feather, FontAwesome5, Octicons } from '@expo/vector-icons';
+import { Feather, FontAwesome5, Ionicons, Octicons } from '@expo/vector-icons';
 import { useTheme } from '@react-navigation/native';
 import { useEffect, useMemo, useState } from 'react';
 import Avatar from '@/components/Avatar';
@@ -224,7 +224,7 @@ export default function ProfilePage() {
   return (
     <>
       <View style={styles.postsContainer}>
-        <Stack.Screen options={{headerShown: true, headerBackVisible: true, headerBackButtonDisplayMode: 'minimal', headerTitle: 'Profile', headerStyle: {backgroundColor: colors.background}, headerRight: () => (
+        <Stack.Screen options={{headerShown: true, headerBackVisible: true, headerBackButtonDisplayMode: 'minimal', headerTitle: 'Profile',headerTitleStyle: {fontSize: 20}, headerStyle: {backgroundColor: colors.background}, headerRight: () => (
           <View style={{flexDirection: 'row', alignItems: 'center', height: 24, backgroundColor: 'transparent'}}>
               <TouchableOpacity onPress={toggleColorScheme} style={styles.topButton}>
                 {scheme === 'dark' ? (
@@ -239,7 +239,12 @@ export default function ProfilePage() {
               </TouchableOpacity>
           </View>
    ),
-    headerTitleStyle: {fontSize: 20}
+  //  headerLeft: () => (
+  //   <Pressable onPress={()=> router.replace('/userlist')}>
+  //     <Ionicons name='chevron-back' size={35} color={colors.text}/>
+  //   </Pressable>
+  //  )
+    
    }} />
 
         {/* {posts && posts.length > 0 && ( */}
