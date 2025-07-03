@@ -239,7 +239,7 @@ export default function ProfilePage() {
               </TouchableOpacity>
           </View>
    ),
-    headerTitleStyle: {fontSize: 20},
+    headerTitleStyle: {fontSize: 20}
    }} />
 
         {/* {posts && posts.length > 0 && ( */}
