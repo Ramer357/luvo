@@ -14,6 +14,8 @@ import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import ImageViewer from 'react-native-image-zoom-viewer';
 import { Gesture, GestureDetector, GestureHandlerRootView, PinchGestureHandler, type PinchGestureHandlerGestureEvent } from 'react-native-gesture-handler';
+import { useHeartAnimation } from './useHeartAnimation';
+import LottieView from 'lottie-react-native';
 
 type Post = Tables<'posts'>;
 type Profile = Tables<'profiles'>
@@ -31,6 +33,7 @@ const Post = ({ post, avatarSize, usernameFontSize }: { post: PostWithProfile, a
   const { data: savedPosts } = useGetSaved();
   const isZooming = useSharedValue(false);
   const { colors } = useTheme();
+  const { showHeartAnimation, setShowHeartAnimation } = useHeartAnimation();
   const bounce = useSharedValue(1);
   const AnimatedLinearGradient = Animated.createAnimatedComponent(LinearGradient);
   const [isZoomVisible, setIsZoomVisible] = useState(false);
@@ -141,6 +144,8 @@ const Post = ({ post, avatarSize, usernameFontSize }: { post: PostWithProfile, a
       }
     } else {
       setLikeCount(likeCount + 1);
+      setShowHeartAnimation(true);
+
       try {
         await supabase.from('likes').insert([
           {
@@ -148,7 +153,7 @@ const Post = ({ post, avatarSize, usernameFontSize }: { post: PostWithProfile, a
             user_id: session?.user.id ?? '',
           },
         ]);
-        // 🔥 HAPTIC FEEDBACK ONLY WHEN LIKED
+        // HAPTIC FEEDBACK ONLY WHEN LIKED
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
       } catch (e) {
         console.log(e);
@@ -294,9 +299,26 @@ const Post = ({ post, avatarSize, usernameFontSize }: { post: PostWithProfile, a
                 <Text style={styles.username}>{post?.profiles?.username || 'Unknown'}</Text>
               </View>
             </Animated.View> */}
-          <View style={styles.topLeft}>
-            <UserComponent user={post.profiles} avatarSize={avatarSize} usernameFontSize={usernameFontSize} />
-          </View>
+            <View style={styles.topLeft}>
+              <UserComponent user={post.profiles} avatarSize={avatarSize} usernameFontSize={usernameFontSize} />
+            </View>
+
+            {showHeartAnimation && (
+              <LottieView
+                source={require('@assets/animations/heartsAnimation.json')}
+                autoPlay
+                loop={false}
+                onAnimationFinish={() => setShowHeartAnimation(false)}
+                style={{
+                  position: 'absolute',
+                  width: 420,
+                  height: 420,
+                  left: -25,
+                  top: 80,
+                  zIndex: 100,
+                }}
+              />
+            )}
 
             {/* Like + Save */}
             <Animated.View style={[styles.topRight, fadedOutStyle]}>

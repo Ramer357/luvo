@@ -1,4 +1,4 @@
-import { StyleSheet, Image, TextInput, TouchableOpacity, ScrollView, KeyboardAvoidingView, Platform, ActivityIndicator } from 'react-native';
+import { StyleSheet, Image, TextInput, TouchableOpacity, ScrollView, KeyboardAvoidingView, Platform, ActivityIndicator, FlatList } from 'react-native';
 
 import EditScreenInfo from '@/components/EditScreenInfo';
 import { Text, View } from '@/components/Themed';
@@ -15,6 +15,7 @@ import * as FileSystem from 'expo-file-system';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { Easing } from 'react-native-reanimated';
 import Toast from 'react-native-toast-message';
+import * as Haptics from 'expo-haptics';
 
 export default function Post() {
   const router = useRouter();
@@ -24,10 +25,14 @@ export default function Post() {
   const [imageLoading, setImageLoading] = useState(true);
   const [numParts, setNumParts] = useState(1);
   const [isUploading, setIsUploading] = useState(false);
-  const [links, setLinks] = useState<string[]>([""]);
+  const [links, setLinks] = useState<{ link: string; title: string }[]>([{ link: '', title: '' }]);
   const dynamicMinHeight = 800 + links.length * 60;
   const { photoUri } = useLocalSearchParams();
   const [isWeeklyTheme, setIsWeeklyTheme] = useState(false);
+  const googleAPI = process.env.GOOGLE_API;
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchResults, setSearchResults] = useState<any[]>([]);
+  const [searchLoading, setSearchLoading] = useState(false);
 
   useEffect(() => {
     setLinks((prev) => {
@@ -39,6 +44,58 @@ export default function Post() {
       }
     });
   }, [numParts]);
+
+  async function runSearch(query: string) {
+    if (!query.trim()) {
+      setSearchResults([]);
+      return;
+    }
+    setSearchLoading(true);
+
+    try {
+      const res = await fetch(
+        `https://www.googleapis.com/customsearch/v1?q=${encodeURIComponent(
+          query
+        )}&key=AIzaSyDe5nUC7KKAhkysUfBB9ofQ2FKRM9rE_Qc&cx=6244d8dfb5f2945f9&searchType=image`
+      );
+      const data = await res.json();
+
+      if (data.items) {
+        setSearchResults(data.items);
+      } else {
+        setSearchResults([]);
+      }
+    } catch (error) {
+      console.error('Search error:', error);
+      setSearchResults([]);
+    }
+    setSearchLoading(false);
+  }
+
+  useEffect(() => {
+    setNumParts(links.filter(link => link.link.trim()).length);
+  }, [links]);
+
+  function insertLinkToInputs(prevLinks: { link: string; title: string }[], newLink: string, newTitle: string) {
+    let newLinks = [...prevLinks];
+    const emptyIdx = newLinks.findIndex(l => !l.link.trim());
+    if (emptyIdx !== -1) {
+      newLinks[emptyIdx] = { link: newLink, title: newTitle };
+    } else {
+      newLinks = [...newLinks, { link: newLink, title: newTitle }];
+    }
+    if (newLinks.every(l => l.link.trim())) {
+      newLinks.push({ link: '', title: '' });
+    }
+    while (
+      newLinks.length > 1 &&
+      !newLinks[newLinks.length - 1].link.trim() &&
+      !newLinks[newLinks.length - 2].link.trim()
+    ) {
+      newLinks.pop();
+    }
+    return newLinks;
+  }
 
   const savePostToSupabase = async () => {
     if (!photoUri) {
@@ -96,7 +153,7 @@ export default function Post() {
           user_id: session.user.id,
           photo_url: publicUrlData.publicUrl,
           caption: caption,
-          links,
+          links: links.filter(l => l.link.trim()).map(l => l.link), // Only links!
           created_at: new Date().toISOString(),
           is_weekly_theme: isWeeklyTheme,
         }]);
@@ -136,15 +193,12 @@ export default function Post() {
       keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 24} // adjust if you have a header
     >
       <ScrollView
-        contentContainerStyle={[
-          styles.scrollContainer,
-          { minHeight: dynamicMinHeight }
-        ]}
+        contentContainerStyle={[styles.scrollContainer, { minHeight: dynamicMinHeight, paddingBottom: 20 }]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.image}>
-          <View style={{ flexDirection: 'row', width: '100%', justifyContent: 'space-between', marginBottom: 30, marginTop: -20 }}>
+          <View style={{ flexDirection: 'row', width: '100%', justifyContent: 'space-between', marginBottom: 30, marginTop: 0 }}>
             <TouchableOpacity
               style={[styles.cancelButton, { marginLeft: 30, zIndex: 20 }]}
               onPress={() => router.replace("/(user)/takePhoto")}
@@ -157,7 +211,7 @@ export default function Post() {
               disabled={isUploading}
             >
               {isUploading ? (
-                <ActivityIndicator color="#fff" />
+                <ActivityIndicator color="#8900b9" />
               ) : (
                 <Text style={{ color: 'white', fontWeight: 'bold', fontSize: 18, textAlign: 'center' }}>
                   Post
@@ -170,7 +224,7 @@ export default function Post() {
             <>
               <Image
                 source={{ uri: Array.isArray(photoUri) ? photoUri[0] : photoUri }}
-                style={{ width: 220, height: 300, borderRadius: 20, }}
+                style={{ width: 220, height: 300, borderRadius: 20 }}
               />
               <TextInput
                 style={styles.input}
@@ -184,6 +238,7 @@ export default function Post() {
                 <TouchableOpacity
                   activeOpacity={0.8}
                   onPress={() => {
+                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Rigid);
                     setIsWeeklyTheme(!isWeeklyTheme);
                     scale.value = withSpring(1.2, { damping: 5 }, () => {
                       scale.value = withSpring(1);
@@ -196,39 +251,143 @@ export default function Post() {
                     )}
                   </Animated.View>
                 </TouchableOpacity>
-                <Text style={{ color: 'white', fontSize: 17 }}>Weekly Theme</Text>
+                <Text style={{ color: 'white', fontSize: 17, marginLeft: 8 }}>Weekly Theme</Text>
               </View>
 
+              {/*Search Bar*/}
+              <TextInput
+                style={{
+                  width: '90%',
+                  marginTop: 40,
+                  backgroundColor: '#2a2a2a',
+                  color: '#fff',
+                  fontSize: 18,
+                  paddingVertical: 14,
+                  paddingHorizontal: 25,
+                  borderRadius: 30,
+                  borderWidth: 2,
+                  borderColor: '#8900b9',
+                  shadowColor: '#8900b9',
+                  shadowOffset: { width: 0, height: 4 },
+                  shadowOpacity: 0.5,
+                  shadowRadius: 8,
+                  elevation: 8,
+                  letterSpacing: 0.5,
+                  fontWeight: '600',
+                  textShadowColor: 'rgba(0,0,0,0.4)',
+                  textShadowOffset: { width: 0, height: 1 },
+                  textShadowRadius: 1,
+                }}
+                placeholder="What are you wearing?"
+                placeholderTextColor="gray"
+                value={searchQuery}
+                onChangeText={text => {
+                  setSearchQuery(text);
+                  runSearch(text);
+                }}
+                returnKeyType="search"
+              />
+
+              {searchLoading && <ActivityIndicator size="small" color="#8900b9" style={{ marginTop: 10 }} />}
+
+              {searchResults.length > 0 && (
+                <View style={{ width: '100%', marginTop: 10 }}>
+                  {searchResults.slice(0, 5).map((item, idx) => {
+                    const title = item.title;
+                    const imgSrc = item.pagemap?.cse_thumbnail?.[0]?.src || item.link;
+                    const website = item.displayLink || item.formattedUrl || '';
+                    return (
+                      <View
+                        key={item.cacheId || item.link || idx}
+                        style={{
+                          flexDirection: 'row',
+                          width: 300,
+                          alignItems: 'center',
+                          marginBottom: 8,
+                          backgroundColor: '#1e1e1e',
+                          borderRadius: 17,
+                          padding: 10,
+                          marginHorizontal: '5%',
+                        }}
+                      >
+                        <Image
+                          source={{ uri: imgSrc }}
+                          style={{
+                            width: 40,
+                            height: 40,
+                            borderRadius: 8,
+                            marginRight: 10,
+                            backgroundColor: '#333',
+                          }}
+                          resizeMode="cover"
+                        />
+                        <View style={{ flex: 1, justifyContent: 'center', backgroundColor: 'transparent' }}>
+                          <Text
+                            style={{
+                              color: 'white',
+                              fontWeight: '700',
+                              fontSize: 14,
+                              marginBottom: 2,
+                            }}
+                            numberOfLines={1}
+                            ellipsizeMode="tail"
+                          >
+                            {title}
+                          </Text>
+                          <Text
+                            style={{
+                              color: '#bbb',
+                              fontSize: 11,
+                              fontStyle: 'italic',
+                            }}
+                            numberOfLines={1}
+                            ellipsizeMode="tail"
+                          >
+                            {website}
+                          </Text>
+                        </View>
+                        <TouchableOpacity
+                          onPress={() => {
+                            setLinks(prev => insertLinkToInputs(prev, item.link, item.title));
+                            Toast.show({
+                              type: 'success',
+                              text1: 'Link selected',
+                              text2: `Added from ${website}`,
+                            });
+                          }}
+                          style={{
+                            backgroundColor: '#8900b9',
+                            paddingVertical: 6,
+                            paddingHorizontal: 12,
+                            borderRadius: 16,
+                            justifyContent: 'center',
+                            alignItems: 'center',
+                            marginLeft: 6,
+                          }}
+                          activeOpacity={0.8}
+                        >
+                          <Text style={{ color: 'white', fontWeight: '600', fontSize: 12 }}>
+                            Select
+                          </Text>
+                        </TouchableOpacity>
+                      </View>
+                    );
+                  })}
+                </View>
+              )}
               {/* Number Selector */}
               <View style={styles.selectorRow}>
-                <TouchableOpacity
-                  style={styles.selectorButton}
-                  onPress={() => setNumParts(Math.max(1, numParts - 1))}
-                >
-                  <Text style={styles.selectorButtonText}>-</Text>
-                </TouchableOpacity>
                 <Text style={styles.selectorLabel}>Parts: {numParts}</Text>
-                <TouchableOpacity
-                  style={styles.selectorButton}
-                  onPress={() => setNumParts(numParts < 10 ? numParts + 1 : 10)}
-                  disabled={numParts >= 10}
-                >
-                  <Text style={[styles.selectorButtonText, numParts >= 10 && { opacity: 0.5 }]}>+</Text>
-                </TouchableOpacity>
               </View>
               {/* Outfit Links */}
-              {links.map((link, idx) => (
+              {links.map((part, idx) => (
                 <View key={idx} style={styles.linkInputRow}>
-                  <Entypo name="link" size={22} color="white" style={{ marginRight: 10 }} />
                   <TextInput
                     style={styles.linkInput}
                     placeholder={`Link for part ${idx + 1}`}
-                    value={link}
-                    onChangeText={text => {
-                      const newLinks = [...links];
-                      newLinks[idx] = text;
-                      setLinks(newLinks);
-                    }}
+                    value={part.title || part.link}
+                    editable={false}
+                    selectTextOnFocus={false}
                     autoCapitalize="none"
                     autoCorrect={false}
                     placeholderTextColor="#b5b5b5"
@@ -237,7 +396,7 @@ export default function Post() {
               ))}
             </>
           ) : (
-            <Text>No photo found</Text>
+            <Text style={{ color: 'white', textAlign: 'center' }}>No photo found</Text>
           )}
         </View>
       </ScrollView>
@@ -315,7 +474,7 @@ const styles = StyleSheet.create({
   },
   scrollContainer: {
     alignItems: 'center',
-    paddingTop: 40,
+    paddingTop: 0,
     backgroundColor: 'black',
   },
   linkInputRow: {
@@ -345,6 +504,19 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 0 },
     shadowOpacity: 0.8,
     shadowRadius: 6,
-    marginRight:10,
+    marginRight: 10,
+  },
+  detectButton: {
+    backgroundColor: '#FF6F61',
+    paddingVertical: 12,
+    paddingHorizontal: 25,
+    borderRadius: 25,
+    alignSelf: 'center',
+    marginTop: 15,
+    shadowColor: '#FF6F61',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.4,
+    shadowRadius: 8,
+    elevation: 5,
   },
 });

@@ -267,6 +267,22 @@ export default function WeeklyTheme() {
     loadLikedPosts();
   }, []);
 
+  useEffect(() => {
+  const deleteOldPosts = async () => {
+    // Get ISO string for 7 days ago
+    const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+    const { error } = await supabase
+      .from('posts')
+      .delete()
+      .lt('created_at', sevenDaysAgo); // delete where created_at < 7 days ago
+    if (error) {
+      console.error('Failed to delete old posts:', error.message);
+    }
+  };
+
+  deleteOldPosts();
+}, []);
+
   function shuffleArray(array: any[]) {
     for (let i = array.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));

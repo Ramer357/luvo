@@ -15,6 +15,8 @@ import useSavePost, { useGetSaved, useUnSavePost } from '@/api/saved';
 import * as Haptics from 'expo-haptics';
 import Post from '@/components/Post';
 import { Tables } from '@/types/types';
+import LottieView from 'lottie-react-native';
+import { useHeartAnimation } from '@components/useHeartAnimation';
 
 type PostType = Tables<'posts'>;
 type Profile = Tables<'profiles'>
@@ -38,6 +40,7 @@ export default function TabOneScreen() {
   const { data: savedPosts, error } = useGetSaved();
   const navigation = useNavigation() as BottomTabNavigationProp<any>;
   const scrollRef = useRef<ScrollView>(null);
+  const { showHeartAnimation, setShowHeartAnimation } = useHeartAnimation();
 
   const getAvatarUrl = (avatarPath: string) => {
     if (!avatarPath) return 'https://ui-avatars.com/api/?name=User';
@@ -169,7 +172,7 @@ export default function TabOneScreen() {
     });
     return unsubscribe;
   }, [navigation, onRefresh]);
-  
+
   const handleLike = async (postId: string, currentCount: number | null) => {
     if (updatePending) return;
 
@@ -186,6 +189,10 @@ export default function TabOneScreen() {
         post.id === postId ? { ...post, likes: newCount } : post
       )
     );
+
+    if (!alreadyLiked) {
+      setShowHeartAnimation(true);
+    }
 
     setUpdatePending(true);
     const { error } = await supabase
@@ -243,7 +250,7 @@ export default function TabOneScreen() {
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
         }
       >
-        {posts.map((post : PostWithProfile) => (
+        {posts.map((post: PostWithProfile) => (
           <Post key={post.id} post={post} avatarSize={56} usernameFontSize={24} />
           // <View key={post.id?.toString() ?? Math.random().toString()} style={styles.card}>
           //   <View style={styles.cardHeader}>
