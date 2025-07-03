@@ -5,11 +5,7 @@ import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/providers/AuthProvider'
 import { Tables } from '@/types/types'
 type Post = Tables<'posts'>;
-type Profile = {
-    username: string,
-    avatar_url: string | null,
-    id: string,
-}
+type Profile = Tables<'profiles'>
 type PostWithProfile = Post & { profiles: Profile };
 // export default function useGetPostsByUser() {
 //     const {session} = useAuth();
@@ -62,7 +58,7 @@ export const useGetPostById = (postId: string) => {
         queryFn: async () => {
             const {data, error} = await supabase
                 .from('posts')
-                .select('*,profiles(username, avatar_url, id)')
+                .select('*,profiles(*)')
                 .eq('id', postId)
                 .single();
             if(error) throw new Error(error.message);

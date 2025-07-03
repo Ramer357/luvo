@@ -3,7 +3,7 @@ import { Text, View } from '@/components/Themed';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '@/providers/AuthProvider';
 import Colors from '@/constants/Colors';
-import { Feather } from '@expo/vector-icons';
+import { Feather, FontAwesome5 } from '@expo/vector-icons';
 import { useTheme } from '@react-navigation/native';
 import { useEffect, useMemo, useState } from 'react';
 import Avatar from '@/components/Avatar';
@@ -160,7 +160,7 @@ export default function TabTwoScreen() {
   return (
     <>
       <View style={styles.postsContainer}>
-        <Stack.Screen options={{headerShown: true, headerTitle: 'Profile', headerStyle: {backgroundColor: colors.background}, headerRight: () => (
+        <Stack.Screen options={{headerShown: true, headerTitle: 'Profile',headerTitleStyle: {fontSize: 20}, headerStyle: {backgroundColor: colors.background}, headerRight: () => (
           <View style={{flexDirection: 'row', alignItems: 'center', height: 24, backgroundColor: 'transparent'}}>
               <TouchableOpacity onPress={toggleColorScheme} style={styles.topButton}>
                 {scheme === 'dark' ? (
@@ -175,7 +175,7 @@ export default function TabTwoScreen() {
               </TouchableOpacity>
           </View>
    ),
-    headerTitleStyle: {fontSize: 20},
+    
    }} />
 
         {/* {posts && posts.length > 0 && ( */}
@@ -242,12 +242,21 @@ export default function TabTwoScreen() {
                           </Text>
                         </View>
                       </View>
-                      <Pressable onPress={()=>{router.push('/account/editprofile')}} style={({pressed}) => [
-                        styles.editProfile,
-                        pressed ? {backgroundColor: Colors.light.pressedColor} : {backgroundColor: Colors.light.tint}
-                      ]}>
-                        <Text style={{fontSize: 16, color: 'white'}}>Edit profile</Text>
-                      </Pressable>
+                      <View style={{flexDirection: 'row', backgroundColor: 'transparent', gap: 8}}>
+                        <Pressable onPress={()=>{router.push('/account/editprofile')}} style={({pressed}) => [
+                          styles.editProfile,
+                          pressed ? {backgroundColor: Colors.light.pressedColor} : {backgroundColor: Colors.light.tint}
+                        ]}>
+                          <Text style={{fontSize: 16, color: 'white'}}>Edit profile</Text>
+                        </Pressable>
+                        <Pressable style={({pressed}) => [
+                          styles.closeFriendsButton,
+                          pressed ? {backgroundColor: Colors.light.pressedColor} : {backgroundColor: Colors.light.tint}
+                        ]}
+                        onPress={() => router.push('/(user)/account/close-friends')}>
+                          <FontAwesome5 name='user-friends' size={16} color={'white'} style={{alignSelf: 'center'}} />
+                        </Pressable>
+                      </View>
                     </View>
                   </View>          
 
@@ -312,6 +321,7 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
   },
   credentials: {
+    marginTop: 8,
     backgroundColor: 'transparent',
     alignItems: 'center'
   },
@@ -322,7 +332,7 @@ const styles = StyleSheet.create({
     paddingTop: 10,
     backgroundColor: 'transparent',
     borderRadius: 20,
-    marginTop: 70,
+    marginTop: 50,
     shadowColor:'#8900b9',
     shadowOpacity:0.6,
     shadowRadius:20
@@ -356,5 +366,15 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.light.tint,
     padding: 12,
     borderRadius: 24,
+    alignContent: 'center',
+    justifyContent: 'center'
+  },
+  closeFriendsButton: {
+    // top: 20,
+    backgroundColor: Colors.light.tint,
+    padding: 12,
+    borderRadius: 24,
+    alignContent: 'center',
+    justifyContent: 'center'
   },
 });

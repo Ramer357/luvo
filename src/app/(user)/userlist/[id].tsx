@@ -3,7 +3,7 @@ import { Text, View } from '@/components/Themed';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '@/providers/AuthProvider';
 import Colors from '@/constants/Colors';
-import { Feather } from '@expo/vector-icons';
+import { Feather, FontAwesome5, Octicons } from '@expo/vector-icons';
 import { useTheme } from '@react-navigation/native';
 import { useEffect, useMemo, useState } from 'react';
 import Avatar from '@/components/Avatar';
@@ -11,11 +11,13 @@ import { supabase } from '@/lib/supabase';
 import { useGetUserById, useUpdateProfile } from '@/api/profiles';
 import { useQueryClient } from '@tanstack/react-query';
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import useFollowUser, { useGetFollowerListById, useGetFollowing, useGetFollowingListById, useUnFollowUser } from '@/api/follows';
+import useFollowUser, { useGetFollowerListById, useGetFollowing, useGetFollowingById, useGetFollowingListById, useUnFollowUser } from '@/api/follows';
 import { useGetPostsByUser } from '@/api/posts';
 import LottieView from 'lottie-react-native';
 import React from 'react';
 import { colors } from 'react-native-elements';
+import { useAddFriend, useGetIsFriend, useRemoveFriend } from '@/api/close-friends';
+import * as Haptic from 'expo-haptics'; 
 
   type PostWithProfile = {
     id: string;
@@ -40,8 +42,20 @@ export default function ProfilePage() {
   const {data: isFollowingQuery} = useGetFollowing(id);
   const [isFollowing, setIsFollowing] = useState<boolean>(false);
   const [crownAnimated, setCrownAnimated] = useState(false);
+
+  const {data: iFollowTarget} = useGetFollowingById(session?.user.id ?? '', id);
+  const {data: targetFollowsMe} = useGetFollowingById(id, session?.user.id ?? '');
+
+  const [bothFollow, setBothFollow] = useState<boolean>(false);
+  
   const {mutate: followUser} = useFollowUser();
   const {mutate: unfollowUser} = useUnFollowUser();
+
+  const {mutate: addFriend} = useAddFriend();
+  const {mutate: removeFriend} = useRemoveFriend();
+
+  const {data: isFriendQuery} = useGetIsFriend(id);
+  const [isFriend, setIsFriend] = useState<boolean>(false);
 
   const [allPosts, setAllPosts] = useState<PostWithProfile[]>([]);
 
@@ -57,7 +71,16 @@ export default function ProfilePage() {
   }
   const queryClient = useQueryClient();
 
+  useEffect(()=>{
+    setIsFriend(!!isFriendQuery);
+  }, [isFriendQuery])
 
+  useEffect(()=>{
+    // console.warn('I follow target: ' + !!iFollowTarget);
+    // console.warn('Target follows me: ' + !!targetFollowsMe)
+    // console.log(targetFollowsMe);
+    setBothFollow((!!iFollowTarget && !!targetFollowsMe));
+  },[iFollowTarget, targetFollowsMe]);
 
   useEffect(() => {
     if (profile?.avatar_url) {
@@ -70,13 +93,7 @@ export default function ProfilePage() {
       setCrownAnimated(false);
     }, [])
   );
-  if (!session) {
-    return (
-      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
-        <ActivityIndicator size="large" />
-      </View>
-    );
-  }
+
 
   // async function updateProfile({
   //   avatar_url,
@@ -108,6 +125,13 @@ export default function ProfilePage() {
     fetchAllPosts();
   }, []);
 
+  if (!session) {
+    return (
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+        <ActivityIndicator size="large" />
+      </View>
+    );
+  }
   const leaderboard = useMemo(() => {
   if (!allPosts) return [];
   type UserMapValue = {
@@ -153,18 +177,54 @@ export default function ProfilePage() {
   }
 
   const handleFollow = () => {
+    Haptic.impactAsync(Haptic.ImpactFeedbackStyle.Rigid);
     if(isFollowing){
+      if(isFriend){
+        setIsFriend(false);
+        try{
+          removeFriend({userId: id});
+        }
+        catch(e){
+          setIsFriend(true);
+          console.warn(e);
+        }
+      }
       unfollowUser({following_id: id});
     }
     else{
       followUser({following_id: id});
     }
   }
+  const handleAddFriend = () => {
+    if(bothFollow){
+      Haptic.impactAsync(Haptic.ImpactFeedbackStyle.Rigid);
+      setIsFriend((prev) => !prev);
+      if(isFriend) {
+        try{
+          removeFriend({userId: id});
+        }catch(e){
+          console.warn(e);
+          setIsFriend(true);
+        }
+      }
+      else{
+        try{
+          addFriend({userId: id});
+        }catch(e){
+          console.warn(e);
+          setIsFriend(false);
+        }
+      }
+    }
+    else{
+      Alert.alert('You do not both follow each other!', 'In order to be close friends, you both need to follow each other.');
+    }
 
+  }
   return (
     <>
       <View style={styles.postsContainer}>
-        <Stack.Screen options={{headerShown: true, headerTitle: 'Profile', headerStyle: {backgroundColor: colors.background}, headerRight: () => (
+        <Stack.Screen options={{headerShown: true, headerBackVisible: true, headerBackButtonDisplayMode: 'minimal', headerTitle: 'Profile', headerStyle: {backgroundColor: colors.background}, headerRight: () => (
           <View style={{flexDirection: 'row', alignItems: 'center', height: 24, backgroundColor: 'transparent'}}>
               <TouchableOpacity onPress={toggleColorScheme} style={styles.topButton}>
                 {scheme === 'dark' ? (
@@ -179,7 +239,7 @@ export default function ProfilePage() {
               </TouchableOpacity>
           </View>
    ),
-    headerTitleStyle: {fontSize: 20},
+    headerTitleStyle: {fontSize: 20}
    }} />
 
         {/* {posts && posts.length > 0 && ( */}
@@ -246,23 +306,41 @@ export default function ProfilePage() {
                           </Text>
                         </View>
                       </View>
-                      <Pressable onPress={handleFollow} style={({pressed}) => [
-                        // styles.followButton,
-                        pressed ? 
-                        (!isFollowing ? 
-                          {...styles.followButton,backgroundColor: Colors.light.pressedColor} : {...styles.followButtonFollowing,backgroundColor: Colors.light.tint}
-                        ) 
-                        : (!isFollowing ? styles.followButton
-                            : styles.followButtonFollowing
-                          ),
-                      ]}>
-                        {!isFollowing && (
-                          <Text style={{fontSize: 18, color: 'white', fontWeight: '500'}}>Follow</Text>
-                        )}
-                        {isFollowing && (
-                          <Text style={{fontSize: 18, color: colors.text, fontWeight: '500'}}>Following</Text>
-                        )}
-                      </Pressable>
+                      <View style={{flexDirection: 'row', backgroundColor: 'transparent', alignItems: 'center', gap: 8}}>
+                        <Pressable onPress={handleFollow} style={({pressed}) => [
+                          // styles.followButton,
+                          pressed ? 
+                          (!isFollowing ? 
+                            {...styles.followButton,backgroundColor: Colors.light.pressedColor} : {...styles.followButtonFollowing,backgroundColor: Colors.light.tint}
+                          ) 
+                          : (!isFollowing ? styles.followButton
+                              : styles.followButtonFollowing
+                            ),
+                        ]}>
+                          {!isFollowing && (
+                            <Text style={{fontSize: 18, color: 'white', fontWeight: '500'}}>Follow</Text>
+                          )}
+                          {isFollowing && (
+                            <Text style={{fontSize: 18, color: colors.text, fontWeight: '500'}}>Following</Text>
+                          )}
+                        </Pressable>
+                        <Pressable onPress={handleAddFriend} style={({pressed}) => 
+                          [
+                          pressed ?
+                          (!isFriend ?
+                            {...styles.closeFriendsAdd,backgroundColor: Colors.light.pressedColor} : {...styles.closeFriendsRemove,backgroundColor: Colors.light.tint}
+                          ) 
+                          : (!isFriend ? styles.closeFriendsAdd
+                              : styles.closeFriendsRemove
+                            ),
+                        ]}>
+                          {isFriend ? (
+                          <FontAwesome5 name='user-friends' size={22} color={'white'} style={{alignSelf: 'center'}} />
+                          ) : (
+                            <Octicons name='person-add' size={22} color={'white'} />
+                          )}
+                        </Pressable>
+                      </View>
                     </View>
                   </View>          
 
@@ -327,6 +405,7 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
   },
   credentials: {
+    marginTop: 8,
     backgroundColor: 'transparent',
     alignItems: 'center'
   },
@@ -367,18 +446,34 @@ const styles = StyleSheet.create({
     marginLeft: 20,
   },
   followButton:{
-    marginTop: 10,
     backgroundColor: Colors.light.tint,
-    padding: 8,
+    padding: 10,
     borderRadius: 10,
     alignContent: 'center'
   },
   followButtonFollowing:{
-    marginTop: 10,
+    backgroundColor: 'transparent',
+    padding: 10,
+    borderRadius: 10,
+    alignContent: 'center',
+    borderColor: Colors.light.tint,
+    borderWidth: 2
+  },
+  closeFriendsAdd:{
+    backgroundColor: Colors.light.tint,
+    padding: 8,
+    borderRadius: 10,
+    alignContent: 'center',
+    justifyContent: 'center',
+    borderColor: Colors.light.tint,
+    borderWidth: 2
+  },
+  closeFriendsRemove:{
     backgroundColor: 'transparent',
     padding: 8,
     borderRadius: 10,
     alignContent: 'center',
+    justifyContent: 'center',
     borderColor: Colors.light.tint,
     borderWidth: 2
   },
