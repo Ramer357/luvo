@@ -250,7 +250,9 @@ export default function TabOneScreen() {
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
         }
       >
-        {posts.map((post: PostWithProfile) => (
+        {posts.map((post: PostWithProfile) => {
+          if(!post.is_close_friends)
+          return (
           <Post key={post.id} post={post} avatarSize={56} usernameFontSize={24} />
           // <View key={post.id?.toString() ?? Math.random().toString()} style={styles.card}>
           //   <View style={styles.cardHeader}>
@@ -298,7 +300,7 @@ export default function TabOneScreen() {
           //   </View>
           //   <Text style={styles.timeText}>{timeSince(post.created_at)}</Text>
           // </View>
-        ))}
+        )})}
       </ScrollView>
     </View>
   );

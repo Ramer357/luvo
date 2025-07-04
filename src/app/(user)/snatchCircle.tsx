@@ -52,7 +52,7 @@ const SnatchCircleHome = () => {
           </Pressable>
         </View>
         {posts.map((post) => (
-          <Post key={post.id} post={post} avatarSize={56} usernameFontSize={24}  />
+          <Post key={post.id} post={post} avatarSize={56} usernameFontSize={24} isSnatchCircle={true} />
         ))}
       </ScrollView>
     </View>
