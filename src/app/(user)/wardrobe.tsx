@@ -11,6 +11,7 @@ import {  useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/providers/AuthProvider';
 import { Tables } from '@/types/types';
 import Post from '@/components/Post';
+import { Stack } from 'expo-router';
 
 type SavedType = Tables<'saved'>;
 type PostType = Tables<'posts'>
@@ -47,6 +48,7 @@ export default function Wardrobe() {
         contentContainerStyle={{ paddingBottom: 120, alignItems: 'center' }}
         showsVerticalScrollIndicator={false}
       >
+        <Stack.Screen options={{headerShown: true, headerStyle:{backgroundColor: 'transparent'},headerTitleStyle:{fontSize: 20}}} />
         {posts?.map((post) => {
           if (!post.posts) return null;
           return (

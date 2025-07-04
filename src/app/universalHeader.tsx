@@ -6,7 +6,9 @@ export default function UniversalHeader() {
     const router = useRouter();
     const pathname = usePathname();
 
-    const isActive = pathname === '/';
+    const isForYou = pathname === '/';
+    const isWeeklyTheme = pathname === '/weeklyTheme'
+    const isCircle = pathname === '/snatchCircle';
 
     return (
         <BlurView
@@ -29,7 +31,7 @@ export default function UniversalHeader() {
             <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center' }}>
                 <TouchableOpacity onPress={() => router.push('/')}>
                     <Text style={{
-                        color: isActive ? 'white' : '#aaa',
+                        color: isForYou ? 'white' : '#aaa',
                         fontSize: 18,
                         fontWeight: 'bold',
                         marginHorizontal: 12, // optional: adds space between buttons
@@ -40,12 +42,22 @@ export default function UniversalHeader() {
 
                 <TouchableOpacity onPress={() => router.push('/(user)/weeklyTheme')}>
                     <Text style={{
-                        color: isActive ? '#aaa' : 'white',
+                        color: !isWeeklyTheme ? '#aaa' : 'white',
                         fontSize: 18,
                         fontWeight: 'bold',
                         marginHorizontal: 12, // optional: adds space between buttons
                     }}>
                         Weekly Theme
+                    </Text>
+                </TouchableOpacity>
+                <TouchableOpacity onPress={() => router.push('/(user)/snatchCircle')}>
+                    <Text style={{
+                        color: isCircle ?  'white' : '#aaa',
+                        fontSize: 18,
+                        fontWeight: 'bold',
+                        marginHorizontal: 12, // optional: adds space between buttons
+                    }}>
+                        Snatch Circle
                     </Text>
                 </TouchableOpacity>
             </View>

@@ -26,7 +26,11 @@ export default function TabLayout() {
   const isDarkMode = colorScheme === 'dark';
   const { usePathname } = require('expo-router');
   const pathname = usePathname();
-  const showHeader = pathname === '/' || pathname === '/weeklyTheme';
+  const showHeader = pathname === '/' || pathname === '/weeklyTheme' || pathname==='/snatchCircle';
+// const showHeader =
+//   pathname === '/homepage' ||
+//   pathname === '/homepage/weeklyTheme' ||
+//   pathname === '/homepage/snatch-circle';
 
   return (
     <>
@@ -154,8 +158,43 @@ export default function TabLayout() {
           }}
         // component={TabTwoScreen}
         />
-        <Tabs.Screen
+       <Tabs.Screen
           name="weeklyTheme"
+          options={{
+            tabBarButton: () => null,
+            tabBarItemStyle: { display: 'none' },
+            tabBarIcon: ({ focused }) => (
+              <View style={{ alignItems: 'center', justifyContent: 'center', height: 60, width: 60 }}>
+                <MaterialCommunityIcons
+                  name={focused ? "home" : "home-outline"}
+                  color={Colors.light.tint}
+                  size={focused ? 47 : 40}
+                />
+              </View>
+            ),
+            headerShown: false,
+            header: () => (
+              <BlurView
+                intensity={45}
+                tint="dark"
+                style={{
+                  width: '100%',
+                  height: 90,
+                  justifyContent: 'flex-end',
+                  alignItems: 'center',
+                  paddingBottom: 10,
+                  position: 'absolute',
+                  top: 0,
+                  left: 0,
+                }}
+              >
+              </BlurView>
+            ),
+          }}
+        // component={IndexScreen}
+        />
+        <Tabs.Screen
+          name="snatchCircle"
           options={{
             tabBarButton: () => null,
             tabBarItemStyle: { display: 'none' },

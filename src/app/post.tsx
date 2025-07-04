@@ -29,6 +29,7 @@ export default function Post() {
   const dynamicMinHeight = 800 + links.length * 60;
   const { photoUri } = useLocalSearchParams();
   const [isWeeklyTheme, setIsWeeklyTheme] = useState(false);
+  const [isSnatchCircle, setIsSnatchCircle] = useState(false);
   const googleAPI = process.env.GOOGLE_API;
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<any[]>([]);
@@ -156,6 +157,7 @@ export default function Post() {
           links: links.filter(l => l.link.trim()).map(l => l.link), // Only links!
           created_at: new Date().toISOString(),
           is_weekly_theme: isWeeklyTheme,
+          is_close_friends: isSnatchCircle,
         }]);
       if (error) {
         console.error('Supabase insert error:', error);
@@ -177,14 +179,19 @@ export default function Post() {
     }
   };
 
-  const scale = useSharedValue(1);
+  const scaleWeekly = useSharedValue(1);
+  const scaleCircle = useSharedValue(1);
 
-  const animatedStyle = useAnimatedStyle(() => {
+  const animatedStyleWeekly = useAnimatedStyle(() => {
     return {
-      transform: [{ scale: scale.value }],
+      transform: [{ scale: scaleWeekly.value }],
     };
   });
-
+  const animatedStyleCircle = useAnimatedStyle(() => {
+    return {
+      transform: [{ scale: scaleCircle.value }],
+    };
+  });
 
   return (
     <KeyboardAvoidingView
@@ -234,24 +241,46 @@ export default function Post() {
                 maxLength={200}
                 placeholderTextColor="#888"
               />
-              <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 10 }}>
-                <TouchableOpacity
-                  activeOpacity={0.8}
-                  onPress={() => {
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Rigid);
-                    setIsWeeklyTheme(!isWeeklyTheme);
-                    scale.value = withSpring(1.2, { damping: 5 }, () => {
-                      scale.value = withSpring(1);
-                    });
-                  }}
-                >
-                  <Animated.View style={[styles.themeToggle, animatedStyle]}>
-                    {isWeeklyTheme && (
-                      <MaterialCommunityIcons name="star-four-points" size={22} color="white" />
-                    )}
-                  </Animated.View>
-                </TouchableOpacity>
-                <Text style={{ color: 'white', fontSize: 17, marginLeft: 8 }}>Weekly Theme</Text>
+              <View style={{alignItems: 'flex-start'}}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 10 }}>
+                  <TouchableOpacity
+                    activeOpacity={0.8}
+                    onPress={() => {
+                      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Rigid);
+                      setIsWeeklyTheme(!isWeeklyTheme);
+                      scaleWeekly.value = withSpring(1.2, { damping: 5 }, () => {
+                        scaleWeekly.value = withSpring(1);
+                      });
+                    }}
+                  >
+                    <Animated.View style={[styles.themeToggle, animatedStyleWeekly]}>
+                      {isWeeklyTheme && (
+                        <MaterialCommunityIcons name="star-four-points" size={22} color="white" />
+                      )}
+                    </Animated.View>
+                  </TouchableOpacity>
+                  <Text style={{ color: 'white', fontSize: 17, marginLeft: 8 }}>Weekly Theme</Text>
+                </View>
+
+                <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 10 }}>
+                  <TouchableOpacity
+                    activeOpacity={0.8}
+                    onPress={() => {
+                      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Rigid);
+                      setIsSnatchCircle((prev) => !prev);
+                      scaleCircle.value = withSpring(1.2, { damping: 5 }, () => {
+                        scaleCircle.value = withSpring(1);
+                      });
+                    }}
+                  >
+                    <Animated.View style={[styles.circleToggle, animatedStyleCircle]}>
+                      {isSnatchCircle && (
+                        <MaterialCommunityIcons name="star-four-points" size={22} color="white" />
+                      )}
+                    </Animated.View>
+                  </TouchableOpacity>
+                  <Text style={{ color: 'white', fontSize: 17, marginLeft: 8 }}>Snatch Circle</Text>
+                </View>
               </View>
 
               {/*Search Bar*/}
@@ -518,6 +547,21 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
   themeToggle: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#111',
+    borderColor: '#57B9FF',
+    borderWidth: 2,
+    shadowColor: '#57B9FF',
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.8,
+    shadowRadius: 6,
+    marginRight: 10,
+  },
+  circleToggle:{
     width: 34,
     height: 34,
     borderRadius: 17,
