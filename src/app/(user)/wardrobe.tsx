@@ -7,7 +7,7 @@ import { Ionicons, MaterialIcons } from '@expo/vector-icons';
 import { supabase } from '@/lib/supabase';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Avatar from '@/components/Avatar';
-import {  useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/providers/AuthProvider';
 import { Tables } from '@/types/types';
 import Post from '@/components/Post';
@@ -16,124 +16,87 @@ import { Stack } from 'expo-router';
 type SavedType = Tables<'saved'>;
 type PostType = Tables<'posts'>
 type Profile = Tables<'profiles'>
-type SavedPostWithPost = SavedType & 
-{ 
-  posts: PostType & 
-  { 
+type SavedPostWithPost = SavedType &
+{
+  posts: PostType &
+  {
     profiles: Profile
   }
 };
 
 export default function Wardrobe() {
   const { session, profile, isAdmin } = useAuth();
-  const {data: posts,  isLoading, error} = useGetSaved();
+  const { data: posts, isLoading, error } = useGetSaved();
+  const [selectedSection, setSelectedSection] = useState<'saved' | 'parts'>('saved');
   // const [posts, setPosts] = useState<any[]>([]);
   const queryClient = useQueryClient();
-  useEffect(()=>{
+  useEffect(() => {
     const channels = supabase.channel('saved-all-channel')
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'saved' },
         (payload) => {
-          queryClient.invalidateQueries({queryKey: ['saved', session?.user.id]});
+          queryClient.invalidateQueries({ queryKey: ['saved', session?.user.id] });
         }
       )
-  .subscribe()
-  return () => {
-    supabase.removeChannel(channels);
-  }
-  },[]);
+      .subscribe()
+    return () => {
+      supabase.removeChannel(channels);
+    }
+  }, []);
   return (
-      <ScrollView
-        contentContainerStyle={{ paddingBottom: 120, alignItems: 'center' }}
-        showsVerticalScrollIndicator={false}
-      >
-        <Stack.Screen options={{headerShown: true, headerStyle:{backgroundColor: 'transparent'},headerTitleStyle:{fontSize: 20}}} />
-        {posts?.map((post) => {
-          if (!post.posts) return null;
-          return (
-          <Post key={post.id} post={post.posts} avatarSize={56} usernameFontSize={24}  />
-          // <View key={post.id?.toString() ?? Math.random().toString()} style={styles.card}>
-          //   <View style={styles.cardHeader}>
-          //     <Image
-          //       source={{ uri: getAvatarUrl(post.profiles?.avatar_url) }}
-          //       style={styles.avatar}
-          //     />
-          //     <Text style={styles.profileName}>{post.profiles?.username || 'Unknown'}</Text>
-          //   </View>
-          //   <TouchableWithoutFeedback onPress={() => handleDoubleTapLike(post.id, post.likes ?? 0)}>
-          //     <Image
-          //       source={{ uri: post.photo_url }}
-          //       style={styles.image}
-          //       resizeMode="cover"
-          //     />
-          //   </TouchableWithoutFeedback>
-          //   <Text style={styles.caption}>{post.bio}</Text>
-          //   <View style={{ flexDirection: 'row', backgroundColor: "transparent", top: -53, marginRight: 270 }}>
-          //     {/* Like Button */}
-          //     <TouchableOpacity
-          //       onPress={() => {
-          //         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-          //         handleLike(post.id, post.likes ?? 0);
-          //       }}
-          //       style={{ marginRight: 20 }}
-          //     >
-          //       <Ionicons
-          //         name={likedPosts[post.id] ? 'heart' : 'heart-outline'}
-          //         size={28}
-          //         color={likedPosts[post.id] ? '#FF0000' : '#fff'}
-          //       />
-          //     </TouchableOpacity>
+    <View style={{ flex: 1, backgroundColor: 'black' }}>
+      <Stack.Screen options={{ headerShown: true, headerStyle: { backgroundColor: 'transparent' }, headerTitleStyle: { fontSize: 20 } }} />
+      {/* Section Buttons */}
+      <View style={{ flexDirection: 'row', justifyContent: 'center', marginTop: 20, marginBottom: 10 }}>
+        <TouchableOpacity
+          style={[
+            styles.sectionButton,
+            selectedSection === 'saved' && styles.sectionButtonActive
+          ]}
+          onPress={() => setSelectedSection('saved')}
+        >
+          <Text style={[
+            styles.sectionButtonText,
+            selectedSection === 'saved' && styles.sectionButtonTextActive
+          ]}>Saved Posts</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={[
+            styles.sectionButton,
+            selectedSection === 'parts' && styles.sectionButtonActive
+          ]}
+          onPress={() => setSelectedSection('parts')}
+        >
+          <Text style={[
+            styles.sectionButtonText,
+            selectedSection === 'parts' && styles.sectionButtonTextActive
+          ]}>Outfit Parts</Text>
+        </TouchableOpacity>
+      </View>
 
-          //     <Text style={{ color: '#fff', fontSize: 20, right: 16, top: 1 }}>
-          //       {post.likes || 0}
-          //     </Text>
-          //     {/* Save Button */}
-          //     <TouchableOpacity onPress={() => handleSave(post)}>
-          //       <MaterialIcons
-          //         name={savedPosts?.some(item => item.post_id === post.id) ? 'bookmark' : 'bookmark-outline'}
-          //         size={28}
-          //         color={savedPosts?.some(item => item.post_id === post.id) ? '#8900b9' : '#fff'}
-          //       />
-          //     </TouchableOpacity>
-          //   </View>
-          //   <Text style={styles.timeText}>{timeSince(post.created_at)}</Text>
-          // </View>
-        )})}
-      </ScrollView>
-    // <SafeAreaView style={styles.container}>
-    //   {posts?.length===0 && (
-    //     <Text style={{top: 50, fontWeight: '600', fontSize: 20}}>You wardrobe is empty! Go save some outfits</Text>
-    //   )}
-    //   <FlatList
-    //     data={posts}
-    //     renderItem={(post) =>{
-    //       return(
-    //       <View key={post.item.id?.toString() ?? Math.random().toString()} style={styles.card}>
-    //         <View style={styles.cardHeader}>
-    //           <Avatar
-    //             size={64}
-    //             url={post.item.posts?.profiles.avatar_url || ''}
-    //             showButton={false}
-    //             onUpload={() => {}}
-    //           />
-    //           <Text style={styles.profileName}>{post.item.posts?.profiles.username || 'Unknown'}</Text>
-    //         </View>
-    //         <View style={{backgroundColor: 'transparent'}}>
-    //           <Image
-    //             source={{uri: post.item.posts?.photo_url || ''}}
-    //             style={styles.image}
-    //             resizeMode="cover"
-    //           />
-    //         </View>
-    //         <Text style={styles.caption}>{post.item.posts?.caption || ''}</Text>
-    //       </View>
-    //       )
-    //     }
-    //     }
-        
-    //   />
-    // </SafeAreaView>
+      {/* Section Content */}
+      {selectedSection === 'saved' ? (
+        <FlatList
+          data={posts}
+          numColumns={2}
+          keyExtractor={item => item.id.toString()}
+          contentContainerStyle={{ paddingBottom: 120, alignItems: 'center' }}
+          renderItem={({ item }) => (
+            item.posts ? (
+              <View style={{ margin: 8 }}>
+                <Post post={item.posts} avatarSize={56} usernameFontSize={24} />
+              </View>
+            ) : null
+          )}
+        />
+      ) : (
+        <ScrollView contentContainerStyle={{ padding: 20, alignItems: 'center' }}>
+          {/* Outfit Parts Section - Replace with your actual outfit parts rendering */}
+          <Text style={{ color: '#fff', fontSize: 18, marginTop: 20 }}>Outfit parts will go here.</Text>
+        </ScrollView>
+      )}
+    </View>
   );
 }
 const { width } = Dimensions.get('window');
@@ -212,5 +175,23 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     fontSize: 26,
     marginLeft: 16,
+  },
+  sectionButton: {
+    paddingVertical: 10,
+    paddingHorizontal: 24,
+    borderRadius: 20,
+    backgroundColor: '#222',
+    marginHorizontal: 8,
+  },
+  sectionButtonActive: {
+    backgroundColor: '#8900b9',
+  },
+  sectionButtonText: {
+    color: '#fff',
+    fontWeight: '600',
+    fontSize: 16,
+  },
+  sectionButtonTextActive: {
+    color: '#fff',
   },
 });

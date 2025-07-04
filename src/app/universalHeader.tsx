@@ -32,7 +32,7 @@ export default function UniversalHeader() {
                 <TouchableOpacity onPress={() => router.push('/')}>
                     <Text style={{
                         color: isForYou ? 'white' : '#aaa',
-                        fontSize: 18,
+                        fontSize: 15,
                         fontWeight: 'bold',
                         marginHorizontal: 12, // optional: adds space between buttons
                     }}>
@@ -43,7 +43,7 @@ export default function UniversalHeader() {
                 <TouchableOpacity onPress={() => router.push('/(user)/weeklyTheme')}>
                     <Text style={{
                         color: !isWeeklyTheme ? '#aaa' : 'white',
-                        fontSize: 18,
+                        fontSize: 15,
                         fontWeight: 'bold',
                         marginHorizontal: 12, // optional: adds space between buttons
                     }}>
@@ -53,7 +53,7 @@ export default function UniversalHeader() {
                 <TouchableOpacity onPress={() => router.push('/(user)/snatchCircle')}>
                     <Text style={{
                         color: isCircle ?  'white' : '#aaa',
-                        fontSize: 18,
+                        fontSize: 15,
                         fontWeight: 'bold',
                         marginHorizontal: 12, // optional: adds space between buttons
                     }}>
