@@ -20,9 +20,20 @@ import LottieView from 'lottie-react-native';
 type Post = Tables<'posts'>;
 type Profile = Tables<'profiles'>
 type PostWithProfile = Post & { profiles: Profile };
+type Reaction = {
+  userId: string;
+  avatarUrl: string;
+  emoji: string;
+};
 
 
 const SCREEN_WIDTH = Dimensions.get('window').width;
+const REACTIONS = [
+  { key: 'love', icon: '😍' },
+  { key: 'fire', icon: '🔥' },
+  { key: 'skull', icon: '💀' },
+  { key: 'laugh', icon: '😂' },
+];
 
 const Post = ({ post, avatarSize, usernameFontSize }: { post: PostWithProfile, avatarSize: number, usernameFontSize: number }) => {
   const { session } = useAuth();
@@ -32,11 +43,15 @@ const Post = ({ post, avatarSize, usernameFontSize }: { post: PostWithProfile, a
   const { mutate: unsavePost } = useUnSavePost();
   const { data: savedPosts } = useGetSaved();
   const isZooming = useSharedValue(false);
+  const [reactions, setReactions] = useState<Reaction[]>([]);
+  const [reactionPopupVisible, setReactionPopupVisible] = useState(false);
   const { colors } = useTheme();
   const { showHeartAnimation, setShowHeartAnimation } = useHeartAnimation();
   const bounce = useSharedValue(1);
   const AnimatedLinearGradient = Animated.createAnimatedComponent(LinearGradient);
   const [isZoomVisible, setIsZoomVisible] = useState(false);
+  const reactionsToShow = reactions.length > 3 ? getRandomSubset(reactions, 3) : reactions;
+  const useAbsolutePositions = reactionsToShow.length <= 3;
   const bounceStyle = useAnimatedStyle(() => ({
     transform: [{ scale: bounce.value }],
   }));
@@ -57,6 +72,18 @@ const Post = ({ post, avatarSize, usernameFontSize }: { post: PostWithProfile, a
     });
   };
   const scale = useSharedValue(1);
+
+  const positions = [
+    { top: -10, left: 10 },           
+    { top: -10, right: 10 },         
+    { bottom: 0, left: 10 },     
+  ];
+
+
+  function getRandomSubset(arr: any, size: any) {
+    const shuffled = arr.slice().sort(() => 0.5 - Math.random());
+    return shuffled.slice(0, size);
+  }
 
 
   // Import the correct type at the top of your file:
@@ -83,6 +110,226 @@ const Post = ({ post, avatarSize, usernameFontSize }: { post: PostWithProfile, a
       bottom: isZooming.value ? 0 : undefined,
     };
   });
+
+  useEffect(() => {
+    async function fetchReactions() {
+      const { data, error } = await (supabase as any)
+        .from('post_reactions')
+        .select(`
+        user_id,
+        reaction_key,
+        profiles!post_reactions_user_id_fkey (
+          avatar_url
+        )
+      `)
+        .eq('post_id', post.id);
+
+      if (error) return console.error(error);
+      setReactions(
+        data.map((r: any) => ({
+          userId: r.user_id,
+          avatarUrl: getAvatarUrl(r.profiles.avatar_url),
+          emoji: REACTIONS.find(x => x.key === r.reaction_key)?.icon || '❤️',
+        }))
+      );
+    }
+
+    fetchReactions();
+  }, [reactionPopupVisible]); // reload after reactions change
+
+  const handleReaction = async (reactionKey: string) => {
+    setReactionPopupVisible(false);
+    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    if (authError || !user) return;
+    const userId = user.id;
+
+    try {
+      // 1. Check if user has any reaction on this post already
+      const { data: existingReaction, error: fetchError } = await (supabase as any)
+        .from('post_reactions')
+        .select('id, reaction_key')
+        .eq('post_id', post.id)
+        .eq('user_id', userId)
+        .maybeSingle();
+
+      if (fetchError) {
+        console.error('Error fetching user reaction:', fetchError.message);
+        return;
+      }
+
+      // 2. If user clicked the same reaction => delete reaction
+      if (existingReaction && existingReaction.reaction_key === reactionKey) {
+        // Delete reaction row
+        const { error: deleteError } = await (supabase as any)
+          .from('post_reactions')
+          .delete()
+          .eq('id', existingReaction.id);
+
+        if (deleteError) {
+          console.error('Error deleting reaction:', deleteError.message);
+          return;
+        }
+
+        // Decrement the count in posts
+        const { data, error: fetchCountError } = await supabase
+          .from('posts')
+          .select(reactionKey)
+          .eq('id', post.id)
+          .single();
+
+        if (fetchCountError) {
+          console.error('Error fetching reaction count:', fetchCountError.message);
+          return;
+        }
+
+        if (!data || typeof data !== 'object' || 'error' in data) {
+          console.error('Invalid data fetched:', data);
+          return;
+        }
+
+        const typedData = data as Record<string, number>;
+        const currentCount = typedData?.[reactionKey] ?? 0;
+
+        const { error: updateError } = await supabase
+          .from('posts')
+          .update({ [reactionKey]: Math.max(currentCount - 1, 0) })
+          .eq('id', post.id);
+
+        if (updateError) {
+          console.error('Error updating reaction count:', updateError.message);
+        }
+
+        return; // done with toggle off
+      }
+
+      // 3. If user has different reaction, update to new one
+      if (existingReaction && existingReaction.reaction_key !== reactionKey) {
+        // Update user's reaction key in post_reactions
+        const { error: updateReactionError } = await (supabase as any)
+          .from('post_reactions')
+          .update({ reaction_key: reactionKey })
+          .eq('id', existingReaction.id);
+
+        if (updateReactionError) {
+          console.error('Error updating user reaction:', updateReactionError.message);
+          return;
+        }
+
+        // Decrement old reaction count
+        const { data: oldData, error: oldCountError } = await supabase
+          .from('posts')
+          .select(existingReaction.reaction_key)
+          .eq('id', post.id)
+          .single();
+
+        if (oldCountError) {
+          console.error('Error fetching old reaction count:', oldCountError.message);
+          return;
+        }
+
+        if (!oldData || typeof oldData !== 'object' || 'error' in oldData) {
+          console.error('Invalid oldData:', oldData);
+          return;  // or handle error accordingly
+        }
+
+        const oldTypedData = oldData as Record<string, number>;
+        const oldCount = oldTypedData?.[existingReaction.reaction_key] ?? 0;
+
+        // Increment new reaction count
+        const { data: newData, error: newCountError } = await supabase
+          .from('posts')
+          .select(reactionKey)
+          .eq('id', post.id)
+          .single();
+
+        if (newCountError) {
+          console.error('Error fetching new reaction count:', newCountError.message);
+          return;
+        }
+
+        if (!newData || typeof newData !== 'object' || 'error' in newData) {
+          console.error('Invalid newData', newData);
+          return;
+        }
+
+        const newTypedData = newData as Record<string, number>;
+        const newCount = newTypedData?.[reactionKey] ?? 0;
+
+        // Update both counts atomically (if your DB supports transactions)
+        // Otherwise, do one after the other
+        const { error: decrementError } = await supabase
+          .from('posts')
+          .update({ [existingReaction.reaction_key]: Math.max(oldCount - 1, 0) })
+          .eq('id', post.id);
+
+        if (decrementError) {
+          console.error('Error decrementing old reaction count:', decrementError.message);
+          return;
+        }
+
+        const { error: incrementError } = await supabase
+          .from('posts')
+          .update({ [reactionKey]: newCount + 1 })
+          .eq('id', post.id);
+
+        if (incrementError) {
+          console.error('Error incrementing new reaction count:', incrementError.message);
+        }
+
+        return;
+      }
+
+      // 4. If user has no reaction yet, insert new reaction
+      if (!existingReaction) {
+        const { error: insertError } = await (supabase as any)
+          .from('post_reactions')
+          .insert({
+            post_id: post.id,
+            user_id: userId,
+            reaction_key: reactionKey,
+          });
+
+        if (insertError) {
+          console.error('Error inserting user reaction:', insertError.message);
+          return;
+        }
+
+        // Increment the reaction count
+        const { data, error: fetchCountError } = await supabase
+          .from('posts')
+          .select(reactionKey)
+          .eq('id', post.id)
+          .single();
+
+        if (fetchCountError) {
+          console.error('Error fetching reaction count:', fetchCountError.message);
+          return;
+        }
+
+        if (!data || typeof data !== 'object' || 'error' in data) {
+          console.error('Invalid data', data);
+          return;
+        }
+
+        const typedData = data as Record<string, number>;
+
+        const currentCount = typedData?.[reactionKey] ?? 0;
+
+        const { error: updateError } = await supabase
+          .from('posts')
+          .update({ [reactionKey]: currentCount + 1 })
+          .eq('id', post.id);
+
+        if (updateError) {
+          console.error('Error updating reaction count:', updateError.message);
+        }
+      }
+    } catch (err) {
+      console.error('Unexpected error:', err);
+    }
+  };
 
   const fadedOutStyle = useAnimatedStyle(() => ({
     opacity: isZooming.value ? withTiming(0) : withTiming(1),
@@ -299,9 +546,9 @@ const Post = ({ post, avatarSize, usernameFontSize }: { post: PostWithProfile, a
                 <Text style={styles.username}>{post?.profiles?.username || 'Unknown'}</Text>
               </View>
             </Animated.View> */}
-            <View style={styles.topLeft}>
+            <Animated.View style={[styles.topLeft, fadedOutStyle]}>
               <UserComponent user={post.profiles} avatarSize={avatarSize} usernameFontSize={usernameFontSize} />
-            </View>
+            </Animated.View>
 
             {showHeartAnimation && (
               <LottieView
@@ -319,12 +566,15 @@ const Post = ({ post, avatarSize, usernameFontSize }: { post: PostWithProfile, a
                 }}
               />
             )}
-
             {/* Like + Save */}
             <Animated.View style={[styles.topRight, fadedOutStyle]}>
               <View style={styles.topRight}>
                 <View style={styles.iconWithLabel}>
-                  <TouchableOpacity onPress={toggleLike} style={styles.iconButton}>
+                  <TouchableOpacity
+                    onPress={toggleLike}
+                    onLongPress={() => setReactionPopupVisible(true)}
+                    style={styles.iconButton}
+                  >
                     <Animated.View style={likeBounceStyle}>
                       <MaterialCommunityIcons
                         name="heart"
@@ -345,6 +595,27 @@ const Post = ({ post, avatarSize, usernameFontSize }: { post: PostWithProfile, a
               </View>
             </Animated.View>
 
+            {/* Static reaction bar */}
+            {reactions.length > 0 && (
+              <View style={[styles.reactionsContainer, useAbsolutePositions && styles.relativeContainer]}>
+                {reactionsToShow.map(({ userId, avatarUrl, emoji }: Reaction, i: number) => (
+                  <View
+                    key={userId}
+                    style={[
+                      styles.reactionItem,
+                      useAbsolutePositions ? { position: 'absolute', ...positions[i] } : null,
+                    ]}
+                  >
+                    <Image source={{ uri: avatarUrl }} style={styles.reactionAvatar} />
+                    <View style={styles.emojiOverlay}>
+                      <Text style={styles.emojiText}>{emoji}</Text>
+                    </View>
+                  </View>
+                ))}
+
+              </View>
+            )}
+
             {/* Caption & time */}
             <Animated.View style={[styles.bottomContainer, fadedOutStyle]}>
               <BlurView intensity={45} tint="dark" style={styles.captionBox}>
@@ -356,6 +627,43 @@ const Post = ({ post, avatarSize, usernameFontSize }: { post: PostWithProfile, a
             </Animated.View>
           </View>
         </TouchableWithoutFeedback>
+        {reactionPopupVisible && (
+          <Pressable
+            style={{
+              position: 'absolute',
+              top: 0,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              zIndex: 9999,
+              justifyContent: 'center',
+              alignItems: 'center',
+              backgroundColor: 'transparent', // optional: slight dark overlay
+            }}
+            onPress={() => setReactionPopupVisible(false)}
+          >
+            <View
+              style={{
+                backgroundColor: '#222',
+                borderRadius: 40,
+                padding: 20,
+                flexDirection: 'row',
+                justifyContent: 'space-around',
+                alignItems: 'center',
+                minWidth: '80%',
+              }}
+              // Prevent closing when pressing inside the popup
+              onStartShouldSetResponder={() => true}
+              onTouchEnd={e => e.stopPropagation()}
+            >
+              {REACTIONS.map(r => (
+                <TouchableOpacity key={r.key} onPress={() => handleReaction(r.key)}>
+                  <Text style={{ fontSize: 32 }}>{r.icon}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </Pressable>
+        )}
       </View>
     </GestureHandlerRootView>
   );
@@ -455,6 +763,51 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     borderRadius: 16,
     overflow: 'hidden',
+  },
+  reactionsContainer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    left: 200,
+    paddingHorizontal: 12,
+    marginTop: -44,
+    backgroundColor: 'transparent',
+    zIndex: 100
+  },
+
+  reactionItem: {
+    width: 36,
+    height: 36,
+    marginRight: 8,
+    marginBottom: 8,
+    zIndex: 100,
+  },
+
+  reactionAvatar: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 18,
+    zIndex: 100,
+  },
+
+  emojiOverlay: {
+    position: 'absolute',
+    top: -4,
+    right: -4,
+    backgroundColor: 'white',
+    borderRadius: 9,
+    borderWidth: 1,
+    borderColor: '#ccc',
+    padding: 1,
+    zIndex: 100
+  },
+
+  emojiText: {
+    fontSize: 12,
+    zIndex: 100,
+  },
+  relativeContainer: {
+    position: 'relative',
+    height: 40,
   },
 });
 

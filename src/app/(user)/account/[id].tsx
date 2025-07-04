@@ -8,6 +8,7 @@ import Avatar from '@/components/Avatar'
 import Post from '@/components/Post'
 import { supabase } from '@/lib/supabase'
 import { Ionicons } from '@expo/vector-icons'
+import { useAuth } from '@/providers/AuthProvider';
 
 type PostType = Tables<'posts'>
 const { width } = Dimensions.get('window');
@@ -16,6 +17,7 @@ const AccountPostPage = () => {
   const { data: post, isLoading } = useGetPostById(id.toString());
   const { colors } = useTheme();
   const router = useRouter();
+  const { session } = useAuth();
 
   const handleDelete = () => {
     Alert.alert(
@@ -89,23 +91,26 @@ const AccountPostPage = () => {
             <Text style={styles.timeText}>{timeSince(post.created_at)}</Text>
           </View> */}
       <Post usernameFontSize={24} avatarSize={32} post={post} />
-      <View style={{ top: -160, width: '80%' }}>
-        <Pressable
-          onPress={handleDelete}
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            backgroundColor: 'red',
-            paddingVertical: 12,
-            borderRadius: 8,
-            justifyContent: 'center',
-            width: '100%',
-          }}
-        >
-          <Ionicons name="trash-outline" size={22} color="white" style={{ marginRight: 8 }} />
-          <Text style={{ color: 'white', fontWeight: 'bold', fontSize: 16 }}>Delete Post</Text>
-        </Pressable>
-      </View>
+
+      {session?.user.id === post.user_id && (
+        <View style={{ top: -160, width: '80%' }}>
+          <Pressable
+            onPress={handleDelete}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              backgroundColor: 'red',
+              paddingVertical: 12,
+              borderRadius: 8,
+              justifyContent: 'center',
+              width: '100%',
+            }}
+          >
+            <Ionicons name="trash-outline" size={22} color="white" style={{ marginRight: 8 }} />
+            <Text style={{ color: 'white', fontWeight: 'bold', fontSize: 16 }}>Delete Post</Text>
+          </Pressable>
+        </View>
+      )}
     </View>
   )
 }
