@@ -34,6 +34,8 @@ const REACTIONS = [
   { key: 'skull', icon: '💀' },
   { key: 'laugh', icon: '😂' },
 ];
+const containerSize = 30;
+const itemSize = 26;
 
 const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle=false }: { post: PostWithProfile, avatarSize: number, usernameFontSize: number, isSnatchCircle?: boolean }) => {
   const { session } = useAuth();
@@ -73,11 +75,27 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle=false }: { po
   };
   const scale = useSharedValue(1);
 
-  const positions = [
-    { top: -10, left: 10 },           
-    { top: -10, right: 10 },         
-    { bottom: 0, left: 10 },     
-  ];
+  const margin = 18;
+
+  function generatePositions(count: number) {
+    const positions: { top: number; left: number }[] = [];
+    while (positions.length < count) {
+      const top = Math.random() * (containerSize - itemSize);
+      const left = Math.random() * (containerSize - itemSize);
+
+      // Check overlap with existing positions
+      const overlapping = positions.some(pos =>
+        Math.abs(pos.top - top) < itemSize + margin &&
+        Math.abs(pos.left - left) < itemSize + margin
+      );
+      if (!overlapping) {
+        positions.push({ top, left });
+      }
+    }
+    return positions;
+  }
+
+  const positions = generatePositions(reactionsToShow.length);
 
 
   function getRandomSubset(arr: any, size: any) {
@@ -110,6 +128,7 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle=false }: { po
       bottom: isZooming.value ? 0 : undefined,
     };
   });
+
 
   useEffect(() => {
     async function fetchReactions() {
@@ -601,25 +620,24 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle=false }: { po
             </Animated.View>
 
             {/* Static reaction bar */}
-            {reactions.length > 0 && (
-              <View style={[styles.reactionsContainer, useAbsolutePositions && styles.relativeContainer]}>
-                {reactionsToShow.map(({ userId, avatarUrl, emoji }: Reaction, i: number) => (
-                  <View
-                    key={userId}
-                    style={[
-                      styles.reactionItem,
-                      useAbsolutePositions ? { position: 'absolute', ...positions[i] } : null,
-                    ]}
-                  >
-                    <Image source={{ uri: avatarUrl }} style={styles.reactionAvatar} />
-                    <View style={styles.emojiOverlay}>
-                      <Text style={styles.emojiText}>{emoji}</Text>
-                    </View>
+            <View style={[styles.reactionsContainer, styles.relativeContainer]}>
+              {reactionsToShow.map(({ userId, avatarUrl, emoji }: Reaction, i: number) => (
+                <View
+                  key={userId}
+                  style={[
+                    styles.reactionItem,
+                    { position: 'absolute', top: positions[i].top, left: positions[i].left },
+                  ]}
+                >
+                  <Image source={{ uri: avatarUrl }} style={styles.reactionAvatar} />
+                  <View style={styles.emojiOverlay}>
+                    <Text style={styles.emojiText}>{emoji}</Text>
                   </View>
-                ))}
+                </View>
+              ))}
+            </View>
 
-              </View>
-            )}
+
 
             {/* Caption & time */}
             <Animated.View style={[styles.bottomContainer, fadedOutStyle]}>
@@ -772,21 +790,20 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   reactionsContainer: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    left: 200,
+    position: 'relative',
+    left: 150,
+    top: -20,
+    width: containerSize,
+    height: containerSize,
+    backgroundColor: 'transparent',
     paddingHorizontal: 12,
     marginTop: -44,
-    backgroundColor: 'transparent',
-    zIndex: 100
   },
-
   reactionItem: {
-    width: 36,
-    height: 36,
-    marginRight: 8,
-    marginBottom: 8,
-    zIndex: 100,
+    width: itemSize,
+    height: itemSize,
+    marginRight: 12,
+    marginBottom: 12,
   },
 
   reactionAvatar: {
