@@ -1,25 +1,73 @@
-import { StyleSheet, Text, View, Image, ScrollView, Dimensions, Alert, ActivityIndicator } from 'react-native'
+import { StyleSheet, Text, View, Image, ScrollView, Dimensions, Alert, ActivityIndicator, Button, Pressable } from 'react-native'
 import React from 'react'
 import { Tables } from '@/types/database.types'
-import { Stack, useLocalSearchParams } from 'expo-router'
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router'
 import { useGetPostById } from '@/api/posts'
 import { useTheme } from '@react-navigation/native'
 import Avatar from '@/components/Avatar'
 import Post from '@/components/Post'
+import { supabase } from '@/lib/supabase'
+import { Ionicons } from '@expo/vector-icons'
 
 type PostType = Tables<'posts'>
 const { width } = Dimensions.get('window');
 const AccountPostPage = () => {
-  const {id} = useLocalSearchParams();
-  const {data: post, isLoading} = useGetPostById(id.toString());
-  const {colors} = useTheme();
-  if(isLoading) return <ActivityIndicator />
-  if(!post) return Alert.alert('Post not found!');
+  const { id } = useLocalSearchParams();
+  const { data: post, isLoading } = useGetPostById(id.toString());
+  const { colors } = useTheme();
+  const router = useRouter();
+
+  const handleDelete = () => {
+    Alert.alert(
+      "Delete Post",
+      "Are you sure you want to delete this post?",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete",
+          style: "destructive",
+          onPress: () => {
+            // Call the async function, but don't make this handler async!
+            actuallyDeletePost();
+          }
+        }
+      ]
+    );
+  };
+
+  const actuallyDeletePost = async () => {
+    try {
+      const postId = Array.isArray(id) ? id[0] : id;
+      console.log("Received ID:", id);
+      if (!post) {
+        Alert.alert('Post not found!');
+        router.back();
+        return null;
+      }
+
+      const { error } = await supabase.from('posts').delete().eq('id', postId);
+      if (error) {
+        Alert.alert('Error', error.message);
+      } else {
+        Alert.alert('Deleted', 'Post deleted successfully!');
+        setTimeout(() => {
+          router.back();
+        }, 500);
+
+      }
+    } catch (err) {
+      const message = (err instanceof Error && err.message) ? err.message : 'Unknown error';
+      Alert.alert('Error', message);
+    }
+  };
+
+  if (isLoading) return <ActivityIndicator />
+  if (!post) return Alert.alert('Post not found!');
 
   return (
     <View style={styles.container}>
-      <Stack.Screen options={{headerShown: true, headerTitle: "Post", headerBackButtonDisplayMode: 'minimal', headerStyle: {backgroundColor: colors.background}}} />
-          {/* <View key={post.id?.toString() ?? Math.random().toString()} style={styles.card}>
+      <Stack.Screen options={{ headerShown: true, headerTitle: "Post", headerBackButtonDisplayMode: 'minimal', headerStyle: { backgroundColor: colors.background } }} />
+      {/* <View key={post.id?.toString() ?? Math.random().toString()} style={styles.card}>
             <View style={styles.cardHeader}>
               <Avatar
                 size={64}
@@ -40,42 +88,59 @@ const AccountPostPage = () => {
             <Text style={styles.caption}>{post.caption}</Text>
             <Text style={styles.timeText}>{timeSince(post.created_at)}</Text>
           </View> */}
-          <Post usernameFontSize={24} avatarSize={32} post={post} />
+      <Post usernameFontSize={24} avatarSize={32} post={post} />
+      <View style={{ top: -160, width: '80%' }}>
+        <Pressable
+          onPress={handleDelete}
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            backgroundColor: 'red',
+            paddingVertical: 12,
+            borderRadius: 8,
+            justifyContent: 'center',
+            width: '100%',
+          }}
+        >
+          <Ionicons name="trash-outline" size={22} color="white" style={{ marginRight: 8 }} />
+          <Text style={{ color: 'white', fontWeight: 'bold', fontSize: 16 }}>Delete Post</Text>
+        </Pressable>
+      </View>
     </View>
   )
 }
-  function timeSince(dateString: string): string {
-    if (!dateString) return 'unknown date';
+function timeSince(dateString: string): string {
+  if (!dateString) return 'unknown date';
 
-    const createdAt = new Date(dateString);
-    if (isNaN(createdAt.getTime())) return 'invalid date';
+  const createdAt = new Date(dateString);
+  if (isNaN(createdAt.getTime())) return 'invalid date';
 
-    const now = new Date();
-    const seconds = Math.floor((now.getTime() - createdAt.getTime()) / 1000);
+  const now = new Date();
+  const seconds = Math.floor((now.getTime() - createdAt.getTime()) / 1000);
 
-    const intervals = [
-      { label: 'year', seconds: 31536000 },
-      { label: 'month', seconds: 2592000 },
-      { label: 'day', seconds: 86400 },
-      { label: 'hour', seconds: 3600 },
-      { label: 'minute', seconds: 60 },
-      { label: 'second', seconds: 1 },
-    ];
+  const intervals = [
+    { label: 'year', seconds: 31536000 },
+    { label: 'month', seconds: 2592000 },
+    { label: 'day', seconds: 86400 },
+    { label: 'hour', seconds: 3600 },
+    { label: 'minute', seconds: 60 },
+    { label: 'second', seconds: 1 },
+  ];
 
-    for (let interval of intervals) {
-      const count = Math.floor(seconds / interval.seconds);
-      if (count >= 1) {
-        const plural = count > 1 ? 's' : '';
-        return `${count} ${interval.label}${plural} ago`;
-      }
+  for (let interval of intervals) {
+    const count = Math.floor(seconds / interval.seconds);
+    if (count >= 1) {
+      const plural = count > 1 ? 's' : '';
+      return `${count} ${interval.label}${plural} ago`;
     }
-
-    return 'just now';
   }
+
+  return 'just now';
+}
 export default AccountPostPage
 
 const styles = StyleSheet.create({
-  container:{
+  container: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
@@ -126,7 +191,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '500',
     fontStyle: 'italic',
-    bottom:80,
+    bottom: 80,
   },
   caption: {
     color: 'white',

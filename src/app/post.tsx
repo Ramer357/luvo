@@ -392,6 +392,32 @@ export default function Post() {
                     autoCorrect={false}
                     placeholderTextColor="#b5b5b5"
                   />
+                  {/* Remove button, only show if part is filled */}
+                  {part.link.trim() !== '' && (
+                    <TouchableOpacity
+                      onPress={() => {
+                        setLinks(prev => {
+                          // Remove the selected part and always keep at least one empty input
+                          const newLinks = prev.filter((_, i) => i !== idx);
+                          if (newLinks.length === 0 || newLinks.every(l => l.link.trim())) {
+                            newLinks.push({ link: '', title: '' });
+                          }
+                          return newLinks;
+                        });
+                      }}
+                      style={{
+                        marginLeft: 0,
+                        backgroundColor: '#8900b9',
+                        borderRadius: 16,
+                        padding: 6,
+                        justifyContent: 'center',
+                        alignItems: 'center',
+                      }}
+                      activeOpacity={0.7}
+                    >
+                      <AntDesign name="close" size={18} color="white" />
+                    </TouchableOpacity>
+                  )}
                 </View>
               ))}
             </>
@@ -440,7 +466,7 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: 'white',
     textAlign: "center",
-    marginRight: 30,
+    marginRight: 10,
     borderRadius: 8,
     backgroundColor: '#8900b9',
     marginTop: 10,

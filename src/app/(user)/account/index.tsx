@@ -5,7 +5,7 @@ import { useAuth } from '@/providers/AuthProvider';
 import Colors from '@/constants/Colors';
 import { Feather, FontAwesome5 } from '@expo/vector-icons';
 import { useTheme } from '@react-navigation/native';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import Avatar from '@/components/Avatar';
 import { supabase } from '@/lib/supabase';
 import { useGetUserById, useUpdateProfile } from '@/api/profiles';
@@ -21,6 +21,7 @@ export default function TabTwoScreen() {
   const router = useRouter();
   const { session } = useAuth();
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
 
   const [crownAnimated, setCrownAnimated] = useState(false);
   type PostWithProfile = {
@@ -42,6 +43,12 @@ export default function TabTwoScreen() {
     return <Text>Error loading posts: {postsError.message}</Text>;
   }
   const queryClient = useQueryClient();
+
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    await queryClient.invalidateQueries({ queryKey: ['posts', session?.user.id] });
+    setRefreshing(false);
+  }, [queryClient, session?.user.id]);
 
   useEffect(() => {
     if (profile?.avatar_url) {
@@ -109,35 +116,35 @@ export default function TabTwoScreen() {
       </View>
     );
   }
-  if(!session.user.id) return null;
+  if (!session.user.id) return null;
   const { data: followers } = useGetFollowerListById(session.user.id);
   const { data: following } = useGetFollowingListById(session.user.id);
 
   const leaderboard = useMemo(() => {
-  if (!allPosts) return [];
-  type UserMapValue = {
-    userId: string;
-    username: string;
-    avatar: string;
-    score: number;
-  };
-  const userMap: { [key: string]: UserMapValue } = {};
-  allPosts.forEach(post => {
-    const userId = post.user_id || 'unknown';
-    if (!userMap[userId]) {
-      userMap[userId] = {
-        userId,
-        username: post.profiles?.username || 'Unknown',
-        avatar: post.profiles?.avatar_url || '',
-        score: 0,
-      };
-    }
-    userMap[userId].score += (post.upVote ?? 0) - (post.downVote ?? 0);
-  });
-  return Object.values(userMap)
-    .sort((a, b) => b.score - a.score)
-    .slice(0, 10);
-}, [allPosts]);
+    if (!allPosts) return [];
+    type UserMapValue = {
+      userId: string;
+      username: string;
+      avatar: string;
+      score: number;
+    };
+    const userMap: { [key: string]: UserMapValue } = {};
+    allPosts.forEach(post => {
+      const userId = post.user_id || 'unknown';
+      if (!userMap[userId]) {
+        userMap[userId] = {
+          userId,
+          username: post.profiles?.username || 'Unknown',
+          avatar: post.profiles?.avatar_url || '',
+          score: 0,
+        };
+      }
+      userMap[userId].score += (post.upVote ?? 0) - (post.downVote ?? 0);
+    });
+    return Object.values(userMap)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 10);
+  }, [allPosts]);
 
   const isNumberOne = leaderboard.length > 0 && leaderboard[0].userId === profile?.id;
 
@@ -160,121 +167,124 @@ export default function TabTwoScreen() {
   return (
     <>
       <View style={styles.postsContainer}>
-        <Stack.Screen options={{headerShown: true, headerTitle: 'Profile',headerTitleStyle: {fontSize: 20}, headerStyle: {backgroundColor: colors.background}, headerRight: () => (
-          <View style={{flexDirection: 'row', alignItems: 'center', height: 24, backgroundColor: 'transparent'}}>
+        <Stack.Screen options={{
+          headerShown: true, headerTitle: 'Profile', headerTitleStyle: { fontSize: 20 }, headerStyle: { backgroundColor: colors.background }, headerRight: () => (
+            <View style={{ flexDirection: 'row', alignItems: 'center', height: 24, backgroundColor: 'transparent' }}>
               <TouchableOpacity onPress={toggleColorScheme} style={styles.topButton}>
                 {scheme === 'dark' ? (
                   <Feather name='moon' size={24} color={colors.text} />
                 ) : (
                   <Feather name='sun' size={24} color={colors.text} />
                 )}
-                
+
               </TouchableOpacity>
-              <TouchableOpacity onPress={()=>{router.push('/account/settings')}} style={styles.topButton}>
+              <TouchableOpacity onPress={() => { router.push('/account/settings') }} style={styles.topButton}>
                 <Feather name='settings' size={24} color={colors.text} />
               </TouchableOpacity>
-          </View>
-   ),
-    
-   }} />
+            </View>
+          ),
+
+        }} />
 
         {/* {posts && posts.length > 0 && ( */}
-          <FlatList
-            data={Array.isArray(posts) ? posts : []}
-            keyExtractor={(item) => item.id}
-            renderItem={(post) => {
-              return (
-                <Pressable style={{width: '33%', aspectRatio: 0.5, margin: 1}} onPress={() => {router.push({pathname: '/(user)/account/[id]', params: {id: post.item.id}})}}>
-                  <Image source={{uri: post.item.photo_url || ''}} style={{width: '100%', aspectRatio: 0.5}} />
-                </Pressable>
-              );
-            }}
-            numColumns={3}
-            ListHeaderComponent={
-              <View style={[styles.container, { backgroundColor: colors.background }]}>
-                {isNumberOne && (
-                  !crownAnimated ? (
-                    <LottieView
-                      source={require('@assets/animations/crownAnimation.json')}
-                      autoPlay
-                      loop={false}
-                      onAnimationFinish={() => setCrownAnimated(true)}
-                      style={{
-                        position: 'absolute',
-                        width: 180,
-                        height: 180,
-                        left: 106,
-                        top: -20,
-                        zIndex: 1,
-                      }}
-                    />
-                  ) : (
-                    <Image
-                      source={require('@assets/images/crown.png')}
-                      style={{
-                        position: 'absolute',
-                        width: 180,
-                        height: 180,
-                        left: 106,
-                        top: -20,
-                        zIndex: 1,
-                        resizeMode: 'contain',
-                      }}
-                    />
-                  )
-                )}
-                <View style={styles.topStats}>
-                  {profileLoading && (<ActivityIndicator />)}
-                  <Avatar
-                    size={120}
-                    url={avatarUrl}
-                    showButton={false}
-                    onUpload={() => { }}
+        <FlatList
+          data={Array.isArray(posts) ? posts : []}
+          keyExtractor={(item) => item.id}
+          renderItem={(post) => {
+            return (
+              <Pressable style={{ width: '33%', aspectRatio: 0.5, margin: 1 }} onPress={() => { router.push({ pathname: '/(user)/account/[id]', params: { id: post.item.id } }) }}>
+                <Image source={{ uri: post.item.photo_url || '' }} style={{ width: '100%', aspectRatio: 0.5 }} />
+              </Pressable>
+            );
+          }}
+          numColumns={3}
+          refreshing={refreshing}
+          onRefresh={onRefresh}
+          ListHeaderComponent={
+            <View style={[styles.container, { backgroundColor: colors.background }]}>
+              {isNumberOne && (
+                !crownAnimated ? (
+                  <LottieView
+                    source={require('@assets/animations/crownAnimation.json')}
+                    autoPlay
+                    loop={false}
+                    onAnimationFinish={() => setCrownAnimated(true)}
+                    style={{
+                      position: 'absolute',
+                      width: 180,
+                      height: 180,
+                      left: 106,
+                      top: -20,
+                      zIndex: 1,
+                    }}
                   />
+                ) : (
+                  <Image
+                    source={require('@assets/images/crown.png')}
+                    style={{
+                      position: 'absolute',
+                      width: 180,
+                      height: 180,
+                      left: 106,
+                      top: -20,
+                      zIndex: 1,
+                      resizeMode: 'contain',
+                    }}
+                  />
+                )
+              )}
+              <View style={styles.topStats}>
+                {profileLoading && (<ActivityIndicator />)}
+                <Avatar
+                  size={120}
+                  url={avatarUrl}
+                  showButton={false}
+                  onUpload={() => { }}
+                />
 
-                    <View style={styles.credentials}>
-                      <View style={{alignItems: 'center', backgroundColor :'transparent'}}>
-                        <Text style={{fontSize: 28, fontWeight: '600', color: colors.text}}>{profile?.display_name}</Text>
-                        <Text style={styles.userStyle}>@{profile?.username}</Text>
-                        <View style={{paddingVertical: 16, backgroundColor: 'transparent', alignItems: 'center'}}>
-                          <Text style={{fontSize: 16, fontWeight: '400', color: colors.text, textAlign: 'center'}}>
-                            {profile?.bio}
-                          </Text>
-                        </View>
-                      </View>
-                      <View style={{flexDirection: 'row', backgroundColor: 'transparent', gap: 8}}>
-                        <Pressable onPress={()=>{router.push('/account/editprofile')}} style={({pressed}) => [
-                          styles.editProfile,
-                          pressed ? {backgroundColor: Colors.light.pressedColor} : {backgroundColor: Colors.light.tint}
-                        ]}>
-                          <Text style={{fontSize: 16, color: 'white'}}>Edit profile</Text>
-                        </Pressable>
-                        <Pressable style={({pressed}) => [
-                          styles.closeFriendsButton,
-                          pressed ? {backgroundColor: Colors.light.pressedColor} : {backgroundColor: Colors.light.tint}
-                        ]}
-                        onPress={() => router.push('/(user)/account/close-friends')}>
-                          <FontAwesome5 name='user-friends' size={16} color={'white'} style={{alignSelf: 'center'}} />
-                        </Pressable>
-                      </View>
+                <View style={styles.credentials}>
+                  <View style={{ alignItems: 'center', backgroundColor: 'transparent' }}>
+                    <Text style={{ fontSize: 28, fontWeight: '600', color: colors.text }}>{profile?.display_name}</Text>
+                    <Text style={styles.userStyle}>@{profile?.username}</Text>
+                    <View style={{ paddingVertical: 16, backgroundColor: 'transparent', alignItems: 'center' }}>
+                      <Text style={{ fontSize: 16, fontWeight: '400', color: colors.text, textAlign: 'center' }}>
+                        {profile?.bio}
+                      </Text>
                     </View>
-                  </View>          
-
-                <View style={styles.followContainer}>
-
-                    <Pressable style={styles.followerList} onPress={handleFollowerList}>
-                      <Text style={{fontSize: 24, fontWeight: '600'}}>{followers?.length}</Text>
-                      <Text style={{fontSize: 16, fontWeight: '400', opacity: 0.5}}>Followers</Text>
+                  </View>
+                  <View style={{ flexDirection: 'row', backgroundColor: 'transparent', gap: 8 }}>
+                    <Pressable onPress={() => { router.push('/account/editprofile') }} style={({ pressed }) => [
+                      styles.editProfile,
+                      pressed ? { backgroundColor: Colors.light.pressedColor } : { backgroundColor: Colors.light.tint }
+                    ]}>
+                      <Text style={{ fontSize: 16, color: 'white' }}>Edit profile</Text>
                     </Pressable>
-                    <Pressable style={styles.followerList} onPress={handleFollowingList}>
-                      <Text style={{fontSize: 24, fontWeight: '600'}}>{following?.length}</Text>
-                      <Text style={{fontSize: 16, fontWeight: '400', opacity: 0.5}}>Following</Text>
+                    <Pressable style={({ pressed }) => [
+                      styles.closeFriendsButton,
+                      pressed ? { backgroundColor: Colors.light.pressedColor } : { backgroundColor: Colors.light.tint }
+                    ]}
+                      onPress={() => router.push('/(user)/account/close-friends')}>
+                      <FontAwesome5 name='user-friends' size={16} color={'white'} style={{ alignSelf: 'center' }} />
                     </Pressable>
-
+                  </View>
                 </View>
               </View>
-            }
-          />
+
+              <View style={styles.followContainer}>
+
+                <Pressable style={styles.followerList} onPress={handleFollowerList}>
+                  <Text style={{ fontSize: 24, fontWeight: '600' }}>{followers?.length}</Text>
+                  <Text style={{ fontSize: 16, fontWeight: '400', opacity: 0.5 }}>Followers</Text>
+                </Pressable>
+                <Pressable style={styles.followerList} onPress={handleFollowingList}>
+                  <Text style={{ fontSize: 24, fontWeight: '600' }}>{following?.length}</Text>
+                  <Text style={{ fontSize: 16, fontWeight: '400', opacity: 0.5 }}>Following</Text>
+                </Pressable>
+
+              </View>
+            </View>
+          }
+        />
         {/* )} */}
       </View>
     </>
@@ -333,9 +343,9 @@ const styles = StyleSheet.create({
     backgroundColor: 'transparent',
     borderRadius: 20,
     marginTop: 50,
-    shadowColor:'#8900b9',
-    shadowOpacity:0.6,
-    shadowRadius:20
+    shadowColor: '#8900b9',
+    shadowOpacity: 0.6,
+    shadowRadius: 20
   },
   header: {
     flexDirection: 'row',
@@ -361,7 +371,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginLeft: 20,
   },
-  editProfile:{
+  editProfile: {
     // top: 20,
     backgroundColor: Colors.light.tint,
     padding: 12,
