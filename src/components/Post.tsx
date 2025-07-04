@@ -407,6 +407,8 @@ const styles = StyleSheet.create({
   },
   iconButton: {
     padding: 6,
+    backgroundColor: "transparent",
+    zIndex: 50
   },
   avatar: {
     width: 36,
