@@ -37,7 +37,7 @@ const REACTIONS = [
 const containerSize = 40;
 const itemSize = 40;
 
-const Post = ({ post, avatarSize, usernameFontSize }: { post: PostWithProfile, avatarSize: number, usernameFontSize: number }) => {
+const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle=false }: { post: PostWithProfile, avatarSize: number, usernameFontSize: number, isSnatchCircle?: boolean }) => {
   const { session } = useAuth();
   const [liked, setLiked] = useState(false);
   const [likeCount, setLikeCount] = useState(0);
@@ -568,6 +568,11 @@ const Post = ({ post, avatarSize, usernameFontSize }: { post: PostWithProfile, a
             <Animated.View style={[styles.topLeft, fadedOutStyle]}>
               <UserComponent user={post.profiles} avatarSize={avatarSize} usernameFontSize={usernameFontSize} />
             </Animated.View>
+            {isSnatchCircle && (
+              <BlurView intensity={45} tint="dark" style={styles.circleExclusive}>
+                  <Text style={{fontSize:16, color: colors.text}}>🔒Circle exclusive</Text>
+                </BlurView>
+            )}
 
             {showHeartAnimation && (
               <LottieView
@@ -827,6 +832,15 @@ const styles = StyleSheet.create({
   relativeContainer: {
     position: 'relative',
     height: 40,
+  },
+  circleExclusive: {
+    position: 'absolute',
+    top: 80,
+    left: 8,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 24,
+    overflow: 'hidden',
   },
 });
 
