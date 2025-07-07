@@ -11,6 +11,7 @@ import AuthProvider from '@/providers/AuthProvider';
 import AppLightTheme from '@/constants/appLightTheme';
 import AppDarkTheme from '@/constants/appDarkTheme';
 import QueryProvider from '@/providers/QueryProvider';import Toast from 'react-native-toast-message';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 export {
   // Catch any errors thrown by the Layout component.
@@ -53,6 +54,7 @@ function RootLayoutNav() {
   const colorScheme = useColorScheme();
 
   return (
+    <GestureHandlerRootView>
     <ThemeProvider value={colorScheme === 'dark' ? AppDarkTheme : AppLightTheme}>
       <QueryProvider>
         <AuthProvider>
@@ -67,5 +69,6 @@ function RootLayoutNav() {
       </AuthProvider>
       </QueryProvider>
     </ThemeProvider>
+    </GestureHandlerRootView>
   );
 }

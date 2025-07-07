@@ -3,7 +3,7 @@ import { TouchableOpacity, Text, View, Image, TouchableWithoutFeedback, StyleShe
 import { supabase } from '@/lib/supabase'
 import { Tables } from '@/types/types'
 import * as Haptics from 'expo-haptics';
-import { Ionicons, MaterialCommunityIcons, MaterialIcons } from '@expo/vector-icons';
+import { FontAwesome, Ionicons, MaterialCommunityIcons, MaterialIcons } from '@expo/vector-icons';
 import Avatar from './Avatar';
 import useSavePost, { useGetSaved, useUnSavePost } from '@/api/saved';
 import { useAuth } from '@/providers/AuthProvider';
@@ -16,6 +16,7 @@ import ImageViewer from 'react-native-image-zoom-viewer';
 import { Gesture, GestureDetector, GestureHandlerRootView, PinchGestureHandler, type PinchGestureHandlerGestureEvent } from 'react-native-gesture-handler';
 import { useHeartAnimation } from './useHeartAnimation';
 import LottieView from 'lottie-react-native';
+import Colors from '@/constants/Colors';
 
 type Post = Tables<'posts'>;
 type Profile = Tables<'profiles'>
@@ -132,7 +133,7 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle=false }: { po
 
   useEffect(() => {
     async function fetchReactions() {
-      const { data, error } = await (supabase as any)
+      const { data, error } = await supabase
         .from('post_reactions')
         .select(`
         user_id,
@@ -141,7 +142,7 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle=false }: { po
           avatar_url
         )
       `)
-        .eq('post_id', post.id);
+      .eq('post_id', post.id);
 
       if (error) return console.error(error);
       setReactions(
@@ -160,9 +161,8 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle=false }: { po
     setReactionPopupVisible(false);
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
 
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
-    if (authError || !user) return;
-    const userId = user.id;
+    const userId = session?.user.id;
+    if (!userId) return;
 
     try {
       // 1. Check if user has any reaction on this post already
@@ -507,7 +507,7 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle=false }: { po
   const photoUri = post?.photo_url || '';
 
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
+    // <GestureHandlerRootView style={{ flex: 1 }}>
       <View style={styles.container}>
         <TouchableWithoutFeedback
           onPress={() => {
@@ -570,7 +570,7 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle=false }: { po
             </Animated.View>
             {isSnatchCircle && (
               <BlurView intensity={45} tint="dark" style={styles.circleExclusive}>
-                  <Text style={{fontSize:16, color: colors.text}}>🔒Circle exclusive</Text>
+                  <Text style={{fontSize:12, color: colors.text}}><FontAwesome name='lock' size={12} color={'gold'} />  CIRCLE EXCLUSIVE</Text>
                 </BlurView>
             )}
 
@@ -589,27 +589,46 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle=false }: { po
                   zIndex: 100,
                 }}
               />
+
             )}
+
             {/* Like + Save */}
             <Animated.View style={[styles.topRight, fadedOutStyle]}>
               <View style={styles.topRight}>
                 <View style={styles.iconWithLabel}>
+
                   <TouchableOpacity
                     onPress={toggleLike}
                     onLongPress={() => setReactionPopupVisible(true)}
-                    style={styles.iconButton}
+                    style={styles.saveButton}
                   >
-                    <Animated.View style={likeBounceStyle}>
-                      <MaterialCommunityIcons
-                        name="heart"
-                        size={30}
-                        color={liked ? 'red' : 'white'}
+                  <View style={{ width: 40, height: 40, justifyContent: 'center', alignItems: 'center' }}>
+                    {showHeartAnimation ? (
+                      <LottieView
+                        source={require('@assets/animations/likeanimation.json')}
+                        autoPlay
+                        loop={false}
+                        style={{
+                          width: 80,
+                          height: 80,
+                          position: 'absolute',
+                        }}
                       />
-                    </Animated.View>
+                    ) : (
+                      <Animated.View style={likeBounceStyle}>
+                        <MaterialCommunityIcons
+                          name="heart"
+                          size={32}
+                          color={liked ? '#FF3144' : 'white'}
+                        />
+                      </Animated.View>
+                    )}
+                  </View>
+
                   </TouchableOpacity>
                   <Text style={styles.iconLabel}>{likeCount}</Text>
                 </View>
-                <TouchableOpacity onPress={() => handleSave(post)} style={styles.iconButton}>
+                <TouchableOpacity onPress={() => handleSave(post)} style={styles.saveButton}>
                   <MaterialIcons
                     name={savedPosts?.some(p => p.post_id === post.id) ? 'bookmark' : 'bookmark-outline'}
                     size={28}
@@ -688,7 +707,7 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle=false }: { po
           </Pressable>
         )}
       </View>
-    </GestureHandlerRootView>
+    // </GestureHandlerRootView>
   );
 }
 
@@ -732,11 +751,11 @@ const styles = StyleSheet.create({
   topRight: {
     position: 'absolute',
     bottom: 14,
-    right: 14,
-    alignItems: 'flex-end',
+    right: 8,
+    alignItems: 'center',
     gap: 16,
   },
-  iconButton: {
+  saveButton: {
     padding: 6,
     backgroundColor: "transparent",
     zIndex: 50
@@ -835,7 +854,7 @@ const styles = StyleSheet.create({
   },
   circleExclusive: {
     position: 'absolute',
-    top: 80,
+    top: 55,
     left: 8,
     paddingVertical: 8,
     paddingHorizontal: 12,
