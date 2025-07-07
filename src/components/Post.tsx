@@ -35,8 +35,8 @@ const REACTIONS = [
   { key: 'skull', icon: '💀' },
   { key: 'laugh', icon: '😂' },
 ];
-const containerSize = 30;
-const itemSize = 26;
+const containerSize = 40;
+const itemSize = 40;
 
 const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle=false }: { post: PostWithProfile, avatarSize: number, usernameFontSize: number, isSnatchCircle?: boolean }) => {
   const { session } = useAuth();
