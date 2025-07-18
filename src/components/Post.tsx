@@ -7,7 +7,7 @@ import { FontAwesome, Ionicons, MaterialCommunityIcons, MaterialIcons } from '@e
 import Avatar from './Avatar';
 import useSavePost, { useGetSaved, useUnSavePost } from '@/api/saved';
 import { useAuth } from '@/providers/AuthProvider';
-import Animated, { Extrapolation, FadeInUp, interpolate, useAnimatedStyle, useSharedValue, withSpring, withTiming, useAnimatedGestureHandler } from 'react-native-reanimated';
+import Animated, { Extrapolation, FadeInUp, interpolate, useAnimatedStyle, useSharedValue, withSpring, withTiming, useAnimatedGestureHandler, withRepeat, Easing } from 'react-native-reanimated';
 import { useTheme } from '@react-navigation/native';
 import UserComponent from './UserComponent';
 import { BlurView } from 'expo-blur';
@@ -38,7 +38,7 @@ const REACTIONS = [
 const containerSize = 40;
 const itemSize = 40;
 
-const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle=false }: { post: PostWithProfile, avatarSize: number, usernameFontSize: number, isSnatchCircle?: boolean }) => {
+const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false }: { post: PostWithProfile, avatarSize: number, usernameFontSize: number, isSnatchCircle?: boolean }) => {
   const { session } = useAuth();
   const [liked, setLiked] = useState(false);
   const [likeCount, setLikeCount] = useState(0);
@@ -130,32 +130,55 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle=false }: { po
     };
   });
 
-
-  useEffect(() => {
-    async function fetchReactions() {
-      const { data, error } = await supabase
-        .from('post_reactions')
-        .select(`
-        user_id,
-        reaction_key,
-        profiles!post_reactions_user_id_fkey (
-          avatar_url
-        )
-      `)
+  async function fetchReactions() {
+    const { data, error } = await supabase
+      .from('post_reactions')
+      .select(`
+      user_id,
+      reaction_key,
+      profiles!post_reactions_user_id_fkey (
+        avatar_url
+      )
+    `)
       .eq('post_id', post.id);
 
-      if (error) return console.error(error);
-      setReactions(
-        data.map((r: any) => ({
-          userId: r.user_id,
-          avatarUrl: getAvatarUrl(r.profiles.avatar_url),
-          emoji: REACTIONS.find(x => x.key === r.reaction_key)?.icon || '❤️',
-        }))
-      );
-    }
+    if (error) return console.error(error);
 
+    setReactions(
+      data.map((r: any) => ({
+        userId: r.user_id,
+        avatarUrl: getAvatarUrl(r.profiles.avatar_url),
+        emoji: REACTIONS.find(x => x.key === r.reaction_key)?.icon || '❤️',
+      }))
+    );
+  }
+
+  useEffect(() => {
     fetchReactions();
-  }, [reactionPopupVisible]); // reload after reactions change
+  }, [reactionPopupVisible]);
+
+
+  useEffect(() => {
+    const channel = supabase
+      .channel('reactions')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'post_reactions',
+          filter: `post_id=eq.${post.id}`,
+        },
+        () => {
+          fetchReactions();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [post.id]);
 
   const handleReaction = async (reactionKey: string) => {
     setReactionPopupVisible(false);
@@ -288,6 +311,8 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle=false }: { po
           return;
         }
 
+        fetchReactions();
+
         const { error: incrementError } = await supabase
           .from('posts')
           .update({ [reactionKey]: newCount + 1 })
@@ -348,6 +373,7 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle=false }: { po
     } catch (err) {
       console.error('Unexpected error:', err);
     }
+
   };
 
   const fadedOutStyle = useAnimatedStyle(() => ({
@@ -363,7 +389,38 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle=false }: { po
     likedAnim.value = liked ? 1 : 0;
   }, [liked]);
 
-  // if(!session) return <Text>No session found!</Text>;
+  const floatY = useSharedValue(0);
+  const floatX = useSharedValue(0);
+
+  useEffect(() => {
+    floatY.value = withRepeat(
+      withTiming(-8, {
+        duration: 2000,
+        easing: Easing.inOut(Easing.quad),
+      }),
+      -1,
+      true
+    );
+
+    floatX.value = withRepeat(
+      withTiming(6, {
+        duration: 3000,
+        easing: Easing.inOut(Easing.quad),
+      }),
+      -1,
+      true
+    );
+  }, []);
+
+  const animatedStyle = useAnimatedStyle(() => {
+    return {
+      transform: [
+        { translateY: floatY.value },
+        { translateX: floatX.value },
+      ],
+    };
+  });
+
 
   const DOUBLE_TAP_DELAY = 300; // milliseconds
   let lastTap = 0;
@@ -508,50 +565,50 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle=false }: { po
 
   return (
     // <GestureHandlerRootView style={{ flex: 1 }}>
-      <View style={styles.container}>
-        <TouchableWithoutFeedback
-          onPress={() => {
-            handleDoubleTapLike(post.id, post.likes_count);
-            bounce.value = withSpring(0.95, {}, () => {
-              bounce.value = withSpring(1);
-            });
-          }}
-        >
-          <View style={styles.imageWrapper}>
-            <GestureDetector gesture={pinchGesture}>
-              <Animated.View style={{ flex: 1 }}>
-                <Animated.Image
-                  source={{ uri: photoUri }}
-                  style={[styles.image, bounceStyle, animatedImageStyle]}
-                  resizeMode="cover"
-                />
-              </Animated.View>
-            </GestureDetector>
-            <Modal
-              visible={isZoomVisible}
-              onRequestClose={() => setIsZoomVisible(false)}
-              transparent={true}
-              style={{ margin: 0, backgroundColor: 'black' }}
-            >
-              <ImageViewer
-                imageUrls={[{ url: photoUri }]}
-                enableSwipeDown
-                onSwipeDown={() => setIsZoomVisible(false)}
-                backgroundColor="black"
-                renderIndicator={() => <></>}
-                saveToLocalByLongPress={false}
+    <View style={styles.container}>
+      <TouchableWithoutFeedback
+        onPress={() => {
+          handleDoubleTapLike(post.id, post.likes_count);
+          bounce.value = withSpring(0.95, {}, () => {
+            bounce.value = withSpring(1);
+          });
+        }}
+      >
+        <View style={styles.imageWrapper}>
+          <GestureDetector gesture={pinchGesture}>
+            <Animated.View style={{ flex: 1 }}>
+              <Animated.Image
+                source={{ uri: photoUri }}
+                style={[styles.image, bounceStyle, animatedImageStyle]}
+                resizeMode="cover"
               />
-            </Modal>
+            </Animated.View>
+          </GestureDetector>
+          <Modal
+            visible={isZoomVisible}
+            onRequestClose={() => setIsZoomVisible(false)}
+            transparent={true}
+            style={{ margin: 0, backgroundColor: 'black' }}
+          >
+            <ImageViewer
+              imageUrls={[{ url: photoUri }]}
+              enableSwipeDown
+              onSwipeDown={() => setIsZoomVisible(false)}
+              backgroundColor="black"
+              renderIndicator={() => <></>}
+              saveToLocalByLongPress={false}
+            />
+          </Modal>
 
 
-            {/* Gradient for caption area
+          {/* Gradient for caption area
             <AnimatedLinearGradient
               colors={randomGradient}
               style={[styles.gradient, fadedOutStyle]}
             /> */}
 
-            {/* Avatar + Username */}
-            {/* <Animated.View style={[styles.topLeft, fadedOutStyle]}>
+          {/* Avatar + Username */}
+          {/* <Animated.View style={[styles.topLeft, fadedOutStyle]}>
               <View style={styles.topLeft}>
                 {!avatarError && post.profiles?.avatar_url ? (
                   <Image
@@ -565,43 +622,43 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle=false }: { po
                 <Text style={styles.username}>{post?.profiles?.username || 'Unknown'}</Text>
               </View>
             </Animated.View> */}
-            <Animated.View style={[styles.topLeft, fadedOutStyle]}>
-              <UserComponent user={post.profiles} avatarSize={avatarSize} usernameFontSize={usernameFontSize} />
-            </Animated.View>
-            {isSnatchCircle && (
-              <BlurView intensity={45} tint="dark" style={styles.circleExclusive}>
-                  <Text style={{fontSize:12, color: colors.text}}><FontAwesome name='lock' size={12} color={'gold'} />  CIRCLE EXCLUSIVE</Text>
-                </BlurView>
-            )}
+          <Animated.View style={[styles.topLeft, fadedOutStyle]}>
+            <UserComponent user={post.profiles} avatarSize={avatarSize} usernameFontSize={usernameFontSize} />
+          </Animated.View>
+          {isSnatchCircle && (
+            <BlurView intensity={45} tint="dark" style={styles.circleExclusive}>
+              <Text style={{ fontSize: 12, color: colors.text }}><FontAwesome name='lock' size={12} color={'gold'} />  CIRCLE EXCLUSIVE</Text>
+            </BlurView>
+          )}
 
-            {showHeartAnimation && (
-              <LottieView
-                source={require('@assets/animations/heartsAnimation.json')}
-                autoPlay
-                loop={false}
-                onAnimationFinish={() => setShowHeartAnimation(false)}
-                style={{
-                  position: 'absolute',
-                  width: 420,
-                  height: 420,
-                  left: -25,
-                  top: 80,
-                  zIndex: 100,
-                }}
-              />
+          {showHeartAnimation && (
+            <LottieView
+              source={require('@assets/animations/heartsAnimation.json')}
+              autoPlay
+              loop={false}
+              onAnimationFinish={() => setShowHeartAnimation(false)}
+              style={{
+                position: 'absolute',
+                width: 420,
+                height: 420,
+                left: -25,
+                top: 80,
+                zIndex: 100,
+              }}
+            />
 
-            )}
+          )}
 
-            {/* Like + Save */}
-            <Animated.View style={[styles.topRight, fadedOutStyle]}>
-              <View style={styles.topRight}>
-                <View style={styles.iconWithLabel}>
+          {/* Like + Save */}
+          <Animated.View style={[styles.topRight, fadedOutStyle]}>
+            <View style={styles.topRight}>
+              <View style={styles.iconWithLabel}>
 
-                  <TouchableOpacity
-                    onPress={toggleLike}
-                    onLongPress={() => setReactionPopupVisible(true)}
-                    style={styles.saveButton}
-                  >
+                <TouchableOpacity
+                  onPress={toggleLike}
+                  onLongPress={() => setReactionPopupVisible(true)}
+                  style={styles.saveButton}
+                >
                   <View style={{ width: 40, height: 40, justifyContent: 'center', alignItems: 'center' }}>
                     {showHeartAnimation ? (
                       <LottieView
@@ -625,88 +682,94 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle=false }: { po
                     )}
                   </View>
 
-                  </TouchableOpacity>
-                  <Text style={styles.iconLabel}>{likeCount}</Text>
-                </View>
-                <TouchableOpacity onPress={() => handleSave(post)} style={styles.saveButton}>
-                  <MaterialIcons
-                    name={savedPosts?.some(p => p.post_id === post.id) ? 'bookmark' : 'bookmark-outline'}
-                    size={28}
-                    color="#fff"
-                  />
                 </TouchableOpacity>
+                <Text style={styles.iconLabel}>{likeCount}</Text>
               </View>
-            </Animated.View>
+              <TouchableOpacity onPress={() => handleSave(post)} style={styles.saveButton}>
+                <MaterialIcons
+                  name={savedPosts?.some(p => p.post_id === post.id) ? 'bookmark' : 'bookmark-outline'}
+                  size={28}
+                  color="#fff"
+                />
+              </TouchableOpacity>
+            </View>
+          </Animated.View>
 
-            {/* Static reaction bar */}
-            <View style={[styles.reactionsContainer, styles.relativeContainer]}>
-              {reactionsToShow.map(({ userId, avatarUrl, emoji }: Reaction, i: number) => (
-                <View
-                  key={userId}
-                  style={[
-                    styles.reactionItem,
-                    { position: 'absolute', top: positions[i].top, left: positions[i].left },
-                  ]}
-                >
-                  <Image source={{ uri: avatarUrl }} style={styles.reactionAvatar} />
-                  <View style={styles.emojiOverlay}>
-                    <Text style={styles.emojiText}>{emoji}</Text>
-                  </View>
+          {/* Static reaction bar */}
+          <View style={[styles.reactionsContainer, styles.relativeContainer]}>
+            {reactionsToShow.map(({ userId, avatarUrl, emoji }: Reaction, i: number) => (
+              <Animated.View
+                key={userId}
+                style={[
+                  styles.reactionItem,
+                  {
+                    position: 'absolute',
+                    top: positions[i].top,
+                    left: positions[i].left,
+                  },
+                  animatedStyle,
+                ]}
+              >
+                <Image source={{ uri: avatarUrl }} style={styles.reactionAvatar} />
+                <View style={styles.emojiOverlay}>
+                  <Text style={styles.emojiText}>{emoji}</Text>
                 </View>
-              ))}
-            </View>
+              </Animated.View>
 
-
-
-            {/* Caption & time */}
-            <Animated.View style={[styles.bottomContainer, fadedOutStyle]}>
-              <BlurView intensity={45} tint="dark" style={styles.captionBox}>
-                {post.caption ? (
-                  <Text style={styles.caption}>{post.caption}</Text>
-                ) : null}
-                <Text style={styles.time}>{timeSince(post.created_at)}</Text>
-              </BlurView>
-            </Animated.View>
+            ))}
           </View>
-        </TouchableWithoutFeedback>
-        {reactionPopupVisible && (
-          <Pressable
+          {/* Caption & time */}
+          <Animated.View style={[styles.bottomContainer, fadedOutStyle]}>
+            <BlurView intensity={45} tint="dark" style={styles.captionBox}>
+              {post.caption ? (
+                <Text style={styles.caption}>{post.caption}</Text>
+              ) : null}
+              <Text style={styles.time}>{timeSince(post.created_at)}</Text>
+            </BlurView>
+          </Animated.View>
+        </View>
+      </TouchableWithoutFeedback>
+      {reactionPopupVisible && (
+        <Pressable
+          style={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            zIndex: 9999,
+            justifyContent: 'center',
+            alignItems: 'center',
+            backgroundColor: 'transparent', // optional: slight dark overlay
+          }}
+          onPress={() => setReactionPopupVisible(false)}
+        >
+          <View
             style={{
-              position: 'absolute',
-              top: 0,
-              left: 0,
-              right: 0,
-              bottom: 0,
-              zIndex: 9999,
-              justifyContent: 'center',
+              backgroundColor: '#222',
+              borderRadius: 40,
+              padding: 20,
+              flexDirection: 'row',
+              justifyContent: 'space-around',
               alignItems: 'center',
-              backgroundColor: 'transparent', // optional: slight dark overlay
+              minWidth: '55%',
+              height: '15%',
+              top: 110,
+              left: 20
             }}
-            onPress={() => setReactionPopupVisible(false)}
+            // Prevent closing when pressing inside the popup
+            onStartShouldSetResponder={() => true}
+            onTouchEnd={e => e.stopPropagation()}
           >
-            <View
-              style={{
-                backgroundColor: '#222',
-                borderRadius: 40,
-                padding: 20,
-                flexDirection: 'row',
-                justifyContent: 'space-around',
-                alignItems: 'center',
-                minWidth: '80%',
-              }}
-              // Prevent closing when pressing inside the popup
-              onStartShouldSetResponder={() => true}
-              onTouchEnd={e => e.stopPropagation()}
-            >
-              {REACTIONS.map(r => (
-                <TouchableOpacity key={r.key} onPress={() => handleReaction(r.key)}>
-                  <Text style={{ fontSize: 32 }}>{r.icon}</Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-          </Pressable>
-        )}
-      </View>
+            {REACTIONS.map(r => (
+              <TouchableOpacity key={r.key} onPress={() => handleReaction(r.key)}>
+                <Text style={{ fontSize: 28 }}>{r.icon}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        </Pressable>
+      )}
+    </View>
     // </GestureHandlerRootView>
   );
 }
