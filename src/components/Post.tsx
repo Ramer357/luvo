@@ -719,10 +719,10 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false }: { 
             ))}
           </View>
           {/* Caption & time */}
-          <Animated.View style={[styles.bottomContainer, fadedOutStyle]}>
+          <Animated.View style={[styles.bottomContainer, fadedOutStyle]} pointerEvents="box-none">
             <BlurView intensity={45} tint="dark" style={styles.captionBox}>
               {post.caption ? (
-                <Text style={styles.caption}>{post.caption}</Text>
+                <Text style={[styles.caption, { maxWidth: 150 }]}>{post.caption}</Text>
               ) : null}
               <Text style={styles.time}>{timeSince(post.created_at)}</Text>
             </BlurView>
@@ -821,7 +821,7 @@ const styles = StyleSheet.create({
   saveButton: {
     padding: 6,
     backgroundColor: "transparent",
-    zIndex: 50
+    zIndex: 999
   },
   avatar: {
     width: 36,
@@ -873,7 +873,7 @@ const styles = StyleSheet.create({
   },
   reactionsContainer: {
     position: 'relative',
-    left: 150,
+    left: 190,
     top: -20,
     width: containerSize,
     height: containerSize,
@@ -897,7 +897,7 @@ const styles = StyleSheet.create({
 
   emojiOverlay: {
     position: 'absolute',
-    top: -4,
+    top: -14,
     right: -4,
     backgroundColor: 'white',
     borderRadius: 9,

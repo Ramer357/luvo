@@ -1,4 +1,4 @@
-import { Animated, Dimensions, FlatList, RefreshControl, SafeAreaView, ScrollView, StyleSheet, TouchableOpacity, TouchableWithoutFeedback } from 'react-native';
+import { Animated, Dimensions, FlatList, Linking, RefreshControl, SafeAreaView, ScrollView, StyleSheet, TouchableOpacity, TouchableWithoutFeedback } from 'react-native';
 import { Image } from 'react-native';
 import EditScreenInfo from '@/components/EditScreenInfo';
 import { Text, View } from '@/components/Themed';
@@ -14,13 +14,21 @@ import Post from '@/components/Post';
 import { Stack } from 'expo-router';
 
 type SavedType = Tables<'saved'>;
-type PostType = Tables<'posts'>
+type PostType = Tables<'posts'> & {
+  product_link?: string[];
+  product_title?: string[];
+  product_image?: string[];
+};
 type Profile = Tables<'profiles'>
 type SavedPostWithPost = SavedType &
 {
   posts: PostType &
   {
     profiles: Profile
+  } & {
+    product_image?: string[];
+    product_link?: string[];
+    product_title?: string[];
   }
 };
 
@@ -44,6 +52,19 @@ export default function Wardrobe() {
       supabase.removeChannel(channels);
     }
   }, []);
+
+  function extractNameFromLink(link: string) {
+    try {
+      const url = new URL(link);
+      const parts = url.pathname.split('/');
+      let name = parts[parts.length - 1] || link;
+      name = decodeURIComponent(name.replace(/[-_]/g, ' ')).split('.')[0];
+      return name;
+    } catch {
+      return link;
+    }
+  }
+
   return (
     <View style={{ flex: 1, backgroundColor: 'black' }}>
       <Stack.Screen options={{ headerShown: true, headerStyle: { backgroundColor: 'transparent' }, headerTitleStyle: { fontSize: 20 } }} />
@@ -77,18 +98,86 @@ export default function Wardrobe() {
 
       {/* Section Content */}
       {selectedSection === 'saved' ? (
-        <FlatList
-          data={posts}
-          numColumns={2}
+        <FlatList<SavedPostWithPost>
+          data={
+            Array.isArray(posts)
+              ? (posts.filter(
+                (item) =>
+                  !!item.posts &&
+                  typeof item.posts === 'object' &&
+                  !('error' in item.posts) &&
+                  'id' in item.posts &&
+                  'caption' in item.posts
+              ) as unknown as SavedPostWithPost[])
+              : []
+          }
+          numColumns={1}
           keyExtractor={item => item.id.toString()}
           contentContainerStyle={{ paddingBottom: 120, alignItems: 'center' }}
-          renderItem={({ item }) => (
-            item.posts ? (
+
+          renderItem={({ item }) => {
+            // Check if item.posts is a valid post object (not an error)
+            if (
+              !item.posts ||
+              typeof item.posts !== 'object' ||
+              !('id' in item.posts) ||
+              !('caption' in item.posts)
+            ) {
+              return null;
+            }
+
+            const post = item.posts as PostType;
+            let images = post.product_image;
+            let links = post.product_link;
+            let titles = post.product_title;
+
+            if (typeof images === 'string') {
+              try { images = JSON.parse(images); } catch { images = []; }
+            }
+            if (typeof links === 'string') {
+              try { links = JSON.parse(links); } catch { links = []; }
+            }
+            if (typeof titles === 'string') {
+              try { titles = JSON.parse(titles); } catch { titles = []; }
+            }
+
+            return (
               <View style={{ margin: 8 }}>
-                <Post post={item.posts} avatarSize={56} usernameFontSize={24} />
+                <Post post={{ ...post, profiles: item.posts.profiles }} avatarSize={56} usernameFontSize={24} />
+
+                {Array.isArray(images) && images.length > 0 ? (
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 10, justifyContent: 'center' }}>
+                    {images.map((imageLink, idx) => (
+                      <TouchableOpacity
+                        key={idx}
+                        onPress={() => {
+                          if (links && links[idx]) {
+                            Linking.openURL(links[idx]);
+                          }
+                        }}
+                        style={{ alignItems: 'center', marginHorizontal: 8, marginBottom: 8 }}
+                        activeOpacity={0.8}
+                      >
+                        <Image
+                          source={{ uri: imageLink }}
+                          style={{ width: 60, height: 60, borderRadius: 8, backgroundColor: '#333' }}
+                          resizeMode="cover"
+                        />
+                        <Text
+                          style={{ color: '#fff', fontSize: 12, marginTop: 4, maxWidth: 70, textAlign: 'center' }}
+                          numberOfLines={2}
+                        >
+                          {(titles && titles[idx]) || extractNameFromLink(imageLink)}
+                        </Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                ) : (
+                  <Text style={{ color: '#fff', marginTop: 10 }}>No outfit parts available.</Text>
+                )}
               </View>
-            ) : null
-          )}
+            );
+          }}
         />
       ) : (
         <ScrollView contentContainerStyle={{ padding: 20, alignItems: 'center' }}>

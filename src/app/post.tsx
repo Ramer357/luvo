@@ -25,7 +25,7 @@ export default function Post() {
   const [imageLoading, setImageLoading] = useState(true);
   const [numParts, setNumParts] = useState(1);
   const [isUploading, setIsUploading] = useState(false);
-  const [links, setLinks] = useState<{ link: string; title: string }[]>([{ link: '', title: '' }]);
+  const [links, setLinks] = useState<{ link: string; title: string; image: string }[]>([{ link: '', title: '', image: '' }]);
   const dynamicMinHeight = 800 + links.length * 60;
   const { photoUri } = useLocalSearchParams();
   const [isWeeklyTheme, setIsWeeklyTheme] = useState(false);
@@ -77,17 +77,32 @@ export default function Post() {
     setNumParts(links.filter(link => link.link.trim()).length);
   }, [links]);
 
-  function insertLinkToInputs(prevLinks: { link: string; title: string }[], newLink: string, newTitle: string) {
+  type OutfitPart = {
+    image: string;
+    url: string;
+    title: string;
+  };
+
+  function insertLinkToInputs(
+    prevLinks: { link: string; title: string; image: string }[],
+    newLink: string,
+    newTitle: string,
+    newImage: string
+  ): { link: string; title: string; image: string }[] {
     let newLinks = [...prevLinks];
     const emptyIdx = newLinks.findIndex(l => !l.link.trim());
+    const newPart = { link: newLink, title: newTitle, image: newImage };
+
     if (emptyIdx !== -1) {
-      newLinks[emptyIdx] = { link: newLink, title: newTitle };
+      newLinks[emptyIdx] = newPart;
     } else {
-      newLinks = [...newLinks, { link: newLink, title: newTitle }];
+      newLinks.push(newPart);
     }
+
     if (newLinks.every(l => l.link.trim())) {
-      newLinks.push({ link: '', title: '' });
+      newLinks.push({ link: '', title: '', image: '' });
     }
+
     while (
       newLinks.length > 1 &&
       !newLinks[newLinks.length - 1].link.trim() &&
@@ -95,8 +110,10 @@ export default function Post() {
     ) {
       newLinks.pop();
     }
+
     return newLinks;
   }
+
 
   const savePostToSupabase = async () => {
     if (!photoUri) {
@@ -154,11 +171,15 @@ export default function Post() {
           user_id: session.user.id,
           photo_url: publicUrlData.publicUrl,
           caption: caption,
-          links: links.filter(l => l.link.trim()).map(l => l.link), // Only links!
+          links: links.filter(l => l.link.trim()).map(l => l.link), // array of product links (optional)
+          product_link: links.filter(l => l.link.trim()).map(l => l.link), // array of product links
+          product_title: links.filter(l => l.link.trim()).map(l => l.title), // array of product titles
+          product_image: links.filter(l => l.link.trim()).map(l => l.image), // array of product images
           created_at: new Date().toISOString(),
           is_weekly_theme: isWeeklyTheme,
           is_close_friends: isSnatchCircle,
         }]);
+
       if (error) {
         console.error('Supabase insert error:', error);
         alert('Failed to save post!');
@@ -218,7 +239,7 @@ export default function Post() {
               disabled={isUploading}
             >
               {isUploading ? (
-                <ActivityIndicator color="#8900b9" />
+                <ActivityIndicator color="#ffffffff" />
               ) : (
                 <Text style={{ color: 'white', fontWeight: 'bold', fontSize: 18, textAlign: 'center' }}>
                   Post
@@ -238,10 +259,13 @@ export default function Post() {
                 placeholder="What's on your mind?"
                 value={caption}
                 onChangeText={setCaption}
-                maxLength={200}
+                maxLength={100}
                 placeholderTextColor="#888"
+                multiline={false}
+                numberOfLines={1}
+                scrollEnabled={false}
               />
-              <View style={{alignItems: 'flex-start'}}>
+              <View style={{ alignItems: 'flex-start' }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 10 }}>
                   <TouchableOpacity
                     activeOpacity={0.8}
@@ -377,7 +401,14 @@ export default function Post() {
                         </View>
                         <TouchableOpacity
                           onPress={() => {
-                            setLinks(prev => insertLinkToInputs(prev, item.link, item.title));
+                            setLinks(prev =>
+                              insertLinkToInputs(
+                                prev,
+                                item.image?.contextLink || '', // product link
+                                item.title,
+                                item.link // image link
+                              )
+                            );
                             Toast.show({
                               type: 'success',
                               text1: 'Link selected',
@@ -429,7 +460,7 @@ export default function Post() {
                           // Remove the selected part and always keep at least one empty input
                           const newLinks = prev.filter((_, i) => i !== idx);
                           if (newLinks.length === 0 || newLinks.every(l => l.link.trim())) {
-                            newLinks.push({ link: '', title: '' });
+                            newLinks.push({ link: '', title: '', image: '' });
                           }
                           return newLinks;
                         });
@@ -471,7 +502,7 @@ const styles = StyleSheet.create({
   },
   input: {
     marginTop: 12,
-    width: '80%',
+    width: '100%',
     minHeight: 48,
     padding: 12,
     fontSize: 16,
@@ -561,7 +592,7 @@ const styles = StyleSheet.create({
     shadowRadius: 6,
     marginRight: 10,
   },
-  circleToggle:{
+  circleToggle: {
     width: 34,
     height: 34,
     borderRadius: 17,
