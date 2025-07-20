@@ -77,6 +77,13 @@ export default function Post() {
     setNumParts(links.filter(link => link.link.trim()).length);
   }, [links]);
 
+  useEffect(() => {
+  setLinks([{ link: '', title: '', image: '' }]);
+  setCaption('');
+  setSearchQuery('');
+  setSearchResults([]);
+}, []);
+
   type OutfitPart = {
     image: string;
     url: string;
@@ -191,6 +198,11 @@ export default function Post() {
           text1: "Your fit is ready to be snatched! 🔥",
           text2: "Your fit just hit the grid! 💯👗👟"
         });
+        // Reset form state here!
+        setLinks([{ link: '', title: '', image: '' }]);
+        setCaption('');
+        setSearchQuery('');
+        setSearchResults([]);
         // Optionally navigate away or reset form here
       }
     } catch (err) {
