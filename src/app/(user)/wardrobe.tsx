@@ -105,7 +105,6 @@ export default function Wardrobe() {
     if (t.includes('shoe') || t.includes('sneaker') || t.includes('boot') || t.includes('air jordan') || t.includes('air force')) return 'shoes';
     if (t.includes('pant') || t.includes('jean') || t.includes('short') || t.includes('skirt')) return 'bottom';
     if (t.includes('shirt') || t.includes('tee') || t.includes('top') || t.includes('hoodie') || t.includes('jacket')) return 'top';
-    // Add more rules as needed
     return 'other';
   }
 
