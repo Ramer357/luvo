@@ -290,7 +290,7 @@ export default function TabTwoScreen() {
                       width: 180,
                       height: 180,
                       left: 106,
-                      top: -20,
+                      top: -25,
                       zIndex: 1,
                     }}
                   />
@@ -302,7 +302,7 @@ export default function TabTwoScreen() {
                       width: 180,
                       height: 180,
                       left: 106,
-                      top: -20,
+                      top: -25,
                       zIndex: 1,
                       resizeMode: 'contain',
                     }}
@@ -423,7 +423,7 @@ const styles = StyleSheet.create({
     paddingTop: 10,
     backgroundColor: 'transparent',
     borderRadius: 20,
-    marginTop: 50,
+    marginTop: 60,
     shadowColor: '#8900b9',
     shadowOpacity: 0.6,
     shadowRadius: 20
