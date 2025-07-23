@@ -96,7 +96,7 @@ const handleLikeChat = async () => {
                                 />
                             ) : (
                                 <Animated.View style={likeAnimStyle}>
-                                    <MaterialCommunityIcons name='heart' size={24} color={isLikedQuery ? '#FF3144' : 'white'} />
+                                    <MaterialCommunityIcons name='heart' size={24} color={isLikedQuery ? '#FF3144' : 'gainsboro'} />
                                 </Animated.View>
                             )}
                         </View>
