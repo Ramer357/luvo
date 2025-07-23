@@ -93,7 +93,7 @@ const AccountPostPage = () => {
       <Post usernameFontSize={24} avatarSize={32} post={post} />
 
       {session?.user.id === post.user_id && (
-        <View style={{ top: -160, width: '80%' }}>
+        <View style={{ top: 25, width: '80%', marginBottom:70 }}>
           <Pressable
             onPress={handleDelete}
             style={{

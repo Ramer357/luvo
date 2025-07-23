@@ -22,6 +22,40 @@ export default function TabTwoScreen() {
   const { session } = useAuth();
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [postCountData, setPostCountData] = useState<any[]>([]);
+  const [postCountError, setPostCountError] = useState<any>(null);
+  const [totalLikes, setTotalLikes] = useState(0);
+  const [numberOfPosts, setNumberOfPosts] = useState(0);
+  const [has5Posts, setHas5Posts] = useState(false);
+
+  useEffect(() => {
+    const fetchStats = async () => {
+      // Number of posts
+      const { count: postCount } = await supabase
+        .from('posts')
+        .select('*', { count: 'exact', head: true })
+        .eq('user_id', session?.user?.id ?? '');
+      setNumberOfPosts(postCount ?? 0);
+
+      if (postCount !== null && postCount >= 5) setHas5Posts(true);
+
+      // Total likes
+      let postsData: { likes_count?: number | null }[] = [];
+      if (session?.user?.id) {
+        const { data } = await supabase
+          .from('posts')
+          .select('likes_count')
+          .eq('user_id', session.user.id);
+        postsData = data ?? [];
+      }
+      setTotalLikes(
+        Array.isArray(postsData)
+          ? postsData.reduce((sum, posts) => sum + (posts.likes_count ?? 0), 0)
+          : 0
+      );
+    };
+    if (session?.user.id) fetchStats();
+  }, [session?.user.id]);
 
   const [crownAnimated, setCrownAnimated] = useState(false);
   type PostWithProfile = {
@@ -36,7 +70,19 @@ export default function TabTwoScreen() {
   };
   const [allPosts, setAllPosts] = useState<PostWithProfile[]>([]);
 
-  const { data: profile, isLoading: profileLoading } = useGetUserById(session?.user.id ?? '');
+  type ProfileType = {
+    avatar_url?: string | null;
+    bio?: string | null;
+    display_name?: string;
+    email?: string | null;
+    group?: string;
+    id?: string;
+    updated_at?: string;
+    username?: string;
+    influence_score?: number | null;
+  };
+
+  const { data: profile, isLoading: profileLoading } = useGetUserById(session?.user.id ?? '') as { data: ProfileType, isLoading: boolean };
   const { data: posts, isLoading: postsLoading, error: postsError } = useGetPostsByUser(session?.user.id ?? '');
 
   if (postsError) {
@@ -61,7 +107,6 @@ export default function TabTwoScreen() {
       setCrownAnimated(false);
     }, [])
   );
-
 
   // async function updateProfile({
   //   avatar_url,
@@ -109,6 +154,7 @@ export default function TabTwoScreen() {
       supabase.removeChannel(channels);
     }
   }, [])
+
   if (!session) {
     return (
       <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
@@ -164,6 +210,36 @@ export default function TabTwoScreen() {
     }
   }
 
+  const influenceScore = (totalLikes + (followers?.length ?? 0)) / numberOfPosts;
+
+  useEffect(() => {
+    const updateInfluenceScore = async () => {
+      if (
+        session?.user?.id &&
+        typeof influenceScore === 'number' &&
+        !isNaN(influenceScore)
+      ) {
+
+        const updateData: ProfileType = {
+          influence_score: influenceScore,
+        };
+
+        const { error } = await supabase
+          .from('profiles')
+          .update(updateData)
+          .eq('id', session.user.id);
+
+        if (error) {
+          console.error('Failed to update influence_score:', error.message);
+        } else {
+          // Optionally refresh profile query if you use react-query
+          queryClient.invalidateQueries({ queryKey: ['profiles', session.user.id] });
+        }
+      }
+    };
+    updateInfluenceScore();
+  }, [influenceScore, session?.user?.id]);
+
   return (
     <>
       <View style={styles.postsContainer}>
@@ -214,7 +290,7 @@ export default function TabTwoScreen() {
                       width: 180,
                       height: 180,
                       left: 106,
-                      top: -20,
+                      top: -25,
                       zIndex: 1,
                     }}
                   />
@@ -226,7 +302,7 @@ export default function TabTwoScreen() {
                       width: 180,
                       height: 180,
                       left: 106,
-                      top: -20,
+                      top: -25,
                       zIndex: 1,
                       resizeMode: 'contain',
                     }}
@@ -246,6 +322,11 @@ export default function TabTwoScreen() {
                   <View style={{ alignItems: 'center', backgroundColor: 'transparent' }}>
                     <Text style={{ fontSize: 28, fontWeight: '600', color: colors.text }}>{profile?.display_name}</Text>
                     <Text style={styles.userStyle}>@{profile?.username}</Text>
+                    {has5Posts ? (
+                      <Text style={styles.scoreStyle}>Influence score: {influenceScore}</Text>
+                    ) : (
+                      <Text style={styles.scoreStyle}>Upload 5 posts to unlock influence score</Text>
+                    )}
                     <View style={{ paddingVertical: 16, backgroundColor: 'transparent', alignItems: 'center' }}>
                       <Text style={{ fontSize: 16, fontWeight: '400', color: colors.text, textAlign: 'center' }}>
                         {profile?.bio}
@@ -342,7 +423,7 @@ const styles = StyleSheet.create({
     paddingTop: 10,
     backgroundColor: 'transparent',
     borderRadius: 20,
-    marginTop: 50,
+    marginTop: 60,
     shadowColor: '#8900b9',
     shadowOpacity: 0.6,
     shadowRadius: 20
@@ -386,5 +467,12 @@ const styles = StyleSheet.create({
     borderRadius: 24,
     alignContent: 'center',
     justifyContent: 'center'
+  },
+  scoreStyle: {
+    backgroundColor: "transparent",
+    fontSize: 18,
+    fontWeight: '400',
+    opacity: 0.5,
+    top: 20
   },
 });
