@@ -27,13 +27,14 @@ type Reaction = {
   emoji: string;
 };
 
-type PostProps = 
-{ post: PostWithProfile, 
-  avatarSize: number, 
-  usernameFontSize: number, 
-  isSnatchCircle?: boolean,
-  onReport?: () => void
-}
+type PostProps =
+  {
+    post: PostWithProfile,
+    avatarSize: number,
+    usernameFontSize: number,
+    isSnatchCircle?: boolean,
+    onReport?: () => void
+  }
 
 const SCREEN_WIDTH = Dimensions.get('window').width;
 const REACTIONS = [
@@ -45,9 +46,9 @@ const REACTIONS = [
 const containerSize = 40;
 const itemSize = 40;
 
-const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false, onReport = () => {return;} }: PostProps) => {
+const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false, onReport = () => { return; } }: PostProps) => {
   const { session } = useAuth();
-  
+
   const [liked, setLiked] = useState(false);
   const [likeCount, setLikeCount] = useState(0);
   const [showMenu, setShowMenu] = useState<boolean>(false);
@@ -65,6 +66,8 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false, onRe
   const AnimatedLinearGradient = Animated.createAnimatedComponent(LinearGradient);
   const [isZoomVisible, setIsZoomVisible] = useState(false);
   const reactionsToShow = reactions.length > 3 ? getRandomSubset(reactions, 3) : reactions;
+  const username = post.profiles?.username || 'Unknown';
+  const usernameLength = username.length;
   const useAbsolutePositions = reactionsToShow.length <= 3;
   const bounceStyle = useAnimatedStyle(() => ({
     transform: [{ scale: bounce.value }],
@@ -106,6 +109,20 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false, onRe
     }
     return positions;
   }
+
+  const calculateOffset = (username: string) => {
+    const baseOffset = 15; // Minimum offset
+    const maxOffset = 80;   // Maximum offset for very short names
+
+    // More nuanced calculation based on username length ranges
+    if (username.length <= 4) return maxOffset;           // Very short names: wide spacing
+    if (username.length <= 8) return 50;                  // Short names: medium spacing  
+    if (username.length <= 12) return 30;                 // Medium names: closer spacing
+    if (username.length <= 16) return 20;                 // Long names: tight spacing
+    return baseOffset;                                     // Very long names: minimum spacing
+  };
+
+  const dynamicOffset = calculateOffset(username);
 
   const positions = generatePositions(reactionsToShow.length);
 
@@ -524,7 +541,7 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false, onRe
 
     return 'just now';
   }
-  
+
   const handleSave = async (post: any) => {
     const isSaved = savedPosts?.some(item => item.post_id === post.id);
     try {
@@ -608,22 +625,30 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false, onRe
                 <Text style={styles.username}>{post?.profiles?.username || 'Unknown'}</Text>
               </View>
             </Animated.View> */}
-          <View style={styles.topLeft}>
+          <BlurView intensity={45} tint="dark" style={[
+            styles.topHeader,
+            {
+              left: dynamicOffset,
+              right: dynamicOffset
+            }
+          ]}>
+            <View style={styles.topLeft}>
               <UserComponent user={post.profiles} avatarSize={avatarSize} usernameFontSize={usernameFontSize} />
-          </View>
-          <View style={styles.topRight}>
-            <Pressable onPress={() => setShowMenu((prev) => !prev)}>
-              <Entypo name='dots-three-horizontal' size={24} color={'white'} />
-            </Pressable>
+            </View>
+            <View style={styles.topRight}>
+              <Pressable onPress={() => setShowMenu((prev) => !prev)}>
+                <Entypo name='dots-three-horizontal' size={24} color={'white'} />
+              </Pressable>
 
-            {showMenu && (
-              <View style={{backgroundColor: colors.background, padding: 8, borderRadius: 10,}}>
-                <Pressable onPress={()=> {onReport(); setShowMenu(false)}} style={({pressed}) => [{backgroundColor: pressed ? colors.cardElement : colors.card, padding: 8, borderRadius: 8}]} >
-                  <Text style={{fontSize: 16, color: colors.text}}><Octicons size={16} color={'red'} name='report' /> Report Post</Text>
-                </Pressable>
-              </View>
-            )}
-          </View>
+              {showMenu && (
+                <View style={{ backgroundColor: colors.background, padding: 8, borderRadius: 10, }}>
+                  <Pressable onPress={() => { onReport(); setShowMenu(false) }} style={({ pressed }) => [{ backgroundColor: pressed ? colors.cardElement : colors.card, padding: 8, borderRadius: 8 }]} >
+                    <Text style={{ fontSize: 16, color: colors.text }}><Octicons size={16} color={'red'} name='report' /> Report Post</Text>
+                  </Pressable>
+                </View>
+              )}
+            </View>
+          </BlurView>
           {isSnatchCircle && (
             <BlurView intensity={45} tint="dark" style={styles.circleExclusive}>
               <Text style={{ fontSize: 12, color: colors.text }}><FontAwesome name='lock' size={12} color={'gold'} />  CIRCLE EXCLUSIVE</Text>
@@ -774,8 +799,12 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false, onRe
 
 const styles = StyleSheet.create({
   container: {
-    width: SCREEN_WIDTH,
+    width: 380,
     marginBottom: 0,
+    shadowColor: Colors.light.tint,
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.4,
+    shadowRadius: 10,
   },
   cardHeader: {
     alignItems: 'center',
@@ -787,12 +816,17 @@ const styles = StyleSheet.create({
   },
   imageWrapper: {
     position: 'relative',
-    width: SCREEN_WIDTH,
-    height: SCREEN_WIDTH * 1.25,
+    width: 350,
+    height: 600,
+    marginTop: 40,
+    borderRadius: 20,
+    overflow: 'hidden',
+    alignSelf: 'center',
   },
   image: {
     width: '100%',
     height: '100%',
+    borderRadius: 20,
   },
   gradient: {
     position: 'absolute',
@@ -800,11 +834,23 @@ const styles = StyleSheet.create({
     height: 100,
     width: '100%',
   },
+  topHeader: {
+    position: 'absolute',
+    top: 14,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 36,
+    overflow: 'hidden',
+    height: 85,
+  },
   topLeft: {
     backgroundColor: 'transparent',
     position: 'absolute',
     top: 14,
-    left: 7,
+    left: 20,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
@@ -816,10 +862,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 16,
   },
-  topRight:{
+  topRight: {
     position: 'absolute',
     top: 32,
-    right: 24,
+    right: 40,
     alignItems: 'flex-end'
   },
   saveButton: {
