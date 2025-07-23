@@ -55,23 +55,23 @@ function RootLayoutNav() {
   const colorScheme = useColorScheme();
 
   return (
-    <GestureHandlerRootView>
+    <GestureHandlerRootView style={{flex: 1}}>
       <BottomSheetModalProvider>
-    <ThemeProvider value={colorScheme === 'dark' ? AppDarkTheme : AppLightTheme}>
-      <QueryProvider>
-        <AuthProvider>
-          <Stack>
-            <Stack.Screen name="index" options={{ headerShown: false }} />
-            <Stack.Screen name="(user)" options={{ headerShown: false }} />
-            <Stack.Screen name="(auth)" options={{ headerShown: false }} />
-            <Stack.Screen name="post" options={{ headerShown: false }} />
-            <Stack.Screen name="modal" options={{ presentation: 'modal' }} />
-          </Stack>
-          <Toast />
-      </AuthProvider>
-      </QueryProvider>
-    </ThemeProvider>
-    </BottomSheetModalProvider>
+        <ThemeProvider value={colorScheme === 'dark' ? AppDarkTheme : AppLightTheme}>
+          <QueryProvider>
+            <AuthProvider>
+              <Stack>
+                <Stack.Screen name="index" options={{ headerShown: false }} />
+                <Stack.Screen name="(user)" options={{ headerShown: false }} />
+                <Stack.Screen name="(auth)" options={{ headerShown: false }} />
+                <Stack.Screen name="post" options={{ headerShown: false }} />
+                <Stack.Screen name="modal" options={{ presentation: 'modal' }} />
+              </Stack>
+              <Toast />
+          </AuthProvider>
+          </QueryProvider>
+        </ThemeProvider>
+      </BottomSheetModalProvider>
     </GestureHandlerRootView>
   );
 }
