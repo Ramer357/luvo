@@ -1,11 +1,10 @@
-import { ActivityIndicator, StyleSheet, Dimensions, Image, FlatList, ScrollView, TouchableOpacity, TouchableWithoutFeedback, Animated, Easing, RefreshControl, Modal, Pressable } from 'react-native';
+import { ActivityIndicator, StyleSheet, Dimensions, Image, FlatList, ScrollView, TouchableOpacity, TouchableWithoutFeedback, Animated, Easing, RefreshControl, Modal, Pressable, TextInput, Alert } from 'react-native';
 import EditScreenInfo from '@/components/EditScreenInfo';
 import { Text, View } from '@/components/Themed';
 import { Button } from 'react-native-elements';
 import { useFocusEffect, useNavigation, useRouter } from 'expo-router';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { useAuth } from '@/providers/AuthProvider';
-import Toast from 'react-native-toast-message';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { supabase } from '@/lib/supabase';
@@ -19,6 +18,8 @@ import LottieView from 'lottie-react-native';
 import { useHeartAnimation } from '@components/useHeartAnimation';
 import { useTheme } from '@react-navigation/native';
 import BottomSheet, { BottomSheetView } from '@gorhom/bottom-sheet';
+import useReportPost from '@/api/reports';
+import Toast from 'react-native-toast-message';
 
 
 type PostType = Tables<'posts'>;
@@ -27,11 +28,12 @@ type PostWithProfile = PostType & { profiles: Profile };
 
 type ReportReasonProps = {
   text: string,
+  onPress: () => void
 }
-export function ReportReason({text} : ReportReasonProps){
+export function ReportReason({text, onPress} : ReportReasonProps){
   const {colors} = useTheme();
   return (
-      <Pressable style={{borderTopWidth: 0.4, borderColor: colors.cardElement, padding: 16, flexDirection: 'row', justifyContent: 'space-between'}}>
+      <Pressable onPress={onPress} style={{borderTopWidth: 0.4, borderColor: colors.cardElement, padding: 16, flexDirection: 'row', justifyContent: 'space-between'}}>
         <Text style={{fontSize: 16}}>{text}</Text>
         <Ionicons name='chevron-forward' size={20} color={colors.cardElement}/>
       </Pressable>
@@ -49,7 +51,9 @@ export default function TabOneScreen() {
   const [likedPosts, setLikedPosts] = useState<{ [key: string]: boolean }>({});
   // const [savedPosts, setSavedPosts] = useState<{ [key: string]: boolean }>({});
   const [selectedPost, setSelectedPost] = useState<PostWithProfile>();
-  const [reportModal, setReportModal] = useState<boolean>(false);
+  const [reportStep, setReportStep] = useState<'select' | 'details'>('select');
+  const [additionalReason, setAdditionalReason] = useState<string>('');
+  const [reportReason, setReportReason] = useState<string>('');
   const [updatePending, setUpdatePending] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const scaleAnim = useRef(new Animated.Value(0)).current;
@@ -62,6 +66,8 @@ export default function TabOneScreen() {
   const { showHeartAnimation, setShowHeartAnimation } = useHeartAnimation();
   const bottomSheetRef = useRef<BottomSheet>(null);
 
+  const {mutate: reportPost} = useReportPost();
+
   const getAvatarUrl = (avatarPath: string) => {
     if (!avatarPath) return 'https://ui-avatars.com/api/?name=User';
     if (avatarPath.startsWith('http')) return avatarPath;
@@ -70,6 +76,23 @@ export default function TabOneScreen() {
 
   const DOUBLE_TAP_DELAY = 300; // milliseconds
   let lastTap = 0;
+
+  const handleReportPost = (post : PostWithProfile) => {
+    bottomSheetRef.current?.snapToIndex(0); 
+    setSelectedPost(post); 
+    setReportStep('select');
+  }
+
+  const handleSendReport = () => {
+    if(additionalReason.length > 50){
+      return Alert.alert('Please do not use more than 50 characters on the additional reason!');
+    }
+    reportPost({reason: reportReason, post_id: selectedPost?.id ?? '', additional: additionalReason});
+    setAdditionalReason('');
+    setReportReason('');
+    bottomSheetRef.current?.close();
+    Toast.show({type: 'success', text1: 'Succesfully reported post!', text2: 'Admins will review your report and will act accordingly'});
+  } 
 
   const handleDoubleTapLike = (postId: string, currentLikes: number | null) => {
     const now = Date.now();
@@ -259,6 +282,7 @@ export default function TabOneScreen() {
     );
   }
 
+
   return (
     <>
       <View style={styles.container}>
@@ -269,13 +293,12 @@ export default function TabOneScreen() {
           refreshControl={
             <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
           }
-          style={{zIndex: 2,}}
         >
 
         {posts.map((post: PostWithProfile) => {
             if(!post.is_close_friends)
               return (
-              <Post  key={post.id} post={post} avatarSize={56} usernameFontSize={24} onReport={()=> {bottomSheetRef.current?.snapToIndex(0); setSelectedPost(post)}} />
+              <Post  key={post.id} post={post} avatarSize={56} usernameFontSize={24} onReport={() => handleReportPost(post)} />
             )})}
         </ScrollView>
       </View>
@@ -290,20 +313,44 @@ export default function TabOneScreen() {
         handleIndicatorStyle={{backgroundColor:colors.cardElement, height: 2, width: 32}}
       >
         <BottomSheetView style={{...styles.modalContent, backgroundColor: colors.background}}>
-          <Text  style={{ color: colors.text, fontSize: 16, marginBottom: 50, textAlign: 'center', fontWeight: '700' }}>Report</Text>
-          <Text style={{ color: colors.text, fontSize: 20, textAlign: 'center', fontWeight: '600', marginBottom: 10 }}>
-            Why do you want to report this post?
-          </Text>
-          <Text style={{ color: colors.gray, fontSize: 16, textAlign: 'center', fontWeight: '500', marginBottom: 20, padding: 10 }}>
-            Your report is anonymous and the user won't be notified about your identity.
-          </Text>
-          <ReportReason text="I don't like it" />
-          <ReportReason text='Inappropiate content ( NSFW )' />
-          <ReportReason text='Spam or scam' />
-          <ReportReason text='Impersonation or identity theft' />
-          <ReportReason text='Offensive language, bullying or threats' />
-          <ReportReason text='Violence or hate' />
+          {reportStep === 'select' && (
+              <>
+                <Text  style={{ color: colors.text, fontSize: 16, marginBottom: 50, textAlign: 'center', fontWeight: '700' }}>Report</Text>
+                <Text style={{ color: colors.text, fontSize: 20, textAlign: 'center', fontWeight: '600', marginBottom: 10 }}>
+                  Why do you want to report this post?
+                </Text>
+                <Text style={{ color: colors.gray, fontSize: 16, textAlign: 'center', fontWeight: '500', marginBottom: 20, padding: 10 }}>
+                  Your report is anonymous and the user won't be notified about your identity.
+                </Text>
+                <ReportReason text="I don't like it" onPress={() => {setReportStep('details'); setReportReason("I don't like it")}} />
+                <ReportReason text='Inappropiate content ( NSFW )' onPress={() => {setReportStep('details'); setReportReason('Inappropiate content(NSFW)')}} />
+                <ReportReason text='Spam or scam' onPress={() => {setReportStep('details');  setReportReason('Spam or scam')}} />
+                <ReportReason text='Impersonation or identity theft' onPress={() => {setReportStep('details');  setReportReason('Impersonation or identity theft')}} />
+                <ReportReason text='Offensive language, bullying or threats' onPress={() => {setReportStep('details');  setReportReason('Offensive language, bullying or threats')}} />
+                <ReportReason text='Violence or hate' onPress={() => {setReportStep('details'); setReportReason('Violence or hate')}} />
+              </>
+          )}
 
+          {reportStep === 'details' && (
+            <>
+              {/* <View style={{flexDirection: "row", justifyContent: 'center', alignContent: 'center', alignItems: 'center', backgroundColor: 'transparent', marginBottom: 32}}> */}
+                <Text  style={{ color: colors.text, fontSize: 16, marginBottom: 32, textAlign: 'center', fontWeight: '700' }}>Report</Text>
+                <Pressable style={{position: 'absolute', top: 8, left: 8}} onPress={() => setReportStep('select')}>
+                  <MaterialIcons name='arrow-back-ios-new' size={16} color={colors.text} />
+                </Pressable>
+              {/* </View> */}
+                <Text style={{ color: colors.text, fontSize: 20, textAlign: 'center', fontWeight: '600', marginBottom: 24 }}>
+                  Would you like to add any additional details?
+                </Text>
+                <View style={{backgroundColor: colors.card, width: '92%', alignSelf: 'center', borderRadius: 16, height: '70%', padding: 10, paddingBottom: 0}}>
+                  <TextInput value={additionalReason} onChangeText={setAdditionalReason} placeholder='Optional details' textAlignVertical='top' placeholderTextColor={colors.cardElement} multiline style={{height: 200, color: colors.text}} />
+                  <Text style={{alignSelf: "flex-end", marginRight: 8, color: additionalReason.length <= 50 ? colors.cardElement : 'red'}}>{additionalReason.length}/50</Text>
+                </View>
+                <Pressable style={{alignSelf: "flex-end", marginRight: 20, top: 32}} onPress={handleSendReport}>
+                  <Text style={{color: 'red', fontWeight: '600', fontSize: 16}}>Send Report</Text>
+                </Pressable>
+            </>
+          )}
 
         </BottomSheetView>
         </BottomSheet>

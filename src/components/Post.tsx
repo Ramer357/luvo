@@ -619,7 +619,7 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false, onRe
             {showMenu && (
               <View style={{backgroundColor: colors.background, padding: 8, borderRadius: 10,}}>
                 <Pressable onPress={()=> {onReport(); setShowMenu(false)}} style={({pressed}) => [{backgroundColor: pressed ? colors.cardElement : colors.card, padding: 8, borderRadius: 8}]} >
-                  <Text style={{fontSize: 16}}><Octicons size={16} color={'red'} name='report' /> Report Post</Text>
+                  <Text style={{fontSize: 16, color: colors.text}}><Octicons size={16} color={'red'} name='report' /> Report Post</Text>
                 </Pressable>
               </View>
             )}

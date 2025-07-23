@@ -473,6 +473,6 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: '400',
     opacity: 0.5,
-    top: 20
+    top: 10
   },
 });
