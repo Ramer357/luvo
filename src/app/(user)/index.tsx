@@ -1,4 +1,4 @@
-import { ActivityIndicator, StyleSheet, Dimensions, Image, FlatList, ScrollView, TouchableOpacity, TouchableWithoutFeedback, Animated, Easing, RefreshControl } from 'react-native';
+import { ActivityIndicator, StyleSheet, Dimensions, Image, FlatList, ScrollView, TouchableOpacity, TouchableWithoutFeedback, Animated, Easing, RefreshControl, Modal, Pressable } from 'react-native';
 import EditScreenInfo from '@/components/EditScreenInfo';
 import { Text, View } from '@/components/Themed';
 import { Button } from 'react-native-elements';
@@ -17,20 +17,39 @@ import Post from '@/components/Post';
 import { Tables } from '@/types/types';
 import LottieView from 'lottie-react-native';
 import { useHeartAnimation } from '@components/useHeartAnimation';
+import { useTheme } from '@react-navigation/native';
+import BottomSheet, { BottomSheetView } from '@gorhom/bottom-sheet';
+
 
 type PostType = Tables<'posts'>;
 type Profile = Tables<'profiles'>
 type PostWithProfile = PostType & { profiles: Profile };
 
+type ReportReasonProps = {
+  text: string,
+}
+export function ReportReason({text} : ReportReasonProps){
+  const {colors} = useTheme();
+  return (
+      <Pressable style={{borderTopWidth: 0.4, borderColor: colors.cardElement, padding: 16, flexDirection: 'row', justifyContent: 'space-between'}}>
+        <Text style={{fontSize: 16}}>{text}</Text>
+        <Ionicons name='chevron-forward' size={20} color={colors.cardElement}/>
+      </Pressable>
+  )
+}
+
 export default function TabOneScreen() {
   const router = useRouter();
   // const { session, profile, isAdmin } = useAuth();
+  const {colors} = useTheme();
   const [posts, setPosts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [swiperKey, setSwiperKey] = useState(0);
   const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL;
   const [likedPosts, setLikedPosts] = useState<{ [key: string]: boolean }>({});
   // const [savedPosts, setSavedPosts] = useState<{ [key: string]: boolean }>({});
+  const [selectedPost, setSelectedPost] = useState<PostWithProfile>();
+  const [reportModal, setReportModal] = useState<boolean>(false);
   const [updatePending, setUpdatePending] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const scaleAnim = useRef(new Animated.Value(0)).current;
@@ -41,6 +60,7 @@ export default function TabOneScreen() {
   const navigation = useNavigation() as BottomTabNavigationProp<any>;
   const scrollRef = useRef<ScrollView>(null);
   const { showHeartAnimation, setShowHeartAnimation } = useHeartAnimation();
+  const bottomSheetRef = useRef<BottomSheet>(null);
 
   const getAvatarUrl = (avatarPath: string) => {
     if (!avatarPath) return 'https://ui-avatars.com/api/?name=User';
@@ -239,76 +259,70 @@ export default function TabOneScreen() {
     );
   }
 
-
   return (
-    <View style={styles.container}>
-      <ScrollView
-        ref={scrollRef}
-        contentContainerStyle={{ paddingBottom: 120, alignItems: 'center' }}
-        showsVerticalScrollIndicator={false}
-        refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
-        }
-      >
-        {posts.map((post: PostWithProfile) => {
-          if(!post.is_close_friends)
-          return (
-          <Post key={post.id} post={post} avatarSize={56} usernameFontSize={24} />
-          // <View key={post.id?.toString() ?? Math.random().toString()} style={styles.card}>
-          //   <View style={styles.cardHeader}>
-          //     <Image
-          //       source={{ uri: getAvatarUrl(post.profiles?.avatar_url) }}
-          //       style={styles.avatar}
-          //     />
-          //     <Text style={styles.profileName}>{post.profiles?.username || 'Unknown'}</Text>
-          //   </View>
-          //   <TouchableWithoutFeedback onPress={() => handleDoubleTapLike(post.id, post.likes ?? 0)}>
-          //     <Image
-          //       source={{ uri: post.photo_url }}
-          //       style={styles.image}
-          //       resizeMode="cover"
-          //     />
-          //   </TouchableWithoutFeedback>
-          //   <Text style={styles.caption}>{post.bio}</Text>
-          //   <View style={{ flexDirection: 'row', backgroundColor: "transparent", top: -53, marginRight: 270 }}>
-          //     {/* Like Button */}
-          //     <TouchableOpacity
-          //       onPress={() => {
-          //         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-          //         handleLike(post.id, post.likes ?? 0);
-          //       }}
-          //       style={{ marginRight: 20 }}
-          //     >
-          //       <Ionicons
-          //         name={likedPosts[post.id] ? 'heart' : 'heart-outline'}
-          //         size={28}
-          //         color={likedPosts[post.id] ? '#FF0000' : '#fff'}
-          //       />
-          //     </TouchableOpacity>
+    <>
+      <View style={styles.container}>
+        <ScrollView
+          ref={scrollRef}
+          contentContainerStyle={{ paddingBottom: 120, alignItems: 'center' }}
+          showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+          }
+          style={{zIndex: 2,}}
+        >
 
-          //     <Text style={{ color: '#fff', fontSize: 20, right: 16, top: 1 }}>
-          //       {post.likes || 0}
-          //     </Text>
-          //     {/* Save Button */}
-          //     <TouchableOpacity onPress={() => handleSave(post)}>
-          //       <MaterialIcons
-          //         name={savedPosts?.some(item => item.post_id === post.id) ? 'bookmark' : 'bookmark-outline'}
-          //         size={28}
-          //         color={savedPosts?.some(item => item.post_id === post.id) ? '#8900b9' : '#fff'}
-          //       />
-          //     </TouchableOpacity>
-          //   </View>
-          //   <Text style={styles.timeText}>{timeSince(post.created_at)}</Text>
-          // </View>
-        )})}
-      </ScrollView>
-    </View>
+        {posts.map((post: PostWithProfile) => {
+            if(!post.is_close_friends)
+              return (
+              <Post  key={post.id} post={post} avatarSize={56} usernameFontSize={24} onReport={()=> {bottomSheetRef.current?.snapToIndex(0); setSelectedPost(post)}} />
+            )})}
+        </ScrollView>
+      </View>
+
+      <BottomSheet
+        ref={bottomSheetRef}
+        snapPoints={['80%']}
+        index={-1}
+        enablePanDownToClose
+        enableDynamicSizing={false}
+        backgroundStyle={{backgroundColor: colors.background}}
+        handleIndicatorStyle={{backgroundColor:colors.cardElement, height: 2, width: 32}}
+      >
+        <BottomSheetView style={{...styles.modalContent, backgroundColor: colors.background}}>
+          <Text  style={{ color: colors.text, fontSize: 16, marginBottom: 50, textAlign: 'center', fontWeight: '700' }}>Report</Text>
+          <Text style={{ color: colors.text, fontSize: 20, textAlign: 'center', fontWeight: '600', marginBottom: 10 }}>
+            Why do you want to report this post?
+          </Text>
+          <Text style={{ color: colors.gray, fontSize: 16, textAlign: 'center', fontWeight: '500', marginBottom: 20, padding: 10 }}>
+            Your report is anonymous and the user won't be notified about your identity.
+          </Text>
+          <ReportReason text="I don't like it" />
+          <ReportReason text='Inappropiate content ( NSFW )' />
+          <ReportReason text='Spam or scam' />
+          <ReportReason text='Impersonation or identity theft' />
+          <ReportReason text='Offensive language, bullying or threats' />
+          <ReportReason text='Violence or hate' />
+
+
+        </BottomSheetView>
+        </BottomSheet>
+    </>
   );
 }
 
 const { width } = Dimensions.get('window');
-
 const styles = StyleSheet.create({
+
+  modalContainer: {
+    flex: 1,
+    justifyContent: 'flex-end'
+  },
+  modalContent: {
+    // position: 'absolute',
+    // bottom: 0,
+    paddingVertical: 5,
+  },
   container: {
     marginTop: 90,
     flex: 1,
@@ -354,33 +368,6 @@ const styles = StyleSheet.create({
     fontSize: 18,
     marginTop: 25,
     alignSelf: "flex-start"
-  },
-  link: {
-    color: '#8900b9',
-    fontSize: 14,
-    textAlign: 'center',
-    marginBottom: 2,
-  },
-  cardHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    position: 'absolute',
-    marginTop: 30,
-    left: 25,
-    zIndex: 10,
-    backgroundColor: 'transparent',
-  },
-  avatar: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    marginRight: 10,
-    backgroundColor: '#ccc',
-  },
-  profileName: {
-    color: 'white',
-    fontWeight: 'bold',
-    fontSize: 26,
   },
   timeText: {
     color: '#aaa',

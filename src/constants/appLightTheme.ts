@@ -10,6 +10,7 @@ const AppLightTheme = {
     primary: '#333333',
     cardElement: '#a6a6a6',
     background: '#ffffff',
+    gray: '#666666'
     // placeHolder: '#b3b3b3',
   }
 }

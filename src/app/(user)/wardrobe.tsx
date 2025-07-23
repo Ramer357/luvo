@@ -12,6 +12,7 @@ import { useAuth } from '@/providers/AuthProvider';
 import { Tables } from '@/types/types';
 import Post from '@/components/Post';
 import { Stack } from 'expo-router';
+import { useTheme } from '@react-navigation/native';
 
 type SavedType = Tables<'saved'>;
 type PostType = Tables<'posts'> & {
@@ -134,14 +135,15 @@ export default function Wardrobe() {
       return link;
     }
   }
-
+  const {colors} = useTheme();
   return (
-    <View style={{ flex: 1, backgroundColor: 'black' }}>
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
       <Stack.Screen
         options={{
           headerShown: true,
           headerStyle: { backgroundColor: 'transparent' },
           headerTitleStyle: { fontSize: 20 },
+          headerShadowVisible: false
         }}
       />
 
@@ -152,6 +154,7 @@ export default function Wardrobe() {
           justifyContent: 'center',
           marginTop: 20,
           marginBottom: 10,
+          backgroundColor: 'transparent'
         }}
       >
         <TouchableOpacity

@@ -11,6 +11,7 @@ declare module '@react-navigation/native' {
       border: string;
       notification: string;
       cardElement: string;
+      gray: string;
     };
   };
 

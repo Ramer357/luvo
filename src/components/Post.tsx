@@ -3,7 +3,7 @@ import { TouchableOpacity, Text, View, Image, TouchableWithoutFeedback, StyleShe
 import { supabase } from '@/lib/supabase'
 import { Tables } from '@/types/types'
 import * as Haptics from 'expo-haptics';
-import { FontAwesome, Ionicons, MaterialCommunityIcons, MaterialIcons } from '@expo/vector-icons';
+import { Entypo, Feather, FontAwesome, Ionicons, MaterialCommunityIcons, MaterialIcons, Octicons } from '@expo/vector-icons';
 import Avatar from './Avatar';
 import useSavePost, { useGetSaved, useUnSavePost } from '@/api/saved';
 import { useAuth } from '@/providers/AuthProvider';
@@ -27,6 +27,13 @@ type Reaction = {
   emoji: string;
 };
 
+type PostProps = 
+{ post: PostWithProfile, 
+  avatarSize: number, 
+  usernameFontSize: number, 
+  isSnatchCircle?: boolean,
+  onReport?: () => void
+}
 
 const SCREEN_WIDTH = Dimensions.get('window').width;
 const REACTIONS = [
@@ -38,10 +45,14 @@ const REACTIONS = [
 const containerSize = 40;
 const itemSize = 40;
 
-const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false }: { post: PostWithProfile, avatarSize: number, usernameFontSize: number, isSnatchCircle?: boolean }) => {
+const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false, onReport = () => {return;} }: PostProps) => {
   const { session } = useAuth();
+  
   const [liked, setLiked] = useState(false);
   const [likeCount, setLikeCount] = useState(0);
+  const [showMenu, setShowMenu] = useState<boolean>(false);
+  const [reportModal, setReportModal] = useState<boolean>(false);
+
   const { mutate: savePost } = useSavePost();
   const { mutate: unsavePost } = useUnSavePost();
   const { data: savedPosts } = useGetSaved();
@@ -160,7 +171,7 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false }: { 
 
   useEffect(() => {
     const channel = supabase
-      .channel('reactions')
+      .channel(`reactions-${post.id}`)
       .on(
         'postgres_changes',
         {
@@ -385,10 +396,6 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false }: { 
     fetchLikeCount()
   }, [])
 
-  useEffect(() => {
-    likedAnim.value = liked ? 1 : 0;
-  }, [liked]);
-
   const floatY = useSharedValue(0);
   const floatX = useSharedValue(0);
 
@@ -489,29 +496,6 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false }: { 
     fetchLikeCount();
   };
 
-  const likedAnim = useSharedValue(liked ? 1 : 0);
-
-  const outlineStyle = useAnimatedStyle(() => {
-    return {
-      transform: [
-        {
-          scale: interpolate(likedAnim.value, [0, 1], [1, 0], Extrapolation.CLAMP),
-        },
-      ],
-    };
-  });
-
-  const fillStyle = useAnimatedStyle(() => {
-    return {
-      transform: [
-        {
-          scale: likedAnim.value,
-        },
-      ],
-      opacity: likedAnim.value,
-    };
-  });
-
   function timeSince(dateString: string): string {
     if (!dateString) return 'unknown date';
 
@@ -540,6 +524,7 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false }: { 
 
     return 'just now';
   }
+  
   const handleSave = async (post: any) => {
     const isSaved = savedPosts?.some(item => item.post_id === post.id);
     try {
@@ -552,6 +537,7 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false }: { 
       console.warn('Save toggle failed', e);
     }
   };
+
   const getAvatarUrl = (avatarPath: string) => {
     if (!avatarPath) return 'https://ui-avatars.com/api/?name=User';
     if (avatarPath.startsWith('http')) return avatarPath;
@@ -622,15 +608,27 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false }: { 
                 <Text style={styles.username}>{post?.profiles?.username || 'Unknown'}</Text>
               </View>
             </Animated.View> */}
-          <Animated.View style={[styles.topLeft, fadedOutStyle]}>
-            <UserComponent user={post.profiles} avatarSize={avatarSize} usernameFontSize={usernameFontSize} />
-          </Animated.View>
+          <View style={styles.topLeft}>
+              <UserComponent user={post.profiles} avatarSize={avatarSize} usernameFontSize={usernameFontSize} />
+          </View>
+          <View style={styles.topRight}>
+            <Pressable onPress={() => setShowMenu((prev) => !prev)}>
+              <Entypo name='dots-three-horizontal' size={24} color={'white'} />
+            </Pressable>
+
+            {showMenu && (
+              <View style={{backgroundColor: colors.background, padding: 8, borderRadius: 10,}}>
+                <Pressable onPress={()=> {onReport(); setShowMenu(false)}} style={({pressed}) => [{backgroundColor: pressed ? colors.cardElement : colors.card, padding: 8, borderRadius: 8}]} >
+                  <Text style={{fontSize: 16}}><Octicons size={16} color={'red'} name='report' /> Report Post</Text>
+                </Pressable>
+              </View>
+            )}
+          </View>
           {isSnatchCircle && (
             <BlurView intensity={45} tint="dark" style={styles.circleExclusive}>
               <Text style={{ fontSize: 12, color: colors.text }}><FontAwesome name='lock' size={12} color={'gold'} />  CIRCLE EXCLUSIVE</Text>
             </BlurView>
           )}
-
           {showHeartAnimation && (
             <LottieView
               source={require('@assets/animations/heartsAnimation.json')}
@@ -650,8 +648,8 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false }: { 
           )}
 
           {/* Like + Save */}
-          <Animated.View style={[styles.topRight, fadedOutStyle]}>
-            <View style={styles.topRight}>
+          <Animated.View style={[styles.bottomRight, fadedOutStyle]}>
+            <View style={styles.bottomRight}>
               <View style={styles.iconWithLabel}>
 
                 <TouchableOpacity
@@ -811,12 +809,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
   },
-  topRight: {
+  bottomRight: {
     position: 'absolute',
     bottom: 14,
     right: 8,
     alignItems: 'center',
     gap: 16,
+  },
+  topRight:{
+    position: 'absolute',
+    top: 32,
+    right: 24,
+    alignItems: 'flex-end'
   },
   saveButton: {
     padding: 6,

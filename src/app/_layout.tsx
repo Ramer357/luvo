@@ -12,6 +12,7 @@ import AppLightTheme from '@/constants/appLightTheme';
 import AppDarkTheme from '@/constants/appDarkTheme';
 import QueryProvider from '@/providers/QueryProvider';import Toast from 'react-native-toast-message';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
 
 export {
   // Catch any errors thrown by the Layout component.
@@ -55,6 +56,7 @@ function RootLayoutNav() {
 
   return (
     <GestureHandlerRootView>
+      <BottomSheetModalProvider>
     <ThemeProvider value={colorScheme === 'dark' ? AppDarkTheme : AppLightTheme}>
       <QueryProvider>
         <AuthProvider>
@@ -69,6 +71,7 @@ function RootLayoutNav() {
       </AuthProvider>
       </QueryProvider>
     </ThemeProvider>
+    </BottomSheetModalProvider>
     </GestureHandlerRootView>
   );
 }

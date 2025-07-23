@@ -158,6 +158,7 @@ const SnatchCircleHome = () => {
           ref={inputRef}
           multiline={true}
           placeholder='💬 How should I dress today?' 
+          placeholderTextColor={colors.card}
           style={{color: colors.text, fontSize: 20}}
           value={feedChatText}
           />
