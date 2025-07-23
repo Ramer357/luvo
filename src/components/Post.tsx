@@ -625,30 +625,31 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false, onRe
                 <Text style={styles.username}>{post?.profiles?.username || 'Unknown'}</Text>
               </View>
             </Animated.View> */}
-          <BlurView intensity={45} tint="dark" style={[
-            styles.topHeader,
-            {
-              left: dynamicOffset,
-              right: dynamicOffset
-            }
-          ]}>
-            <View style={styles.topLeft}>
-              <UserComponent user={post.profiles} avatarSize={avatarSize} usernameFontSize={usernameFontSize} />
-            </View>
-            <View style={styles.topRight}>
-              <Pressable onPress={() => setShowMenu((prev) => !prev)}>
-                <Entypo name='dots-three-horizontal' size={24} color={'white'} />
-              </Pressable>
+            <BlurView intensity={45} tint="dark" style={[
+              styles.topHeader,
+              {
+                left: dynamicOffset,
+                right: dynamicOffset
+              }
+            ]}>
+              <View style={styles.topLeft}>
+                <UserComponent user={post.profiles} avatarSize={avatarSize} usernameFontSize={usernameFontSize} />
+              </View>
+              <View style={styles.topRight}>
+                <Pressable onPress={() => setShowMenu((prev) => !prev)}>
+                  <Entypo name='dots-three-horizontal' size={24} color={'white'} />
+                </Pressable>
 
-              {showMenu && (
-                <View style={{ backgroundColor: colors.background, padding: 8, borderRadius: 10, }}>
-                  <Pressable onPress={() => { onReport(); setShowMenu(false) }} style={({ pressed }) => [{ backgroundColor: pressed ? colors.cardElement : colors.card, padding: 8, borderRadius: 8 }]} >
-                    <Text style={{ fontSize: 16 }}><Octicons size={16} color={'red'} name='report' /> Report Post</Text>
-                  </Pressable>
-                </View>
-              )}
-            </View>
-          </BlurView>
+                {showMenu && (
+                  <View style={{ backgroundColor: colors.background, padding: 8, borderRadius: 10, }}>
+                    <Pressable onPress={() => { onReport(); setShowMenu(false) }} style={({ pressed }) => [{ backgroundColor: pressed ? colors.cardElement : colors.card, padding: 8, borderRadius: 8 }]} >
+                      <Text style={{ fontSize: 16 }}><Octicons size={16} color={'red'} name='report' /> Report Post</Text>
+                    </Pressable>
+                  </View>
+                )}
+              </View>
+            </BlurView>
+         
           {isSnatchCircle && (
             <BlurView intensity={45} tint="dark" style={styles.circleExclusive}>
               <Text style={{ fontSize: 12, color: colors.text }}><FontAwesome name='lock' size={12} color={'gold'} />  CIRCLE EXCLUSIVE</Text>
@@ -719,7 +720,7 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false, onRe
           </Animated.View>
 
           {/* Static reaction bar */}
-          <View style={[styles.reactionsContainer, styles.relativeContainer]}>
+          <Animated.View style={[styles.reactionsContainer, styles.relativeContainer, fadedOutStyle]} pointerEvents="box-none">
             {reactionsToShow.map(({ userId, avatarUrl, emoji }: Reaction, i: number) => (
               <Animated.View
                 key={userId}
@@ -740,7 +741,7 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false, onRe
               </Animated.View>
 
             ))}
-          </View>
+          </Animated.View>
           {/* Caption & time */}
           <Animated.View style={[styles.bottomContainer, fadedOutStyle]} pointerEvents="box-none">
             <BlurView intensity={45} tint="dark" style={styles.captionBox}>
