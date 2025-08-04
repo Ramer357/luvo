@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "outfit-app",
+    "name": "Fit Snatch",
     "slug": "outfit-app",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -12,6 +12,12 @@
       "image": "./assets/images/splash-icon.png",
       "resizeMode": "contain",
       "backgroundColor": "#ffffff"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "94e4809f-c5cb-439f-ab22-5afe8a7420b7"
+      },
+      "router": {}
     },
     "ios": {
       "supportsTablet": true
@@ -35,9 +41,10 @@
     "experiments": {
       "typedRoutes": true,
       "tsconfigPaths": true,
-      "router" : {
+      "router": {
         "src": "src"
       }
-    }
+    },
+    "owner": "dvvidd"
   }
 }
