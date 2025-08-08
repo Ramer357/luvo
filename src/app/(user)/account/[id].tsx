@@ -91,7 +91,7 @@ const AccountPostPage = () => {
             <Text style={styles.caption}>{post.caption}</Text>
             <Text style={styles.timeText}>{timeSince(post.created_at)}</Text>
           </View> */}
-        <Post usernameFontSize={30} avatarSize={55} post={post} />
+        <Post usernameFontSize={22} avatarSize={46} post={post} />
 
         {session?.user.id === post.user_id && (
           <View style={{ top: 25, width: '80%', marginBottom: 70 }}>

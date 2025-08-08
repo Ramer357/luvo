@@ -1,4 +1,4 @@
-import { View, Text, TouchableOpacity } from 'react-native';
+import { View, Text, TouchableOpacity, ScrollView } from 'react-native';
 import { BlurView } from 'expo-blur';
 import { useRouter, usePathname } from 'expo-router';
 
@@ -11,56 +11,63 @@ export default function UniversalHeader() {
     const isCircle = pathname === '/snatchCircle';
 
     return (
-        <BlurView
-            intensity={45}
-            tint="dark"
+        <View
             style={{
                 width: '100%',
-                height: 100,
-                paddingTop: 40,
+                height: 130,
+                paddingTop: 40, 
                 paddingHorizontal: 16,
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'center',
                 position: 'absolute',
                 top: 0,
                 left: 0,
                 zIndex: 10,
+                backgroundColor: 'transparent' 
             }}
         >
-            <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center' }}>
-                <TouchableOpacity onPress={() => router.push('/')}>
+            <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={{
+                    alignItems: 'center',
+                    paddingHorizontal: 20,
+                    justifyContent: 'center',
+                    flexGrow: 1,
+                }}
+                style={{ flex: 1 }}
+            >
+                <TouchableOpacity onPress={() => router.push('/')} style={{ marginHorizontal: 12 }}>
                     <Text style={{
                         color: isForYou ? 'white' : '#aaa',
-                        fontSize: 15,
+                        fontSize: 25,
                         fontWeight: 'bold',
-                        marginHorizontal: 12, // optional: adds space between buttons
+                        textAlign: 'center',
                     }}>
                         For You
                     </Text>
                 </TouchableOpacity>
 
-                <TouchableOpacity onPress={() => router.push('/(user)/weeklyTheme')}>
+                <TouchableOpacity onPress={() => router.push('/(user)/weeklyTheme')} style={{ marginHorizontal: 12 }}>
                     <Text style={{
                         color: !isWeeklyTheme ? '#aaa' : 'white',
-                        fontSize: 15,
+                        fontSize: 25,
                         fontWeight: 'bold',
-                        marginHorizontal: 12, // optional: adds space between buttons
+                        textAlign: 'center',
                     }}>
                         Weekly Theme
                     </Text>
                 </TouchableOpacity>
-                <TouchableOpacity onPress={() => router.push('/(user)/snatchCircle')}>
+
+                <TouchableOpacity onPress={() => router.push('/(user)/snatchCircle')} style={{ marginHorizontal: 12 }}>
                     <Text style={{
-                        color: isCircle ?  'white' : '#aaa',
-                        fontSize: 15,
+                        color: isCircle ? 'white' : '#aaa',
+                        fontSize: 25,
                         fontWeight: 'bold',
-                        marginHorizontal: 12, // optional: adds space between buttons
+                        textAlign: 'center',
                     }}>
                         Snatch Circle
                     </Text>
                 </TouchableOpacity>
-            </View>
-        </BlurView>
+            </ScrollView>
+        </View>
     );
 }

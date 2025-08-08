@@ -637,7 +637,7 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false, onRe
               </View>
               <View style={styles.topRight}>
                 <Pressable onPress={() => setShowMenu((prev) => !prev)}>
-                  <Entypo name='dots-three-horizontal' size={24} color={'white'} />
+                  <Entypo name='dots-three-horizontal' size={15} color={'white'} />
                 </Pressable>
 
                 {showMenu && (
@@ -845,12 +845,12 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     borderRadius: 40,
     overflow: 'hidden',
-    height: 85,
+    height: 75,
   },
   topLeft: {
     backgroundColor: 'transparent',
     position: 'absolute',
-    top: 14,
+    top: 16,
     left: 20,
     flexDirection: 'row',
     alignItems: 'center',
@@ -865,7 +865,7 @@ const styles = StyleSheet.create({
   },
   topRight: {
     position: 'absolute',
-    top: 32,
+    top: 33,
     right: 40,
     alignItems: 'flex-end'
   },

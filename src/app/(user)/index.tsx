@@ -285,10 +285,11 @@ export default function TabOneScreen() {
 
   return (
     <>
+    <View style={{ flex: 1, backgroundColor: 'black' }}>
       <View style={styles.container}>
         <ScrollView
           ref={scrollRef}
-          contentContainerStyle={{ paddingBottom: 120, alignItems: 'center' }}
+          contentContainerStyle={{paddingTop: 0, paddingBottom: 120, alignItems: 'center' }}
           showsVerticalScrollIndicator={false}
           refreshControl={
             <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
@@ -298,7 +299,7 @@ export default function TabOneScreen() {
         {posts.map((post: PostWithProfile) => {
             if(!post.is_close_friends)
               return (
-              <Post  key={post.id} post={post} avatarSize={56} usernameFontSize={24} onReport={() => handleReportPost(post)} />
+              <Post  key={post.id} post={post} avatarSize={46} usernameFontSize={22} onReport={() => handleReportPost(post)} />
             )})}
         </ScrollView>
       </View>
@@ -354,6 +355,7 @@ export default function TabOneScreen() {
 
         </BottomSheetView>
         </BottomSheet>
+        </View>
     </>
   );
 }
@@ -371,7 +373,7 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
   },
   container: {
-    marginTop: 90,
+    marginTop: 105,
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',

@@ -34,6 +34,8 @@ export default function Post() {
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<any[]>([]);
   const [searchLoading, setSearchLoading] = useState(false);
+  const [selectedStyles, setSelectedStyles] = useState<string[]>([]);
+
 
   useEffect(() => {
     setLinks((prev) => {
@@ -120,6 +122,18 @@ export default function Post() {
 
     return newLinks;
   }
+
+  const toggleStyle = (style: string) => {
+    setSelectedStyles(prev => {
+      if (prev.includes(style)) {
+        return prev.filter(s => s !== style);
+      } else {
+        return [...prev, style];
+      }
+    });
+
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+  };
 
 
   const savePostToSupabase = async () => {
@@ -245,6 +259,7 @@ export default function Post() {
           created_at: new Date().toISOString(),
           is_weekly_theme: isWeeklyTheme,
           is_close_friends: isSnatchCircle,
+          styles: selectedStyles
         }]);
 
       if (error) {
@@ -268,6 +283,7 @@ export default function Post() {
       setCaption('');
       setSearchQuery('');
       setSearchResults([]);
+      setSelectedStyles([]);
 
     } catch (err) {
       console.error('Unexpected error:', err);
@@ -341,6 +357,40 @@ export default function Post() {
                 numberOfLines={1}
                 scrollEnabled={false}
               />
+              <ScrollView horizontal={true} showsHorizontalScrollIndicator={false} style={{ marginTop: 20, marginBottom: 20 }}>
+                <View style={styles.styleBubblesContainer}>
+                  {[
+                    { emoji: '👔', style: 'Business', color: '#3B82F6' },
+                    { emoji: '👗', style: 'Elegant', color: '#EC4899' },
+                    { emoji: '👟', style: 'Casual', color: '#10B981' },
+                    { emoji: '🔥', style: 'Streetwear', color: '#F59E0B' },
+                    { emoji: '🌟', style: 'Glam', color: '#8B5CF6' },
+                    { emoji: '🎨', style: 'Artistic', color: '#EF4444' },
+                    { emoji: '🏖️', style: 'Beach', color: '#06B6D4' },
+                    { emoji: '🎭', style: 'Vintage', color: '#84CC16' },
+                    { emoji: '⚡', style: 'Edgy', color: '#6B7280' },
+                    { emoji: '🌸', style: 'Soft', color: '#F472B6' },
+                    { emoji: '🖤', style: 'Gothic', color: '#1F2937' },
+                    { emoji: '☀️', style: 'Summer', color: '#FBBF24' }
+                  ].map((item, index) => (
+                    <TouchableOpacity
+                      key={index}
+                      style={[
+                        styles.styleBubble,
+                        {
+                          backgroundColor: item.color,
+                          opacity: selectedStyles.includes(item.style) ? 1 : 0.7
+                        }
+                      ]}
+                      onPress={() => toggleStyle(item.style)}
+                      activeOpacity={0.8}
+                    >
+                      <Text style={styles.bubbleEmoji}>{item.emoji}</Text>
+                      <Text style={styles.bubbleText}>{item.style}</Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              </ScrollView>
               <View style={{ alignItems: 'flex-start' }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 10 }}>
                   <TouchableOpacity
@@ -695,5 +745,32 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.4,
     shadowRadius: 8,
     elevation: 5,
+  },
+  styleBubblesContainer: {
+    flexDirection: 'row',
+    paddingHorizontal: 15,
+    gap: 12,
+  },
+  styleBubble: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 20,
+    marginRight: 8,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 3.84,
+    elevation: 5,
+  },
+  bubbleEmoji: {
+    fontSize: 16,
+    marginRight: 6,
+  },
+  bubbleText: {
+    color: 'white',
+    fontSize: 14,
+    fontWeight: '600',
   },
 });

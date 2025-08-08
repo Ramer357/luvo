@@ -87,7 +87,7 @@ export default function TabLayout() {
             headerShown: false,
             header: () => (
               <BlurView
-                intensity={45}
+                intensity={0}
                 tint="dark"
                 style={{
                   width: '100%',
@@ -98,6 +98,7 @@ export default function TabLayout() {
                   position: 'absolute',
                   top: 0,
                   left: 0,
+                  backgroundColor:'transparent',
                 }}
               >
               </BlurView>
