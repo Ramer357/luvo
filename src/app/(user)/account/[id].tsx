@@ -67,9 +67,10 @@ const AccountPostPage = () => {
   if (!post) return Alert.alert('Post not found!');
 
   return (
-    <View style={styles.container}>
-      <Stack.Screen options={{ headerShown: true, headerTitle: "Post", headerBackButtonDisplayMode: 'minimal', headerStyle: { backgroundColor: colors.background } }} />
-      {/* <View key={post.id?.toString() ?? Math.random().toString()} style={styles.card}>
+    <ScrollView>
+      <View style={styles.container}>
+        <Stack.Screen options={{ headerShown: true, headerTitle: "Your post", headerBackButtonDisplayMode: 'minimal', headerStyle: { backgroundColor: colors.background } }} />
+        {/* <View key={post.id?.toString() ?? Math.random().toString()} style={styles.card}>
             <View style={styles.cardHeader}>
               <Avatar
                 size={64}
@@ -90,28 +91,30 @@ const AccountPostPage = () => {
             <Text style={styles.caption}>{post.caption}</Text>
             <Text style={styles.timeText}>{timeSince(post.created_at)}</Text>
           </View> */}
-      <Post usernameFontSize={24} avatarSize={32} post={post} />
+        <Post usernameFontSize={30} avatarSize={55} post={post} />
 
-      {session?.user.id === post.user_id && (
-        <View style={{ top: 25, width: '80%', marginBottom:70 }}>
-          <Pressable
-            onPress={handleDelete}
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              backgroundColor: 'red',
-              paddingVertical: 12,
-              borderRadius: 8,
-              justifyContent: 'center',
-              width: '100%',
-            }}
-          >
-            <Ionicons name="trash-outline" size={22} color="white" style={{ marginRight: 8 }} />
-            <Text style={{ color: 'white', fontWeight: 'bold', fontSize: 16 }}>Delete Post</Text>
-          </Pressable>
-        </View>
-      )}
-    </View>
+        {session?.user.id === post.user_id && (
+          <View style={{ top: 25, width: '80%', marginBottom: 70 }}>
+            <Pressable
+              onPress={handleDelete}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                backgroundColor: 'red',
+                paddingVertical: 12,
+                borderRadius: 8,
+                justifyContent: 'center',
+                width: '100%',
+                marginBottom:75,
+              }}
+            >
+              <Ionicons name="trash-outline" size={22} color="white" style={{ marginRight: 8 }} />
+              <Text style={{ color: 'white', fontWeight: 'bold', fontSize: 16 }}>Delete Post</Text>
+            </Pressable>
+          </View>
+        )}
+      </View>
+    </ScrollView>
   )
 }
 function timeSince(dateString: string): string {

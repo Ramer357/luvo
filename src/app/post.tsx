@@ -78,11 +78,11 @@ export default function Post() {
   }, [links]);
 
   useEffect(() => {
-  setLinks([{ link: '', title: '', image: '' }]);
-  setCaption('');
-  setSearchQuery('');
-  setSearchResults([]);
-}, []);
+    setLinks([{ link: '', title: '', image: '' }]);
+    setCaption('');
+    setSearchQuery('');
+    setSearchResults([]);
+  }, []);
 
   type OutfitPart = {
     image: string;
@@ -141,16 +141,75 @@ export default function Post() {
       const fileData = await FileSystem.readAsStringAsync(photoUriStr, {
         encoding: FileSystem.EncodingType.Base64,
       });
-      const filePath = `${session.user.id}/${fileName}`;
-      const base64WithHeader = `data:${fileType};base64,${fileData}`;
 
+      // MODERATION CHECK FIRST - BEFORE UPLOADING
+      try {
+        console.log('Checking content moderation before upload...');
+
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 10000);
+
+        const response = await fetch("http://192.168.0.128:3000/moderate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            imageData: fileData,
+            useBase64: true
+          }),
+          signal: controller.signal,
+        });
+
+        clearTimeout(timeoutId);
+
+        if (response.ok) {
+          const moderation = await response.json();
+          console.log('Moderation result:', moderation);
+
+          const { detection } = moderation;
+          if (detection && typeof detection === 'object') {
+            console.log('Detection results:', {
+              adult: detection.adult,
+              violence: detection.violence,
+              racy: detection.racy
+            });
+
+            const riskyContent =
+              detection.adult === "LIKELY" ||
+              detection.adult === "VERY_LIKELY" ||
+              detection.violence === "LIKELY" ||
+              detection.violence === "VERY_LIKELY" ||
+              detection.racy === "VERY_LIKELY";
+
+            if (riskyContent) {
+              // STOP HERE - Don't upload the post
+              alert("Content flagged as inappropriate and cannot be uploaded. Please try a different image.");
+              setIsUploading(false);
+              return; // Exit function without uploading
+            } else {
+              console.log('Content passed moderation checks - proceeding with upload');
+            }
+          } else {
+            console.log('No detection data - proceeding with upload (moderation service issue)');
+          }
+        } else {
+          console.log('Moderation service error - proceeding with upload');
+        }
+      } catch (moderationError) {
+        console.log(
+          "Moderation check failed - proceeding with upload:",
+          typeof moderationError === "object" && moderationError !== null && "message" in moderationError
+            ? (moderationError as { message?: string }).message
+            : String(moderationError)
+        );
+      }
+
+      const filePath = `${session.user.id}/${fileName}`;
       const byteCharacters = atob(fileData);
       const byteNumbers = new Array(byteCharacters.length);
       for (let i = 0; i < byteCharacters.length; i++) {
         byteNumbers[i] = byteCharacters.charCodeAt(i);
       }
       const byteArray = new Uint8Array(byteNumbers);
-
 
       const { data: uploadData, error: uploadError } = await supabase.storage
         .from('images')
@@ -162,6 +221,7 @@ export default function Post() {
       if (uploadError) {
         console.error('Supabase upload error:', uploadError);
         alert('Failed to upload photo!');
+        setIsUploading(false);
         return;
       }
 
@@ -178,10 +238,10 @@ export default function Post() {
           user_id: session.user.id,
           photo_url: publicUrlData.publicUrl,
           caption: caption,
-          links: links.filter(l => l.link.trim()).map(l => l.link), // array of product links (optional)
-          product_link: links.filter(l => l.link.trim()).map(l => l.link), // array of product links
-          product_title: links.filter(l => l.link.trim()).map(l => l.title), // array of product titles
-          product_image: links.filter(l => l.link.trim()).map(l => l.image), // array of product images
+          links: links.filter(l => l.link.trim()).map(l => l.link),
+          product_link: links.filter(l => l.link.trim()).map(l => l.link),
+          product_title: links.filter(l => l.link.trim()).map(l => l.title),
+          product_image: links.filter(l => l.link.trim()).map(l => l.image),
           created_at: new Date().toISOString(),
           is_weekly_theme: isWeeklyTheme,
           is_close_friends: isSnatchCircle,
@@ -190,21 +250,25 @@ export default function Post() {
       if (error) {
         console.error('Supabase insert error:', error);
         alert('Failed to save post!');
-      } else {
-        router.replace("/(user)")
         setIsUploading(false);
-        Toast.show({
-          type: 'success',
-          text1: "Your fit is ready to be snatched! 🔥",
-          text2: "Your fit just hit the grid! 💯👗👟"
-        });
-        // Reset form state here!
-        setLinks([{ link: '', title: '', image: '' }]);
-        setCaption('');
-        setSearchQuery('');
-        setSearchResults([]);
-        // Optionally navigate away or reset form here
+        return;
       }
+
+      // Success - post uploaded and saved
+      router.replace("/(user)");
+      setIsUploading(false);
+      Toast.show({
+        type: 'success',
+        text1: "Your fit is ready to be snatched! 🔥",
+        text2: "Your fit just hit the grid! 💯👗👟"
+      });
+
+      // Reset form
+      setLinks([{ link: '', title: '', image: '' }]);
+      setCaption('');
+      setSearchQuery('');
+      setSearchResults([]);
+
     } catch (err) {
       console.error('Unexpected error:', err);
       alert('Unexpected error!');
