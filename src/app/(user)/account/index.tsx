@@ -1,9 +1,9 @@
-import { StyleSheet, Image, TouchableOpacity, useColorScheme, Alert, Pressable, Modal, Platform, Appearance, ActivityIndicator, FlatList, ScrollView } from 'react-native';
+import { StyleSheet, Image, TouchableOpacity, useColorScheme, Alert, Pressable, Modal, Platform, Appearance, ActivityIndicator, FlatList, ScrollView, Animated, Dimensions } from 'react-native';
 import { Text, View } from '@/components/Themed';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '@/providers/AuthProvider';
 import Colors from '@/constants/Colors';
-import { Feather, FontAwesome5 } from '@expo/vector-icons';
+import { Feather, FontAwesome5, Ionicons } from '@expo/vector-icons';
 import { useTheme } from '@react-navigation/native';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Avatar from '@/components/Avatar';
@@ -15,7 +15,11 @@ import { useGetFollowerListById, useGetFollowingListById } from '@/api/follows';
 import { useGetPostsByUser } from '@/api/posts';
 import LottieView from 'lottie-react-native';
 import React from 'react';
-import { colors } from 'react-native-elements';
+import { BlurView } from 'expo-blur';
+import { LinearGradient } from 'expo-linear-gradient';
+
+const { width, height } = Dimensions.get('window');
+
 export default function TabTwoScreen() {
   const { colors } = useTheme();
   const router = useRouter();
@@ -27,6 +31,274 @@ export default function TabTwoScreen() {
   const [totalLikes, setTotalLikes] = useState(0);
   const [numberOfPosts, setNumberOfPosts] = useState(0);
   const [has5Posts, setHas5Posts] = useState(false);
+  const [scrollY] = useState(new Animated.Value(0));
+
+  // Fashion-themed animated background
+  const FashionBackground = () => {
+    // Fashion elements: hangers, dress silhouettes, jewelry, accessories
+    const fashionElements = Array.from({ length: 15 }, (_, i) => ({
+      id: i,
+      left: Math.random() * width,
+      top: Math.random() * height,
+      size: Math.random() * 30 + 20,
+      animatedValue: new Animated.Value(0),
+      animatedOpacity: new Animated.Value(Math.random() * 0.2 + 0.1),
+      animatedRotation: new Animated.Value(0),
+      type: ['hanger', 'dress', 'jewelry', 'bow', 'heart'][Math.floor(Math.random() * 5)],
+      color: ['#8900b9', '#EC4899', '#8B5CF6', '#F59E0B', '#EF4444'][Math.floor(Math.random() * 5)],
+      duration: Math.random() * 5000 + 8000,
+      delay: Math.random() * 3000,
+    }));
+
+    // Floating fashion runway lines
+    const runwayLines = Array.from({ length: 6 }, (_, i) => ({
+      id: i,
+      animatedValue: new Animated.Value(0),
+      delay: i * 500,
+      width: Math.random() * 100 + 50,
+    }));
+
+    React.useEffect(() => {
+      // Animate fashion elements
+      fashionElements.forEach((element) => {
+        // Float animation
+        const floatAnimation = Animated.loop(
+          Animated.sequence([
+            Animated.timing(element.animatedValue, {
+              toValue: 1,
+              duration: element.duration,
+              useNativeDriver: true,
+            }),
+            Animated.timing(element.animatedValue, {
+              toValue: 0,
+              duration: element.duration,
+              useNativeDriver: true,
+            }),
+          ]),
+          { iterations: -1 }
+        );
+
+        // Opacity pulse
+        const opacityAnimation = Animated.loop(
+          Animated.sequence([
+            Animated.timing(element.animatedOpacity, {
+              toValue: 0.4,
+              duration: 4000,
+              useNativeDriver: true,
+            }),
+            Animated.timing(element.animatedOpacity, {
+              toValue: 0.1,
+              duration: 4000,
+              useNativeDriver: true,
+            }),
+          ]),
+          { iterations: -1 }
+        );
+
+        // Rotation animation
+        const rotateAnimation = Animated.loop(
+          Animated.timing(element.animatedRotation, {
+            toValue: 1,
+            duration: 15000,
+            useNativeDriver: true,
+          }),
+          { iterations: -1 }
+        );
+
+        setTimeout(() => {
+          floatAnimation.start();
+          opacityAnimation.start();
+          rotateAnimation.start();
+        }, element.delay);
+      });
+
+      // Animate runway lines
+      runwayLines.forEach((line) => {
+        const lineAnimation = Animated.loop(
+          Animated.sequence([
+            Animated.timing(line.animatedValue, {
+              toValue: 1,
+              duration: 8000,
+              useNativeDriver: true,
+            }),
+            Animated.timing(line.animatedValue, {
+              toValue: 0,
+              duration: 2000,
+              useNativeDriver: true,
+            }),
+          ]),
+          { iterations: -1 }
+        );
+
+        setTimeout(() => lineAnimation.start(), line.delay);
+      });
+    }, []);
+
+    // Fashion element renderer
+    const renderFashionElement = (element: {
+      id: number;
+      left: number;
+      top: number;
+      size: number;
+      animatedValue: Animated.Value;
+      animatedOpacity: Animated.Value;
+      animatedRotation: Animated.Value;
+      type: string;
+      color: string;
+      duration: number;
+      delay: number;
+    }) => {
+      let elementContent;
+      
+      switch (element.type) {
+        case 'hanger':
+          elementContent = '🧥';
+          break;
+        case 'dress':
+          elementContent = '👗';
+          break;
+        case 'jewelry':
+          elementContent = '💎';
+          break;
+        case 'bow':
+          elementContent = '🎀';
+          break;
+        case 'heart':
+          elementContent = '💕';
+          break;
+        default:
+          elementContent = '✨';
+      }
+
+      return (
+        <Animated.View
+          key={element.id}
+          style={{
+            position: 'absolute',
+            left: element.left,
+            top: element.top,
+            width: element.size,
+            height: element.size,
+            opacity: element.animatedOpacity,
+            transform: [
+              {
+                translateY: element.animatedValue.interpolate({
+                  inputRange: [0, 1],
+                  outputRange: [0, -50],
+                }),
+              },
+              {
+                translateX: element.animatedValue.interpolate({
+                  inputRange: [0, 0.5, 1],
+                  outputRange: [0, 20, -10],
+                }),
+              },
+              {
+                rotate: element.animatedRotation.interpolate({
+                  inputRange: [0, 1],
+                  outputRange: ['0deg', '360deg'],
+                }),
+              },
+              {
+                scale: element.animatedValue.interpolate({
+                  inputRange: [0, 0.5, 1],
+                  outputRange: [1, 1.2, 1],
+                }),
+              },
+            ],
+          }}
+        >
+          <Text style={{ fontSize: element.size * 0.6, textAlign: 'center' }}>
+            {elementContent}
+          </Text>
+        </Animated.View>
+      );
+    };
+
+    return (
+      <View style={StyleSheet.absoluteFill}>
+        {/* Runway lines */}
+        {runwayLines.map((line) => (
+          <Animated.View
+            key={`line-${line.id}`}
+            style={{
+              position: 'absolute',
+              left: '20%',
+              right: '20%',
+              top: `${20 + line.id * 12}%`,
+              height: 2,
+              backgroundColor: '#8900b9',
+              opacity: line.animatedValue.interpolate({
+                inputRange: [0, 0.5, 1],
+                outputRange: [0, 0.3, 0],
+              }),
+              transform: [
+                {
+                  scaleX: line.animatedValue.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [0, 1],
+                  }),
+                },
+              ],
+            }}
+          />
+        ))}
+
+        {/* Fashion elements */}
+        {fashionElements.map(renderFashionElement)}
+
+        {/* Subtle sparkle overlay */}
+        <View style={{
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          backgroundColor: 'transparent',
+        }}>
+          {Array.from({ length: 8 }).map((_, i) => (
+            <Animated.View
+              key={`sparkle-${i}`}
+              style={{
+                position: 'absolute',
+                left: `${Math.random() * 100}%`,
+                top: `${Math.random() * 100}%`,
+                width: 3,
+                height: 3,
+                backgroundColor: '#EC4899',
+                borderRadius: 1.5,
+                opacity: 0.6,
+                transform: [
+                  {
+                    scale: new Animated.Value(0),
+                  },
+                ],
+              }}
+            />
+          ))}
+        </View>
+
+        {/* Fashion runway gradient lines */}
+        {/* Replace with expo-linear-gradient for gradient background */}
+        {/* Install expo-linear-gradient if not already: expo install expo-linear-gradient */}
+        <Animated.View style={{
+          position: 'absolute',
+          bottom: 0,
+          left: 0,
+          right: 0,
+          height: 100,
+          opacity: 0.3,
+        }}>
+          <LinearGradient
+            colors={['rgba(137, 0, 185, 0.1)', 'rgba(236, 72, 153, 0.1)']}
+            start={[0, 0]}
+            end={[1, 1]}
+            style={StyleSheet.absoluteFill}
+          />
+        </Animated.View>
+      </View>
+    );
+  };
 
   useEffect(() => {
     const fetchStats = async () => {
@@ -108,26 +380,6 @@ export default function TabTwoScreen() {
     }, [])
   );
 
-  // async function updateProfile({
-  //   avatar_url,
-  //   username,
-  // }: {
-  //   avatar_url: string,
-  //   username: string
-  // }) {
-  //   setLoading(true);
-  //   try {
-
-  //     updateUser({username, avatar_url, });
-  //   } catch (error) {
-  //     if (error instanceof Error) {
-  //       Alert.alert(error.message)
-  //     }
-  //   } finally {
-  //     setLoading(false)
-  //   }
-  // }
-
   useEffect(() => {
     const fetchAllPosts = async () => {
       const { data, error } = await supabase
@@ -157,11 +409,13 @@ export default function TabTwoScreen() {
 
   if (!session) {
     return (
-      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
-        <ActivityIndicator size="large" />
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: 'black' }}>
+        <ActivityIndicator size="large" color="#8900b9" />
+        <Text style={{ color: 'white', marginTop: 20, fontSize: 16 }}>Loading your profile...</Text>
       </View>
     );
   }
+
   if (!session.user.id) return null;
   const { data: followers } = useGetFollowerListById(session.user.id);
   const { data: following } = useGetFollowingListById(session.user.id);
@@ -232,7 +486,6 @@ export default function TabTwoScreen() {
         if (error) {
           console.error('Failed to update influence_score:', error.message);
         } else {
-          // Optionally refresh profile query if you use react-query
           queryClient.invalidateQueries({ queryKey: ['profiles', session.user.id] });
         }
       }
@@ -240,239 +493,479 @@ export default function TabTwoScreen() {
     updateInfluenceScore();
   }, [influenceScore, session?.user?.id]);
 
+  // Animated stats component
+  const AnimatedStat = ({ value, label, delay = 0 }: { value: number | string, label: string, delay?: number }) => {
+    const animatedValue = new Animated.Value(0);
+
+    React.useEffect(() => {
+      setTimeout(() => {
+        Animated.spring(animatedValue, {
+          toValue: 1,
+          useNativeDriver: true,
+          tension: 50,
+          friction: 8,
+        }).start();
+      }, delay);
+    }, []);
+
+    return (
+      <Animated.View style={{
+        alignItems: 'center',
+        opacity: animatedValue,
+        transform: [{
+          translateY: animatedValue.interpolate({
+            inputRange: [0, 1],
+            outputRange: [20, 0],
+          })
+        }]
+      }}>
+        <Text style={styles.statValue}>{value}</Text>
+        <Text style={styles.statLabel}>{label}</Text>
+      </Animated.View>
+    );
+  };
+
   return (
-    <>
-      <View style={styles.postsContainer}>
-        <Stack.Screen options={{
-          headerShown: true, headerTitle: 'Profile', headerTitleStyle: { fontSize: 20 }, headerStyle: { backgroundColor: colors.background }, headerRight: () => (
-            <View style={{ flexDirection: 'row', alignItems: 'center', height: 24, backgroundColor: 'transparent' }}>
-              <TouchableOpacity onPress={toggleColorScheme} style={styles.topButton}>
-                {scheme === 'dark' ? (
-                  <Feather name='moon' size={24} color={colors.text} />
-                ) : (
-                  <Feather name='sun' size={24} color={colors.text} />
-                )}
+    <View style={[styles.container, { backgroundColor: 'transparent' }]}>
+      <FashionBackground />
 
-              </TouchableOpacity>
-              <TouchableOpacity onPress={() => { router.push('/account/settings') }} style={styles.topButton}>
-                <Feather name='settings' size={24} color={colors.text} />
-              </TouchableOpacity>
+      <Stack.Screen options={{
+        headerShown: true,
+        headerTitle: 'Profile',
+        headerTitleStyle: { fontSize: 20, color: 'white' },
+        headerStyle: { backgroundColor: 'black' },
+        headerLeft: () => (
+          <TouchableOpacity
+            onPress={() => router.push('/(user)/account/fashionDNA')}
+            style={styles.fashionDnaButton}
+          >
+            <View style={styles.fashionDnaContainer}>
+              <Text style={styles.fashionDnaText}>🧬 DNA</Text>
             </View>
-          ),
-
-        }} />
-
-        {/* {posts && posts.length > 0 && ( */}
-        <FlatList
-          data={Array.isArray(posts) ? posts : []}
-          keyExtractor={(item) => item.id}
-          renderItem={(post) => {
-            return (
-              <Pressable style={{ width: '33%', aspectRatio: 0.5, margin: 1 }} onPress={() => { router.push({ pathname: '/(user)/account/[id]', params: { id: post.item.id } }) }}>
-                <Image source={{ uri: post.item.photo_url || '' }} style={{ width: '100%', aspectRatio: 0.5 }} />
-              </Pressable>
-            );
-          }}
-          numColumns={3}
-          refreshing={refreshing}
-          onRefresh={onRefresh}
-          ListHeaderComponent={
-            <View style={[styles.container, { backgroundColor: colors.background }]}>
-              {isNumberOne && (
-                !crownAnimated ? (
-                  <LottieView
-                    source={require('@assets/animations/crownAnimation.json')}
-                    autoPlay
-                    loop={false}
-                    onAnimationFinish={() => setCrownAnimated(true)}
-                    style={{
-                      position: 'absolute',
-                      width: 180,
-                      height: 180,
-                      left: 106,
-                      top: -25,
-                      zIndex: 1,
-                    }}
-                  />
+          </TouchableOpacity>
+        ),
+        headerRight: () => (
+          <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: 'transparent' }}>
+            <TouchableOpacity onPress={toggleColorScheme} style={styles.headerButton}>
+              <View style={styles.headerButtonContainer}>
+                {scheme === 'dark' ? (
+                  <Feather name='moon' size={20} color="white" />
                 ) : (
-                  <Image
-                    source={require('@assets/images/crown.png')}
-                    style={{
-                      position: 'absolute',
-                      width: 180,
-                      height: 180,
-                      left: 106,
-                      top: -25,
-                      zIndex: 1,
-                      resizeMode: 'contain',
-                    }}
-                  />
-                )
-              )}
-              <View style={styles.topStats}>
-                {profileLoading && (<ActivityIndicator />)}
-                <Avatar
-                  size={120}
-                  url={avatarUrl}
-                  showButton={false}
-                  onUpload={() => { }}
-                />
+                  <Feather name='sun' size={20} color="white" />
+                )}
+              </View>
+            </TouchableOpacity>
 
-                <View style={styles.credentials}>
-                  <View style={{ alignItems: 'center', backgroundColor: 'transparent' }}>
-                    <Text style={{ fontSize: 28, fontWeight: '600', color: colors.text }}>{profile?.display_name}</Text>
-                    <Text style={styles.userStyle}>@{profile?.username}</Text>
-                    {has5Posts ? (
-                      <Text style={styles.scoreStyle}>Influence score: {influenceScore}</Text>
-                    ) : (
-                      <Text style={styles.scoreStyle}>Upload 5 posts to unlock influence score</Text>
-                    )}
-                    <View style={{ paddingVertical: 16, backgroundColor: 'transparent', alignItems: 'center' }}>
-                      <Text style={{ fontSize: 16, fontWeight: '400', color: colors.text, textAlign: 'center' }}>
-                        {profile?.bio}
-                      </Text>
-                    </View>
+            <TouchableOpacity onPress={() => router.push('/account/settings')} style={styles.headerButton}>
+              <View style={styles.headerButtonContainer}>
+                <Feather name='settings' size={20} color="white" />
+              </View>
+            </TouchableOpacity>
+          </View>
+        ),
+      }} />
+
+      <Animated.FlatList
+        data={Array.isArray(posts) ? posts : []}
+        keyExtractor={(item) => item.id}
+        onScroll={Animated.event(
+          [{ nativeEvent: { contentOffset: { y: scrollY } } }],
+          { useNativeDriver: true }
+        )}
+        scrollEventThrottle={16}
+        renderItem={(post) => {
+          return (
+            <TouchableOpacity
+              style={styles.postItem}
+              onPress={() => router.push({ pathname: '/(user)/account/[id]', params: { id: post.item.id } })}
+              activeOpacity={0.8}
+            >
+              <Image source={{ uri: post.item.photo_url || '' }} style={styles.postImage} />
+              <View style={styles.postOverlay}>
+                <View style={styles.postStats}>
+                  <Ionicons name="heart" size={12} color="#EC4899" />
+                  <Text style={styles.postStatsText}>{post.item.likes_count || 0}</Text>
+                </View>
+              </View>
+            </TouchableOpacity>
+          );
+        }}
+        numColumns={3}
+        refreshing={refreshing}
+        onRefresh={onRefresh}
+        showsVerticalScrollIndicator={false}
+        ListHeaderComponent={
+          <View style={styles.headerContainer}>
+            {/* Crown Animation */}
+            {isNumberOne && (
+              !crownAnimated ? (
+                <LottieView
+                  source={require('@assets/animations/crownAnimation.json')}
+                  autoPlay
+                  loop={false}
+                  onAnimationFinish={() => setCrownAnimated(true)}
+                  style={styles.crownAnimation}
+                />
+              ) : (
+                <Image
+                  source={require('@assets/images/crown.png')}
+                  style={styles.crownStatic}
+                />
+              )
+            )}
+
+            {/* Profile Section */}
+            <BlurView intensity={20} tint="dark" style={styles.profileCard}>
+              <View style={styles.profileContent}>
+                {/* Avatar with glow effect */}
+                <View style={styles.avatarContainer}>
+                  <View style={styles.avatarGlow}>
+                    <Avatar
+                      size={120}
+                      url={avatarUrl}
+                      showButton={false}
+                      onUpload={() => { }}
+                    />
                   </View>
-                  <View style={{ flexDirection: 'row', backgroundColor: 'transparent', gap: 8 }}>
-                    <Pressable onPress={() => { router.push('/account/editprofile') }} style={({ pressed }) => [
-                      styles.editProfile,
-                      pressed ? { backgroundColor: Colors.light.pressedColor } : { backgroundColor: Colors.light.tint }
-                    ]}>
-                      <Text style={{ fontSize: 16, color: 'white' }}>Edit profile</Text>
-                    </Pressable>
-                    <Pressable style={({ pressed }) => [
-                      styles.closeFriendsButton,
-                      pressed ? { backgroundColor: Colors.light.pressedColor } : { backgroundColor: Colors.light.tint }
-                    ]}
-                      onPress={() => router.push('/(user)/account/close-friends')}>
-                      <FontAwesome5 name='user-friends' size={16} color={'white'} style={{ alignSelf: 'center' }} />
-                    </Pressable>
+                </View>
+
+                {/* Profile Info */}
+                <View style={styles.profileInfo}>
+                  <Text style={styles.displayName}>{profile?.display_name}</Text>
+                  <Text style={styles.username}>@{profile?.username}</Text>
+
+                  {/* Influence Score */}
+                  <View style={styles.scoreContainer}>
+                    {has5Posts ? (
+                      <View style={styles.scoreBadge}>
+                        <Ionicons name="trending-up" size={16} color="#F59E0B" />
+                        <Text style={styles.scoreText}>
+                          {influenceScore.toFixed(1)} Influence
+                        </Text>
+                      </View>
+                    ) : (
+                      <View style={styles.lockedBadge}>
+                        <Ionicons name="lock-closed" size={16} color="#888" />
+                        <Text style={styles.lockedText}>
+                          {5 - numberOfPosts} posts to unlock
+                        </Text>
+                      </View>
+                    )}
+                  </View>
+
+                  {/* Bio */}
+                  {profile?.bio && (
+                    <Text style={styles.bio}>{profile.bio}</Text>
+                  )}
+
+                  {/* Action Buttons */}
+                  <View style={styles.actionButtons}>
+                    <TouchableOpacity
+                      onPress={() => router.push('/account/editprofile')}
+                      style={styles.editButton}
+                    >
+                      <View style={styles.buttonContent}>
+                        <Feather name="edit-3" size={16} color="white" />
+                        <Text style={styles.buttonText}>Edit Profile</Text>
+                      </View>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                      onPress={() => router.push('/(user)/account/close-friends')}
+                      style={styles.closeFriendsButton}
+                    >
+                      <View style={styles.friendsButtonContent}>
+                        <FontAwesome5 name="user-friends" size={16} color="white" />
+                      </View>
+                    </TouchableOpacity>
                   </View>
                 </View>
               </View>
+            </BlurView>
 
-              <View style={styles.followContainer}>
+            {/* Stats Section */}
+            <BlurView intensity={15} tint="dark" style={styles.statsCard}>
+              <View style={styles.statsContent}>
+                <View style={styles.statsContainer}>
+                  <TouchableOpacity onPress={handleFollowerList}>
+                    <AnimatedStat value={followers?.length || 0} label="Followers" delay={100} />
+                  </TouchableOpacity>
 
-                <Pressable style={styles.followerList} onPress={handleFollowerList}>
-                  <Text style={{ fontSize: 24, fontWeight: '600' }}>{followers?.length}</Text>
-                  <Text style={{ fontSize: 16, fontWeight: '400', opacity: 0.5 }}>Followers</Text>
-                </Pressable>
-                <Pressable style={styles.followerList} onPress={handleFollowingList}>
-                  <Text style={{ fontSize: 24, fontWeight: '600' }}>{following?.length}</Text>
-                  <Text style={{ fontSize: 16, fontWeight: '400', opacity: 0.5 }}>Following</Text>
-                </Pressable>
+                  <TouchableOpacity onPress={handleFollowingList}>
+                    <AnimatedStat value={following?.length || 0} label="Following" delay={200} />
+                  </TouchableOpacity>
 
+                  <AnimatedStat value={numberOfPosts} label="Posts" delay={300} />
+
+                  <AnimatedStat value={totalLikes} label="Likes" delay={400} />
+                </View>
               </View>
+            </BlurView>
+
+            {/* Posts Header */}
+            <View style={styles.postsHeader}>
+              <Text style={styles.postsHeaderText}>Your Outfits ✨</Text>
+              <Text style={styles.postsSubtext}>Tap to view details</Text>
             </View>
-          }
-        />
-        {/* )} */}
-      </View>
-    </>
+          </View>
+        }
+      />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    // flex: 0.2,
-    padding: 10,
-    backgroundColor: 'white'
-  },
-  followContainer: {
-    backgroundColor: 'transparent',
-    marginVertical: 15,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-around',
-    // borderTopColor: '#ccc',
-    // borderBottomColor: '#ccc',
-    // borderBottomWidth: 1,
-    // borderTopWidth: 1,
-    paddingTop: 5
-  },
-  userStyle: {
-    backgroundColor: "transparent",
-    fontSize: 18,
-    fontWeight: '400',
-    opacity: 0.5
-  },
-  separator: {
-    top: 25,
-    width: '100%',
-    backgroundColor: '#ccc',
-    height: 0.6,
-  },
-  emailStyle: {
-    fontSize: 20,
-    fontWeight: '400',
-  },
-  profilePic: {
-    width: 100,
-    aspectRatio: 1,
-    alignSelf: 'flex-start',
-  },
-  credentials: {
-    marginTop: 8,
-    backgroundColor: 'transparent',
-    alignItems: 'center'
-  },
-  topStats: {
-    // flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingTop: 10,
-    backgroundColor: 'transparent',
-    borderRadius: 20,
-    marginTop: 60,
-    shadowColor: '#8900b9',
-    shadowOpacity: 0.6,
-    shadowRadius: 20
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between'
-  },
-  followerList: {
-    alignItems: 'center'
-  },
-  topButton: {
-    marginHorizontal: 10,
-  },
-  postsContainer: {
     flex: 1,
+  },
+  headerContainer: {
+    padding: 20,
     backgroundColor: 'transparent',
   },
-  logOutButton: {
+  crownAnimation: {
     position: 'absolute',
-    bottom: 150,
-    backgroundColor: 'transparent',
-    padding: 1,
-    width: 100,
-    alignItems: 'center',
-    marginLeft: 20,
+    width: 180,
+    height: 180,
+    left: width / 2 - 90,
+    top: -10,
+    zIndex: 1,
   },
-  editProfile: {
-    // top: 20,
-    backgroundColor: Colors.light.tint,
-    padding: 12,
-    borderRadius: 24,
-    alignContent: 'center',
-    justifyContent: 'center'
+  crownStatic: {
+    position: 'absolute',
+    width: 180,
+    height: 180,
+    left: width / 2 - 90,
+    top: -10,
+    zIndex: 1,
+    resizeMode: 'contain',
+  },
+  profileCard: {
+    borderRadius: 25,
+    marginTop: 60,
+    marginBottom: 20,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.1)',
+    backgroundColor: 'transparent',
+  },
+  profileContent: {
+    padding: 25,
+    alignItems: 'center',
+    backgroundColor: 'transparent',
+  },
+  avatarContainer: {
+    marginBottom: 20,
+    backgroundColor: 'transparent',
+  },
+  avatarGlow: {
+    shadowColor: '#8900b9',
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.8,
+    shadowRadius: 20,
+    elevation: 20,
+    backgroundColor: 'transparent',
+  },
+  profileInfo: {
+    alignItems: 'center',
+    width: '100%',
+    backgroundColor: 'transparent',
+  },
+  displayName: {
+    fontSize: 28,
+    fontWeight: 'bold',
+    color: 'white',
+    marginBottom: 5,
+    textAlign: 'center',
+  },
+  username: {
+    fontSize: 18,
+    color: 'rgba(255,255,255,0.7)',
+    marginBottom: 15,
+    backgroundColor: 'transparent',
+  },
+  scoreContainer: {
+    marginBottom: 15,
+    backgroundColor: 'transparent',
+  },
+  scoreBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 15,
+    paddingVertical: 8,
+    borderRadius: 20,
+    gap: 5,
+    backgroundColor: 'rgba(245, 158, 11, 0.2)',
+    borderWidth: 1,
+    borderColor: 'rgba(245, 158, 11, 0.4)',
+  },
+  scoreText: {
+    color: '#F59E0B',
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  lockedBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 15,
+    paddingVertical: 8,
+    borderRadius: 20,
+    backgroundColor: 'rgba(255,255,255,0.1)',
+    gap: 5,
+  },
+  lockedText: {
+    color: '#888',
+    fontSize: 14,
+  },
+  bio: {
+    fontSize: 16,
+    color: 'rgba(255,255,255,0.8)',
+    textAlign: 'center',
+    marginBottom: 20,
+    lineHeight: 22,
+  },
+  actionButtons: {
+    flexDirection: 'row',
+    gap: 10,
+    width: '100%',
+    justifyContent: 'center',
+    backgroundColor: 'transparent',
+  },
+  editButton: {
+    flex: 1,
+    maxWidth: 150,
+    backgroundColor: '#7800a3ff',
+    borderRadius: 25,
   },
   closeFriendsButton: {
-    // top: 20,
-    backgroundColor: Colors.light.tint,
-    padding: 12,
-    borderRadius: 24,
-    alignContent: 'center',
-    justifyContent: 'center'
+    width: 60,
+    backgroundColor: '#10B981',
+    borderRadius: 25,
   },
-  scoreStyle: {
-    backgroundColor: "transparent",
-    fontSize: 18,
-    fontWeight: '400',
-    opacity: 0.5,
-    top: 10
+  buttonContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    gap: 8,
+    backgroundColor: 'transparent',
+  },
+  friendsButtonContent: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    backgroundColor: 'transparent',
+  },
+  buttonText: {
+    color: 'white',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  statsCard: {
+    borderRadius: 20,
+    marginBottom: 20,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.1)',
+    backgroundColor: 'transparent',
+  },
+  statsContent: {
+    padding: 20,
+    backgroundColor: 'transparent',
+  },
+  statsContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+    alignItems: 'center',
+    backgroundColor: 'transparent',
+  },
+  statValue: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: 'white',
+    marginBottom: 5,
+  },
+  statLabel: {
+    fontSize: 14,
+    color: 'rgba(255,255,255,0.7)',
+  },
+  postsHeader: {
+    alignItems: 'center',
+    marginBottom: 15,
+    backgroundColor: 'transparent',
+  },
+  postsHeaderText: {
+    fontSize: 22,
+    fontWeight: 'bold',
+    color: 'white',
+    marginBottom: 5,
+  },
+  postsSubtext: {
+    fontSize: 14,
+    color: 'rgba(255,255,255,0.6)',
+    backgroundColor: 'transparent',
+  },
+  postItem: {
+    width: '33%',
+    aspectRatio: 0.75,
+    margin: 1,
+    borderRadius: 8,
+    overflow: 'hidden',
+    backgroundColor: 'transparent',
+  },
+  postImage: {
+    width: '100%',
+    height: '100%',
+  },
+  postOverlay: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    height: '30%',
+    justifyContent: 'flex-end',
+    padding: 8,
+    backgroundColor: 'transparent',
+  },
+  postStats: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: 'transparent',
+  },
+  postStatsText: {
+    color: 'white',
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  headerButton: {
+    marginHorizontal: 5,
+  },
+  headerButtonContainer: {
+    width: 35,
+    height: 35,
+    borderRadius: 17.5,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: 'rgba(255,255,255,0.1)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.2)',
+  },
+  fashionDnaButton: {
+    marginLeft: 10,
+  },
+  fashionDnaContainer: {
+    paddingHorizontal: 15,
+    paddingVertical: 8,
+    borderRadius: 20,
+    backgroundColor: 'rgba(137, 0, 185, 0.2)',
+    borderWidth: 1,
+    borderColor: 'rgba(137, 0, 185, 0.3)',
+  },
+  fashionDnaText: {
+    color: 'white',
+    fontSize: 14,
+    fontWeight: '600',
   },
 });

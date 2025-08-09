@@ -15,7 +15,7 @@ import * as Haptics from 'expo-haptics';
 import Post from '@/components/Post';
 import { Tables } from '@/types/types';
 import LottieView from 'lottie-react-native';
-import { useHeartAnimation } from '@components/useHeartAnimation';
+import { useHeartAnimation } from '@/components/useHeartAnimation';
 import { useTheme } from '@react-navigation/native';
 import BottomSheet, { BottomSheetView } from '@gorhom/bottom-sheet';
 import useReportPost from '@/api/reports';

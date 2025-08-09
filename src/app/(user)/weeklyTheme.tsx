@@ -463,12 +463,12 @@ export default function WeeklyTheme() {
       </Modal>
       <WeeklyThemePopup />
       <BlurView
-        intensity={45}
+        intensity={75}
         tint="dark"
         style={{
           position: 'absolute',
           top: 0,
-          width: '101%',
+          width: '107%',
           height: '7%',
           alignItems: 'center',
           justifyContent: 'center',
@@ -477,7 +477,7 @@ export default function WeeklyTheme() {
           borderRadius: 18,
           overflow: 'hidden',
           backgroundColor: 'rgba(201, 59, 252, 0.59)',
-          zIndex: 10,
+          zIndex: 2,
         }}
       >
         <TouchableOpacity style={{ justifyContent: 'center', alignItems: 'center', marginTop: 13 }}
@@ -579,7 +579,7 @@ const { width } = Dimensions.get('window');
 
 const styles = StyleSheet.create({
   container: {
-    marginTop: 90,
+    marginTop: 105,
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',

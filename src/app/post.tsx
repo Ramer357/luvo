@@ -1,4 +1,4 @@
-import { StyleSheet, Image, TextInput, TouchableOpacity, ScrollView, KeyboardAvoidingView, Platform, ActivityIndicator, FlatList } from 'react-native';
+import { StyleSheet, Image, TextInput, TouchableOpacity, ScrollView, KeyboardAvoidingView, Platform, ActivityIndicator, FlatList, Dimensions } from 'react-native';
 
 import EditScreenInfo from '@/components/EditScreenInfo';
 import { Text, View } from '@/components/Themed';
@@ -8,14 +8,19 @@ import { useAuth } from '@/providers/AuthProvider';
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import ContentLoader, { Rect } from 'react-content-loader/native';
-import { AntDesign, Entypo, MaterialCommunityIcons } from '@expo/vector-icons';
+import { AntDesign, Entypo, MaterialCommunityIcons, Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams } from 'expo-router';
 import { decode } from 'base64-arraybuffer';
 import * as FileSystem from 'expo-file-system';
-import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
-import { Easing } from 'react-native-reanimated';
+import { Animated, Easing } from 'react-native';
+import { useAnimatedStyle, useSharedValue, withSpring, withTiming, withSequence, withRepeat } from 'react-native-reanimated';
 import Toast from 'react-native-toast-message';
 import * as Haptics from 'expo-haptics';
+import { LinearGradient } from 'expo-linear-gradient';
+import { BlurView } from 'expo-blur';
+import React from 'react';
+
+const { width, height } = Dimensions.get('window');
 
 export default function Post() {
   const router = useRouter();
@@ -36,6 +41,85 @@ export default function Post() {
   const [searchLoading, setSearchLoading] = useState(false);
   const [selectedStyles, setSelectedStyles] = useState<string[]>([]);
 
+  // Enhanced particle background
+  const ParticleBackground = () => {
+    const particles = React.useMemo(() =>
+      Array.from({ length: 12 }, (_, i) => ({
+        id: i,
+        left: Math.random() * width,
+        top: Math.random() * height,
+        size: Math.random() * 3 + 1,
+        animatedOpacity: new Animated.Value(Math.random() * 0.3 + 0.1),
+        animatedY: new Animated.Value(0),
+        color: ['#8900b9', '#EC4899', '#8B5CF6'][Math.floor(Math.random() * 3)],
+      })), []
+    );
+
+    React.useEffect(() => {
+      particles.forEach((particle) => {
+        // Floating animation
+        const floatAnimation = Animated.loop(
+          Animated.sequence([
+            Animated.timing(particle.animatedY, {
+              toValue: -15,
+              duration: 3000 + Math.random() * 2000,
+              useNativeDriver: true,
+            }),
+            Animated.timing(particle.animatedY, {
+              toValue: 15,
+              duration: 3000 + Math.random() * 2000,
+              useNativeDriver: true,
+            }),
+          ]),
+          { iterations: -1 }
+        );
+
+        // Opacity animation
+        const opacityAnimation = Animated.loop(
+          Animated.sequence([
+            Animated.timing(particle.animatedOpacity, {
+              toValue: 0.4,
+              duration: 2500,
+              useNativeDriver: true,
+            }),
+            Animated.timing(particle.animatedOpacity, {
+              toValue: 0.1,
+              duration: 2500,
+              useNativeDriver: true,
+            }),
+          ]),
+          { iterations: -1 }
+        );
+
+        // Start animations with random delays
+        setTimeout(() => {
+          floatAnimation.start();
+          opacityAnimation.start();
+        }, Math.random() * 2000);
+      });
+    }, [particles]);
+
+    return (
+      <View style={StyleSheet.absoluteFill}>
+        {particles.map((particle) => (
+          <Animated.View
+            key={particle.id}
+            style={{
+              position: 'absolute',
+              left: particle.left,
+              top: particle.top,
+              width: particle.size,
+              height: particle.size,
+              backgroundColor: particle.color,
+              borderRadius: particle.size / 2,
+              opacity: particle.animatedOpacity,
+              transform: [{ translateY: particle.animatedY }],
+            }}
+          />
+        ))}
+      </View>
+    );
+  };
 
   useEffect(() => {
     setLinks((prev) => {
@@ -135,7 +219,6 @@ export default function Post() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
   };
 
-
   const savePostToSupabase = async () => {
     if (!photoUri) {
       alert('No photo!');
@@ -147,7 +230,6 @@ export default function Post() {
     }
 
     try {
-      // Prepare file for upload
       setIsUploading(true);
       const photoUriStr = Array.isArray(photoUri) ? photoUri[0] : photoUri;
       const fileName = photoUriStr.split('/').pop() || `photo-${Date.now()}.jpg`;
@@ -156,7 +238,7 @@ export default function Post() {
         encoding: FileSystem.EncodingType.Base64,
       });
 
-      // MODERATION CHECK FIRST - BEFORE UPLOADING
+      // MODERATION CHECK
       try {
         console.log('Checking content moderation before upload...');
 
@@ -195,10 +277,9 @@ export default function Post() {
               detection.racy === "VERY_LIKELY";
 
             if (riskyContent) {
-              // STOP HERE - Don't upload the post
               alert("Content flagged as inappropriate and cannot be uploaded. Please try a different image.");
               setIsUploading(false);
-              return; // Exit function without uploading
+              return;
             } else {
               console.log('Content passed moderation checks - proceeding with upload');
             }
@@ -239,13 +320,11 @@ export default function Post() {
         return;
       }
 
-      // Get public URL
       const { data: publicUrlData } = supabase
         .storage
         .from('images')
         .getPublicUrl(filePath);
 
-      // Save post info to Supabase table
       const { data, error } = await supabase
         .from('posts')
         .insert([{
@@ -269,7 +348,6 @@ export default function Post() {
         return;
       }
 
-      // Success - post uploaded and saved
       router.replace("/(user)");
       setIsUploading(false);
       Toast.show({
@@ -278,7 +356,6 @@ export default function Post() {
         text2: "Your fit just hit the grid! 💯👗👟"
       });
 
-      // Reset form
       setLinks([{ link: '', title: '', image: '' }]);
       setCaption('');
       setSearchQuery('');
@@ -307,92 +384,230 @@ export default function Post() {
   });
 
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1, backgroundColor: 'black' }}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 24} // adjust if you have a header
-    >
-      <ScrollView
-        contentContainerStyle={[styles.scrollContainer, { minHeight: dynamicMinHeight, paddingBottom: 20 }]}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-      >
-        <View style={styles.image}>
-          <View style={{ flexDirection: 'row', width: '100%', justifyContent: 'space-between', marginBottom: 30, marginTop: 0 }}>
-            <TouchableOpacity
-              style={[styles.cancelButton, { marginLeft: 30, zIndex: 20 }]}
-              onPress={() => router.replace("/(user)/takePhoto")}
-            >
-              <AntDesign name="close" size={25} color={"white"} />
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[styles.postButton, { marginRight: 20, marginTop: 25, minWidth: 80, alignItems: 'center', justifyContent: 'center' }]}
-              onPress={savePostToSupabase}
-              disabled={isUploading}
-            >
-              {isUploading ? (
-                <ActivityIndicator color="#ffffffff" />
-              ) : (
-                <Text style={{ color: 'white', fontWeight: 'bold', fontSize: 18, textAlign: 'center' }}>
-                  Post
-                </Text>
-              )}
-            </TouchableOpacity>
-          </View>
+    <View style={styles.mainContainer}>
+      <ParticleBackground />
 
-          {photoUri ? (
-            <>
-              <Image
-                source={{ uri: Array.isArray(photoUri) ? photoUri[0] : photoUri }}
-                style={{ width: 220, height: 300, borderRadius: 20 }}
-              />
-              <TextInput
-                style={styles.input}
-                placeholder="What's on your mind?"
-                value={caption}
-                onChangeText={setCaption}
-                maxLength={100}
-                placeholderTextColor="#888"
-                multiline={false}
-                numberOfLines={1}
-                scrollEnabled={false}
-              />
-              <ScrollView horizontal={true} showsHorizontalScrollIndicator={false} style={{ marginTop: 20, marginBottom: 20 }}>
-                <View style={styles.styleBubblesContainer}>
-                  {[
-                    { emoji: '👔', style: 'Business', color: '#3B82F6' },
-                    { emoji: '👗', style: 'Elegant', color: '#EC4899' },
-                    { emoji: '👟', style: 'Casual', color: '#10B981' },
-                    { emoji: '🔥', style: 'Streetwear', color: '#F59E0B' },
-                    { emoji: '🌟', style: 'Glam', color: '#8B5CF6' },
-                    { emoji: '🎨', style: 'Artistic', color: '#EF4444' },
-                    { emoji: '🏖️', style: 'Beach', color: '#06B6D4' },
-                    { emoji: '🎭', style: 'Vintage', color: '#84CC16' },
-                    { emoji: '⚡', style: 'Edgy', color: '#6B7280' },
-                    { emoji: '🌸', style: 'Soft', color: '#F472B6' },
-                    { emoji: '🖤', style: 'Gothic', color: '#1F2937' },
-                    { emoji: '☀️', style: 'Summer', color: '#FBBF24' }
-                  ].map((item, index) => (
-                    <TouchableOpacity
-                      key={index}
-                      style={[
-                        styles.styleBubble,
-                        {
-                          backgroundColor: item.color,
-                          opacity: selectedStyles.includes(item.style) ? 1 : 0.7
-                        }
-                      ]}
-                      onPress={() => toggleStyle(item.style)}
-                      activeOpacity={0.8}
-                    >
-                      <Text style={styles.bubbleEmoji}>{item.emoji}</Text>
-                      <Text style={styles.bubbleText}>{item.style}</Text>
-                    </TouchableOpacity>
-                  ))}
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 24}
+      >
+        <ScrollView
+          contentContainerStyle={[styles.scrollContainer, { minHeight: dynamicMinHeight, paddingBottom: 20 }]}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          {/* Enhanced Header */}
+          <BlurView intensity={20} tint="dark" style={styles.headerContainer}>
+            <View style={styles.headerContent}>
+              <TouchableOpacity
+                style={styles.cancelButton}
+                onPress={() => router.replace("/(user)/takePhoto")}
+                activeOpacity={0.8}
+              >
+                <View style={styles.cancelButtonContainer}>
+                  <AntDesign name="close" size={22} color="white" />
                 </View>
-              </ScrollView>
-              <View style={{ alignItems: 'flex-start' }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 10 }}>
+              </TouchableOpacity>
+
+              <Text style={styles.headerTitle}>Create Post</Text>
+
+              <TouchableOpacity
+                style={styles.postButton}
+                onPress={savePostToSupabase}
+                disabled={isUploading}
+                activeOpacity={0.8}
+              >
+                <LinearGradient
+                  colors={isUploading ? ['#666', '#888'] : ['#8900b9', '#600069ff']}
+                  style={styles.postButtonGradient}
+                >
+                  {isUploading ? (
+                    <ActivityIndicator color="white" size="small" />
+                  ) : (
+                    <>
+                      <Text style={styles.postButtonText}>Post</Text>
+                      <Ionicons name="send" size={16} color="white" />
+                    </>
+                  )}
+                </LinearGradient>
+              </TouchableOpacity>
+            </View>
+          </BlurView>
+
+          <View style={styles.contentContainer}>
+            {photoUri ? (
+              <>
+                {/* Enhanced Photo Container */}
+                <BlurView intensity={15} tint="dark" style={styles.photoContainer}>
+                  <LinearGradient
+                    colors={['rgba(137, 0, 185, 0.1)', 'transparent']}
+                    style={styles.photoGradient}
+                  >
+                    <View style={styles.imageWrapper}>
+                      <Image
+                        source={{ uri: Array.isArray(photoUri) ? photoUri[0] : photoUri }}
+                        style={styles.mainImage}
+                      />
+                      <LinearGradient
+                        colors={['transparent', 'rgba(0,0,0,0.3)']}
+                        style={styles.imageOverlay}
+                      />
+                    </View>
+                  </LinearGradient>
+                </BlurView>
+
+                {/* Enhanced Caption Input */}
+                <BlurView intensity={15} tint="dark" style={styles.captionContainer}>
+                  <TextInput
+                    style={styles.captionInput}
+                    placeholder="What's on your mind? ✨"
+                    value={caption}
+                    onChangeText={setCaption}
+                    maxLength={100}
+                    placeholderTextColor="rgba(255,255,255,0.5)"
+                    multiline={false}
+                    numberOfLines={1}
+                    scrollEnabled={false}
+                  />
+                  <Text style={styles.characterCount}>{caption.length}/100</Text>
+                </BlurView>
+
+                {/* Enhanced Style Bubbles */}
+                <View style={styles.sectionContainer}>
+                  <Text style={styles.sectionTitle}>🎨 Style Tags</Text>
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    style={styles.styleBubblesScroll}
+                    contentContainerStyle={styles.styleBubblesContent}
+                  >
+                    {[
+                      { emoji: '👔', style: 'Business', color: '#3B82F6' },
+                      { emoji: '👗', style: 'Elegant', color: '#EC4899' },
+                      { emoji: '👟', style: 'Casual', color: '#10B981' },
+                      { emoji: '🔥', style: 'Streetwear', color: '#F59E0B' },
+                      { emoji: '🌟', style: 'Glam', color: '#8B5CF6' },
+                      { emoji: '🎨', style: 'Artistic', color: '#EF4444' },
+                      { emoji: '🏖️', style: 'Beach', color: '#06B6D4' },
+                      { emoji: '🎭', style: 'Vintage', color: '#84CC16' },
+                      { emoji: '⚡', style: 'Edgy', color: '#6B7280' },
+                      { emoji: '🌸', style: 'Soft', color: '#F472B6' },
+                      { emoji: '🖤', style: 'Gothic', color: '#1F2937' },
+                      { emoji: '☀️', style: 'Summer', color: '#FBBF24' }
+                    ].map((item, index) => (
+                      <TouchableOpacity
+                        key={index}
+                        style={[
+                          styles.styleBubble,
+                          {
+                            backgroundColor: selectedStyles.includes(item.style) ? item.color : 'rgba(255,255,255,0.1)',
+                            borderColor: item.color,
+                            borderWidth: selectedStyles.includes(item.style) ? 2 : 1,
+                          }
+                        ]}
+                        onPress={() => toggleStyle(item.style)}
+                        activeOpacity={0.8}
+                      >
+                        <Text style={styles.bubbleEmoji}>{item.emoji}</Text>
+                        <Text style={[
+                          styles.bubbleText,
+                          { color: selectedStyles.includes(item.style) ? 'white' : 'rgba(255,255,255,0.8)' }
+                        ]}>
+                          {item.style}
+                        </Text>
+                        {selectedStyles.includes(item.style) && (
+                          <Ionicons name="checkmark" size={14} color="white" style={{ marginLeft: 4 }} />
+                        )}
+                      </TouchableOpacity>
+                    ))}
+                  </ScrollView>
+                </View>
+
+                {/* Enhanced Search Section */}
+                <View style={styles.sectionContainer}>
+                  <Text style={styles.sectionTitle}>🛍️ Product Search</Text>
+
+                  <BlurView intensity={15} tint="dark" style={styles.searchContainer}>
+                    <View style={styles.searchInputContainer}>
+                      <Ionicons name="search" size={20} color="rgba(255,255,255,0.6)" style={styles.searchIcon} />
+                      <TextInput
+                        style={styles.searchInput}
+                        placeholder="What are you wearing?"
+                        placeholderTextColor="rgba(255,255,255,0.5)"
+                        value={searchQuery}
+                        onChangeText={text => {
+                          setSearchQuery(text);
+                          runSearch(text);
+                        }}
+                        returnKeyType="search"
+                      />
+                      {searchLoading && (
+                        <ActivityIndicator size="small" color="#8900b9" style={styles.searchLoader} />
+                      )}
+                    </View>
+                  </BlurView>
+
+                  {/* Enhanced Search Results */}
+                  {searchResults.length > 0 && (
+                    <View style={styles.searchResultsContainer}>
+                      {searchResults.slice(0, 5).map((item, idx) => {
+                        const title = item.title;
+                        const imgSrc = item.pagemap?.cse_thumbnail?.[0]?.src || item.link;
+                        const website = item.displayLink || item.formattedUrl || '';
+                        return (
+                          <BlurView key={item.cacheId || item.link || idx} intensity={10} tint="dark" style={styles.searchResultItem}>
+                            <Image
+                              source={{ uri: imgSrc }}
+                              style={styles.searchResultImage}
+                              resizeMode="cover"
+                            />
+                            <View style={styles.searchResultContent}>
+                              <Text style={styles.searchResultTitle} numberOfLines={1} ellipsizeMode="tail">
+                                {title}
+                              </Text>
+                              <Text style={styles.searchResultWebsite} numberOfLines={1} ellipsizeMode="tail">
+                                {website}
+                              </Text>
+                            </View>
+                            <TouchableOpacity
+                              onPress={() => {
+                                setLinks(prev =>
+                                  insertLinkToInputs(
+                                    prev,
+                                    item.image?.contextLink || '',
+                                    item.title,
+                                    item.link
+                                  )
+                                );
+                                Toast.show({
+                                  type: 'success',
+                                  text1: 'Link selected ✨',
+                                  text2: `Added from ${website}`,
+                                });
+                              }}
+                              style={styles.selectButton}
+                              activeOpacity={0.8}
+                            >
+                              <LinearGradient
+                                colors={['#8900b9', '#EC4899']}
+                                style={styles.selectButtonGradient}
+                              >
+                                <Text style={styles.selectButtonText}>Select</Text>
+                                <Ionicons name="add" size={14} color="white" />
+                              </LinearGradient>
+                            </TouchableOpacity>
+                          </BlurView>
+                        );
+                      })}
+                    </View>
+                  )}
+                </View>
+
+                {/* Enhanced Options */}
+                <BlurView intensity={15} tint="dark" style={styles.optionsContainer}>
+                  <Text style={styles.sectionTitle}>🎯 Post Options</Text>
+
                   <TouchableOpacity
                     activeOpacity={0.8}
                     onPress={() => {
@@ -402,221 +617,421 @@ export default function Post() {
                         scaleWeekly.value = withSpring(1);
                       });
                     }}
+                    style={styles.optionRow}
                   >
-                    <Animated.View style={[styles.themeToggle, animatedStyleWeekly]}>
+                    <Animated.View style={[styles.optionToggle, animatedStyleWeekly, {
+                      backgroundColor: isWeeklyTheme ? '#57B9FF' : 'rgba(255,255,255,0.1)',
+                      borderColor: '#57B9FF'
+                    }]}>
                       {isWeeklyTheme && (
-                        <MaterialCommunityIcons name="star-four-points" size={22} color="white" />
+                        <MaterialCommunityIcons name="star-four-points" size={18} color="white" />
                       )}
                     </Animated.View>
+                    <View style={styles.optionTextContainer}>
+                      <Text style={styles.optionTitle}>Weekly Theme</Text>
+                      <Text style={styles.optionSubtitle}>Join the weekly style challenge</Text>
+                    </View>
                   </TouchableOpacity>
-                  <Text style={{ color: 'white', fontSize: 17, marginLeft: 8 }}>Weekly Theme</Text>
-                </View>
 
-                <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 10 }}>
                   <TouchableOpacity
                     activeOpacity={0.8}
                     onPress={() => {
                       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Rigid);
-                      setIsSnatchCircle((prev) => !prev);
+                      setIsSnatchCircle(!isSnatchCircle);
                       scaleCircle.value = withSpring(1.2, { damping: 5 }, () => {
                         scaleCircle.value = withSpring(1);
                       });
                     }}
+                    style={styles.optionRow}
                   >
-                    <Animated.View style={[styles.circleToggle, animatedStyleCircle]}>
+                    <Animated.View style={[styles.optionToggle, animatedStyleCircle, {
+                      backgroundColor: isSnatchCircle ? '#EC4899' : 'rgba(255,255,255,0.1)',
+                      borderColor: '#EC4899'
+                    }]}>
                       {isSnatchCircle && (
-                        <MaterialCommunityIcons name="star-four-points" size={22} color="white" />
+                        <MaterialCommunityIcons name="star-four-points" size={18} color="white" />
                       )}
                     </Animated.View>
+                    <View style={styles.optionTextContainer}>
+                      <Text style={styles.optionTitle}>Snatch Circle</Text>
+                      <Text style={styles.optionSubtitle}>Share with close friends only</Text>
+                    </View>
                   </TouchableOpacity>
-                  <Text style={{ color: 'white', fontSize: 17, marginLeft: 8 }}>Snatch Circle</Text>
-                </View>
-              </View>
+                </BlurView>
 
-              {/*Search Bar*/}
-              <TextInput
-                style={{
-                  width: '90%',
-                  marginTop: 40,
-                  backgroundColor: '#2a2a2a',
-                  color: '#fff',
-                  fontSize: 18,
-                  paddingVertical: 14,
-                  paddingHorizontal: 25,
-                  borderRadius: 30,
-                  borderWidth: 2,
-                  borderColor: '#8900b9',
-                  shadowColor: '#8900b9',
-                  shadowOffset: { width: 0, height: 4 },
-                  shadowOpacity: 0.5,
-                  shadowRadius: 8,
-                  elevation: 8,
-                  letterSpacing: 0.5,
-                  fontWeight: '600',
-                  textShadowColor: 'rgba(0,0,0,0.4)',
-                  textShadowOffset: { width: 0, height: 1 },
-                  textShadowRadius: 1,
-                }}
-                placeholder="What are you wearing?"
-                placeholderTextColor="gray"
-                value={searchQuery}
-                onChangeText={text => {
-                  setSearchQuery(text);
-                  runSearch(text);
-                }}
-                returnKeyType="search"
-              />
+                {/* Enhanced Product Links */}
+                {links.some(link => link.link.trim()) && (
+                  <View style={styles.sectionContainer}>
+                    <Text style={styles.sectionTitle}>🔗 Selected Products ({links.filter(l => l.link.trim()).length})</Text>
 
-              {searchLoading && <ActivityIndicator size="small" color="#8900b9" style={{ marginTop: 10 }} />}
-
-              {searchResults.length > 0 && (
-                <View style={{ width: '100%', marginTop: 10 }}>
-                  {searchResults.slice(0, 5).map((item, idx) => {
-                    const title = item.title;
-                    const imgSrc = item.pagemap?.cse_thumbnail?.[0]?.src || item.link;
-                    const website = item.displayLink || item.formattedUrl || '';
-                    return (
-                      <View
-                        key={item.cacheId || item.link || idx}
-                        style={{
-                          flexDirection: 'row',
-                          width: 300,
-                          alignItems: 'center',
-                          marginBottom: 8,
-                          backgroundColor: '#1e1e1e',
-                          borderRadius: 17,
-                          padding: 10,
-                          marginHorizontal: '5%',
-                        }}
-                      >
-                        <Image
-                          source={{ uri: imgSrc }}
-                          style={{
-                            width: 40,
-                            height: 40,
-                            borderRadius: 8,
-                            marginRight: 10,
-                            backgroundColor: '#333',
-                          }}
-                          resizeMode="cover"
-                        />
-                        <View style={{ flex: 1, justifyContent: 'center', backgroundColor: 'transparent' }}>
-                          <Text
-                            style={{
-                              color: 'white',
-                              fontWeight: '700',
-                              fontSize: 14,
-                              marginBottom: 2,
+                    {links.map((part, idx) => {
+                      if (!part.link.trim()) return null;
+                      return (
+                        <BlurView key={idx} intensity={10} tint="dark" style={styles.productLinkItem}>
+                          <View style={styles.productLinkContent}>
+                            <Text style={styles.productLinkTitle} numberOfLines={1}>
+                              {part.title || `Product ${idx + 1}`}
+                            </Text>
+                            <Text style={styles.productLinkUrl} numberOfLines={1}>
+                              {part.link}
+                            </Text>
+                          </View>
+                          <TouchableOpacity
+                            onPress={() => {
+                              setLinks(prev => {
+                                const newLinks = prev.filter((_, i) => i !== idx);
+                                if (newLinks.length === 0 || newLinks.every(l => l.link.trim())) {
+                                  newLinks.push({ link: '', title: '', image: '' });
+                                }
+                                return newLinks;
+                              });
                             }}
-                            numberOfLines={1}
-                            ellipsizeMode="tail"
+                            style={styles.removeButton}
+                            activeOpacity={0.7}
                           >
-                            {title}
-                          </Text>
-                          <Text
-                            style={{
-                              color: '#bbb',
-                              fontSize: 11,
-                              fontStyle: 'italic',
-                            }}
-                            numberOfLines={1}
-                            ellipsizeMode="tail"
-                          >
-                            {website}
-                          </Text>
-                        </View>
-                        <TouchableOpacity
-                          onPress={() => {
-                            setLinks(prev =>
-                              insertLinkToInputs(
-                                prev,
-                                item.image?.contextLink || '', // product link
-                                item.title,
-                                item.link // image link
-                              )
-                            );
-                            Toast.show({
-                              type: 'success',
-                              text1: 'Link selected',
-                              text2: `Added from ${website}`,
-                            });
-                          }}
-                          style={{
-                            backgroundColor: '#8900b9',
-                            paddingVertical: 6,
-                            paddingHorizontal: 12,
-                            borderRadius: 16,
-                            justifyContent: 'center',
-                            alignItems: 'center',
-                            marginLeft: 6,
-                          }}
-                          activeOpacity={0.8}
-                        >
-                          <Text style={{ color: 'white', fontWeight: '600', fontSize: 12 }}>
-                            Select
-                          </Text>
-                        </TouchableOpacity>
-                      </View>
-                    );
-                  })}
-                </View>
-              )}
-              {/* Number Selector */}
-              <View style={styles.selectorRow}>
-                <Text style={styles.selectorLabel}>Parts: {numParts}</Text>
-              </View>
-              {/* Outfit Links */}
-              {links.map((part, idx) => (
-                <View key={idx} style={styles.linkInputRow}>
-                  <TextInput
-                    style={styles.linkInput}
-                    placeholder={`Link for part ${idx + 1}`}
-                    value={part.title || part.link}
-                    editable={false}
-                    selectTextOnFocus={false}
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    placeholderTextColor="#b5b5b5"
-                  />
-                  {/* Remove button, only show if part is filled */}
-                  {part.link.trim() !== '' && (
-                    <TouchableOpacity
-                      onPress={() => {
-                        setLinks(prev => {
-                          // Remove the selected part and always keep at least one empty input
-                          const newLinks = prev.filter((_, i) => i !== idx);
-                          if (newLinks.length === 0 || newLinks.every(l => l.link.trim())) {
-                            newLinks.push({ link: '', title: '', image: '' });
-                          }
-                          return newLinks;
-                        });
-                      }}
-                      style={{
-                        marginLeft: 0,
-                        backgroundColor: '#8900b9',
-                        borderRadius: 16,
-                        padding: 6,
-                        justifyContent: 'center',
-                        alignItems: 'center',
-                      }}
-                      activeOpacity={0.7}
-                    >
-                      <AntDesign name="close" size={18} color="white" />
-                    </TouchableOpacity>
-                  )}
-                </View>
-              ))}
-            </>
-          ) : (
-            <Text style={{ color: 'white', textAlign: 'center' }}>No photo found</Text>
-          )}
-        </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+                            <AntDesign name="close" size={16} color="white" />
+                          </TouchableOpacity>
+                        </BlurView>
+                      );
+                    })}
+                  </View>
+                )}
+              </>
+            ) : (
+              <BlurView intensity={20} tint="dark" style={styles.noPhotoContainer}>
+                <Ionicons name="image-outline" size={80} color="rgba(255,255,255,0.5)" />
+                <Text style={styles.noPhotoText}>No photo found</Text>
+              </BlurView>
+            )}
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  mainContainer: {
+    flex: 1,
+    backgroundColor: 'black',
+  },
+  headerContainer: {
+    marginTop: Platform.OS === 'ios' ? 50 : 30,
+    marginHorizontal: 10,
+    borderRadius: 40,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.1)',
+    marginBottom: 20,
+    width: 350
+  },
+  headerContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: 15,
+    backgroundColor: 'transparent',
+  },
+  cancelButton: {
+    width: 40,
+    height: 40,
+  },
+  cancelButtonContainer: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: 'rgba(255,255,255,0.1)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.2)',
+  },
+  headerTitle: {
+    color: 'white',
+    fontSize: 20,
+    fontWeight: 'bold',
+  },
+  postButton: {
+    borderRadius: 20,
+    overflow: 'hidden',
+  },
+  postButtonGradient: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    gap: 8,
+  },
+  postButtonText: {
+    color: 'white',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  contentContainer: {
+    paddingHorizontal: 10,
+    alignItems: 'center',
+  },
+  photoContainer: {
+    borderRadius: 25,
+    overflow: 'hidden',
+    marginBottom: 20,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.1)',
+  },
+  photoGradient: {
+    padding: 20,
+    alignItems: 'center',
+  },
+  imageWrapper: {
+    borderRadius: 20,
+    overflow: 'hidden',
+    shadowColor: '#8900b9',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.3,
+    shadowRadius: 15,
+    elevation: 10,
+  },
+  mainImage: {
+    width: 250,
+    height: 320,
+    borderRadius: 20,
+  },
+  imageOverlay: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    height: '30%',
+  },
+  captionContainer: {
+    width: '100%',
+    borderRadius: 20,
+    overflow: 'hidden',
+    marginBottom: 20,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.1)',
+  },
+  captionInput: {
+    padding: 20,
+    fontSize: 16,
+    color: 'white',
+    textAlign: 'center',
+    backgroundColor: 'transparent',
+  },
+  characterCount: {
+    textAlign: 'right',
+    paddingHorizontal: 20,
+    paddingBottom: 15,
+    color: 'rgba(255,255,255,0.5)',
+    fontSize: 12,
+  },
+  sectionContainer: {
+    width: '100%',
+    marginBottom: 25,
+  },
+  sectionTitle: {
+    color: 'white',
+    fontSize: 18,
+    fontWeight: 'bold',
+    marginBottom: 15,
+    textAlign: 'center',
+  },
+  styleBubblesScroll: {
+    marginBottom: 10,
+  },
+  styleBubblesContent: {
+    paddingHorizontal: 15,
+    gap: 12,
+  },
+  styleBubble: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 10,
+    paddingHorizontal: 15,
+    borderRadius: 25,
+    marginRight: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 3.84,
+    elevation: 5,
+  },
+  bubbleEmoji: {
+    fontSize: 16,
+    marginRight: 8,
+  },
+  bubbleText: {
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  optionsContainer: {
+    width: 300,
+    borderRadius: 20,
+    overflow: 'hidden',
+    marginBottom: 25,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.1)',
+    padding: 20,
+  },
+  optionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 15,
+    backgroundColor: 'transparent',
+  },
+  optionToggle: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 2,
+    marginRight: 15,
+  },
+  optionTextContainer: {
+    flex: 1,
+    backgroundColor: 'transparent',
+  },
+  optionTitle: {
+    color: 'white',
+    fontSize: 16,
+    fontWeight: '600',
+    marginBottom: 2,
+  },
+  optionSubtitle: {
+    color: 'rgba(255,255,255,0.6)',
+    fontSize: 13,
+  },
+  searchContainer: {
+    borderRadius: 20,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.1)',
+    marginBottom: 15,
+    marginHorizontal: -40,
+  },
+  searchInputContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingVertical: 15,
+    backgroundColor: 'transparent',
+  },
+  searchIcon: {
+    marginRight: 12,
+  },
+  searchInput: {
+    flex: 1,
+    color: 'white',
+    fontSize: 16,
+    backgroundColor: 'transparent',
+  },
+  searchLoader: {
+    marginLeft: 10,
+  },
+  searchResultsContainer: {
+    gap: 10,
+  },
+  searchResultItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: 15,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.1)',
+    padding: 12,
+  },
+  searchResultImage: {
+    width: 45,
+    height: 45,
+    borderRadius: 10,
+    marginRight: 12,
+    backgroundColor: '#333',
+  },
+  searchResultContent: {
+    flex: 1,
+    backgroundColor: 'transparent',
+  },
+  searchResultTitle: {
+    color: 'white',
+    fontWeight: '600',
+    fontSize: 14,
+    marginBottom: 2,
+  },
+  searchResultWebsite: {
+    color: 'rgba(255,255,255,0.6)',
+    fontSize: 12,
+  },
+  selectButton: {
+    borderRadius: 15,
+    overflow: 'hidden',
+  },
+  selectButtonGradient: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    gap: 4,
+  },
+  selectButtonText: {
+    color: 'white',
+    fontWeight: '600',
+    fontSize: 12,
+  },
+  productLinkItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: 15,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.1)',
+    padding: 15,
+    marginBottom: 10,
+  },
+  productLinkContent: {
+    flex: 1,
+    backgroundColor: 'transparent',
+  },
+  productLinkTitle: {
+    color: 'white',
+    fontWeight: '600',
+    fontSize: 14,
+    marginBottom: 2,
+  },
+  productLinkUrl: {
+    color: 'rgba(255,255,255,0.6)',
+    fontSize: 12,
+  },
+  removeButton: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: 'rgba(255,0,0,0.2)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(255,0,0,0.3)',
+  },
+  noPhotoContainer: {
+    padding: 60,
+    borderRadius: 25,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.1)',
+  },
+  noPhotoText: {
+    color: 'rgba(255,255,255,0.5)',
+    fontSize: 18,
+    marginTop: 20,
+    textAlign: 'center',
+  },
+
+  // Legacy styles for compatibility
+  scrollContainer: {
+    alignItems: 'center',
+    paddingTop: 0,
+    backgroundColor: 'transparent',
+  },
   container: {
     flex: 1,
     alignItems: 'center',
@@ -681,27 +1096,12 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontSize: 16,
   },
-  cancelButton: {
-    padding: 10, borderRadius: 100, opacity: 30, marginTop: 55, marginBottom: 30,
-  },
-  scrollContainer: {
-    alignItems: 'center',
-    paddingTop: 0,
-    backgroundColor: 'black',
-  },
   linkInputRow: {
     flexDirection: 'row',
     alignItems: 'center',
     width: '80%',
     marginTop: 10,
     marginBottom: 4,
-  },
-  postButton: {
-    backgroundColor: '#8900b9',
-    borderRadius: 32,
-    paddingVertical: 10,
-    paddingHorizontal: 30,
-    alignSelf: 'center',
   },
   themeToggle: {
     width: 34,
@@ -750,27 +1150,5 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     paddingHorizontal: 15,
     gap: 12,
-  },
-  styleBubble: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderRadius: 20,
-    marginRight: 8,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.25,
-    shadowRadius: 3.84,
-    elevation: 5,
-  },
-  bubbleEmoji: {
-    fontSize: 16,
-    marginRight: 6,
-  },
-  bubbleText: {
-    color: 'white',
-    fontSize: 14,
-    fontWeight: '600',
   },
 });

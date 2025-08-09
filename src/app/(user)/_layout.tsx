@@ -4,7 +4,7 @@ import { Link, Stack, Tabs } from 'expo-router';
 import { StyleSheet, View, Text } from 'react-native';
 
 import Colors from '@/constants/Colors';
-import { useColorScheme } from '@components/useColorScheme';
+import { useColorScheme } from 'react-native';
 import { Entypo, FontAwesome5, MaterialCommunityIcons } from '@expo/vector-icons';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { BlurView } from 'expo-blur';

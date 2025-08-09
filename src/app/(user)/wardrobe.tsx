@@ -3,7 +3,7 @@ import { Image } from 'react-native';
 import EditScreenInfo from '@/components/EditScreenInfo';
 import { Text, View } from '@/components/Themed';
 import { useGetSaved } from '@/api/saved';
-import { Ionicons, MaterialIcons } from '@expo/vector-icons';
+import { Ionicons, MaterialIcons, FontAwesome5, Feather } from '@expo/vector-icons';
 import { supabase } from '@/lib/supabase';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Avatar from '@/components/Avatar';
@@ -13,6 +13,8 @@ import { Tables } from '@/types/types';
 import Post from '@/components/Post';
 import { Stack } from 'expo-router';
 import { useTheme } from '@react-navigation/native';
+import { BlurView } from 'expo-blur';
+import * as Haptics from 'expo-haptics';
 
 type SavedType = Tables<'saved'>;
 type PostType = Tables<'posts'> & {
@@ -33,6 +35,13 @@ type SavedPostWithPost = SavedType &
   }
 };
 
+type OutfitPart = {
+  image: string;
+  title: string;
+  link: string;
+  type: string;
+};
+
 export default function Wardrobe() {
   const { session, profile, isAdmin } = useAuth();
   const { data: posts, isLoading, error } = useGetSaved();
@@ -40,9 +49,24 @@ export default function Wardrobe() {
   const [search, setSearch] = useState('');
   const [sortAsc, setSortAsc] = useState(true);
   const [generatorVisible, setGeneratorVisible] = useState(false);
-  const [generatedOutfit, setGeneratedOutfit] = useState<{ image: string; title: string; link: string }[]>([]);
-  // const [posts, setPosts] = useState<any[]>([]);
+  const [generatedOutfit, setGeneratedOutfit] = useState<OutfitPart[]>([]);
+  const [selectedPart, setSelectedPart] = useState<OutfitPart | null>(null);
+  const [partDetailsVisible, setPartDetailsVisible] = useState(false);
+
+  // Animation values for the slider
+  const sliderAnim = useRef(new Animated.Value(0)).current; // 0 = saved, 1 = parts
+  const scaleAnim1 = useRef(new Animated.Value(1)).current;
+  const scaleAnim2 = useRef(new Animated.Value(0.95)).current;
+  const opacityAnim1 = useRef(new Animated.Value(1)).current;
+  const opacityAnim2 = useRef(new Animated.Value(0.6)).current;
+
+  // Animation values for part details modal
+  const detailsSlideAnim = useRef(new Animated.Value(Dimensions.get('window').height)).current;
+  const detailsOpacityAnim = useRef(new Animated.Value(0)).current;
+  const detailsScaleAnim = useRef(new Animated.Value(0.9)).current;
+
   const queryClient = useQueryClient();
+
   useEffect(() => {
     const channels = supabase.channel('saved-all-channel')
       .on(
@@ -58,15 +82,110 @@ export default function Wardrobe() {
     }
   }, []);
 
-  const handleGenerateOutfit = () => {
-    // Define which types you want in an outfit
-    const requiredTypes = ['top', 'bottom', 'shoes']; // add more as needed
+  // Animate part details modal
+  const showPartDetails = (part: OutfitPart) => {
+    setSelectedPart(part);
+    setPartDetailsVisible(true);
 
-    const selection: typeof allParts = [];
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+
+    Animated.parallel([
+      Animated.spring(detailsSlideAnim, {
+        toValue: 0,
+        useNativeDriver: true,
+        tension: 100,
+        friction: 8,
+      }),
+      Animated.timing(detailsOpacityAnim, {
+        toValue: 1,
+        duration: 300,
+        useNativeDriver: true,
+      }),
+      Animated.spring(detailsScaleAnim, {
+        toValue: 1,
+        useNativeDriver: true,
+        tension: 100,
+        friction: 8,
+      }),
+    ]).start();
+  };
+
+  const hidePartDetails = () => {
+    Animated.parallel([
+      Animated.timing(detailsSlideAnim, {
+        toValue: Dimensions.get('window').height,
+        duration: 250,
+        useNativeDriver: true,
+      }),
+      Animated.timing(detailsOpacityAnim, {
+        toValue: 0,
+        duration: 250,
+        useNativeDriver: true,
+      }),
+      Animated.spring(detailsScaleAnim, {
+        toValue: 0.9,
+        useNativeDriver: true,
+        tension: 100,
+        friction: 8,
+      }),
+    ]).start(() => {
+      setPartDetailsVisible(false);
+      setSelectedPart(null);
+    });
+  };
+
+  // Animate slider when section changes
+  const animateSlider = (toSection: 'saved' | 'parts') => {
+    const toValue = toSection === 'saved' ? 0 : 1;
+
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+
+    Animated.parallel([
+      Animated.spring(sliderAnim, {
+        toValue,
+        useNativeDriver: false,
+        tension: 100,
+        friction: 8,
+      }),
+      // Scale animations
+      Animated.spring(scaleAnim1, {
+        toValue: toSection === 'saved' ? 1 : 0.95,
+        useNativeDriver: true,
+        tension: 100,
+        friction: 8,
+      }),
+      Animated.spring(scaleAnim2, {
+        toValue: toSection === 'parts' ? 1 : 0.95,
+        useNativeDriver: true,
+        tension: 100,
+        friction: 8,
+      }),
+      // Opacity animations
+      Animated.timing(opacityAnim1, {
+        toValue: toSection === 'saved' ? 1 : 0.6,
+        duration: 200,
+        useNativeDriver: true,
+      }),
+      Animated.timing(opacityAnim2, {
+        toValue: toSection === 'parts' ? 1 : 0.6,
+        duration: 200,
+        useNativeDriver: true,
+      }),
+    ]).start();
+  };
+
+  const handleSectionChange = (section: 'saved' | 'parts') => {
+    setSelectedSection(section);
+    animateSlider(section);
+  };
+
+  const handleGenerateOutfit = () => {
+    const requiredTypes = ['top', 'bottom', 'shoes'];
+    const selection: OutfitPart[] = [];
+
     requiredTypes.forEach(type => {
       const options = partsByType[type];
       if (options && options.length > 0) {
-        // Pick a random part of this type
         const randomIdx = Math.floor(Math.random() * options.length);
         selection.push(options[randomIdx]);
       }
@@ -76,27 +195,43 @@ export default function Wardrobe() {
     setGeneratorVisible(true);
   };
 
+  const handleBuyNow = (link: string) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+    Linking.openURL(link);
+  };
+
   const allParts = (Array.isArray(posts) ? posts : [])
     .flatMap(item => {
-      const post = item.posts as PostType;
+      const post = item.posts as unknown as PostType;
       let images = post.product_image;
       let links = post.product_link;
       let titles = post.product_title;
-      if (typeof images === 'string') { try { images = JSON.parse(images); } catch { images = []; } }
-      if (typeof links === 'string') { try { links = JSON.parse(links); } catch { links = []; } }
-      if (typeof titles === 'string') { try { titles = JSON.parse(titles); } catch { titles = []; } }
-      return Array.isArray(images)
-        ? images.map((img, idx) => ({
+      const parsedImages: string[] =
+        typeof images === 'string'
+          ? (() => { try { return JSON.parse(images) as string[]; } catch { return []; } })()
+          : Array.isArray(images) ? images : [];
+
+      const parsedLinks: string[] =
+        typeof links === 'string'
+          ? (() => { try { return JSON.parse(links) as string[]; } catch { return []; } })()
+          : Array.isArray(links) ? links : [];
+
+      const parsedTitles: string[] =
+        typeof titles === 'string'
+          ? (() => { try { return JSON.parse(titles) as string[]; } catch { return []; } })()
+          : Array.isArray(titles) ? titles : [];
+
+      return Array.isArray(parsedImages)
+        ? parsedImages.map((img, idx) => ({
           image: img,
-          link: links?.[idx] || '',
-          title: titles?.[idx] || '',
-          type: guessType(titles?.[idx] || ''),
+          link: parsedLinks?.[idx] || '',
+          title: parsedTitles?.[idx] || '',
+          type: guessType(parsedTitles?.[idx] || ''),
         }))
         : [];
     })
     .filter(part => !!part.image && !!part.link && !!part.title);
 
-  // Filter by search
   const filteredParts = allParts.filter(part =>
     part.title.toLowerCase().includes(search.toLowerCase())
   );
@@ -104,23 +239,40 @@ export default function Wardrobe() {
   function guessType(title: string) {
     const t = title.toLowerCase();
     if (t.includes('shoe') || t.includes('sneaker') || t.includes('boot') || t.includes('air jordan') || t.includes('air force')) return 'shoes';
-    if (t.includes('pant') || t.includes('jean') || t.includes('short') || t.includes('skirt')) return 'bottom';
-    if (t.includes('shirt') || t.includes('tee') || t.includes('top') || t.includes('hoodie') || t.includes('jacket')) return 'top';
+    if (t.includes('pant') || t.includes('jean') || t.includes('shorts') || t.includes('skirt')) return 'bottom';
+    if (t.includes('shirt') || t.includes('tee') || t.includes('top') || t.includes('hoodie') || t.includes('jacket') || t.includes('short-sleeved')) return 'top';
     return 'other';
   }
 
-  const partsByType: { [type: string]: typeof allParts } = {};
+  const getTypeEmoji = (type: string) => {
+    switch (type) {
+      case 'top': return '👕';
+      case 'bottom': return '👖';
+      case 'shoes': return '👟';
+      case 'other': return '🎽';
+      default: return '👔';
+    }
+  };
+
+  const getTypeColor = (type: string) => {
+    switch (type) {
+      case 'top': return '#FF6B6B';
+      case 'bottom': return '#4ECDC4';
+      case 'shoes': return '#45B7D1';
+      case 'other': return '#FFA07A';
+      default: return '#8900b9';
+    }
+  };
+
+  const partsByType: { [type: string]: OutfitPart[] } = {};
   allParts.forEach(part => {
-    if (!part.type) return; // skip if no type
+    if (!part.type) return;
     if (!partsByType[part.type]) partsByType[part.type] = [];
     partsByType[part.type].push(part);
   });
 
-  // Sort
   filteredParts.sort((a, b) =>
-    sortAsc
-      ? a.title.localeCompare(b.title)
-      : b.title.localeCompare(a.title)
+    sortAsc ? a.title.localeCompare(b.title) : b.title.localeCompare(a.title)
   );
 
   function extractNameFromLink(link: string) {
@@ -134,60 +286,468 @@ export default function Wardrobe() {
       return link;
     }
   }
-  const {colors} = useTheme();
+
+  function extractBrandFromLink(link: string) {
+    try {
+      const url = new URL(link);
+      const hostname = url.hostname;
+
+      if (hostname.includes('nike.com')) return 'Nike';
+      if (hostname.includes('adidas.com')) return 'Adidas';
+      if (hostname.includes('amazon.com')) return 'Amazon';
+      if (hostname.includes('zara.com')) return 'Zara';
+      if (hostname.includes('hm.com')) return 'H&M';
+      if (hostname.includes('uniqlo.com')) return 'Uniqlo';
+      if (hostname.includes('gap.com')) return 'Gap';
+      if (hostname.includes('target.com')) return 'Target';
+
+      // Extract domain name as fallback
+      return hostname.replace('www.', '').split('.')[0].charAt(0).toUpperCase() + hostname.replace('www.', '').split('.')[0].slice(1);
+    } catch {
+      return 'Shop';
+    }
+  }
+
+  const { colors } = useTheme();
+
+  function generateRealisticDescription(title: string, type: string, brand: string) {
+    const t = title.toLowerCase();
+
+    // Specific product descriptions based on keywords
+    if (t.includes('nike') || t.includes('air jordan') || t.includes('air force')) {
+      return `Iconic Nike design with premium materials and superior comfort. Perfect for both athletic performance and street style.`;
+    }
+
+    if (t.includes('adidas')) {
+      return `Adidas quality with three-stripe heritage. Combines innovative technology with classic sporty aesthetics.`;
+    }
+
+    if (t.includes('hoodie') || t.includes('sweatshirt')) {
+      return `Cozy and versatile ${type} perfect for layering. Made with soft materials for all-day comfort and warmth.`;
+    }
+
+    if (t.includes('jeans') || t.includes('denim')) {
+      return `Classic denim construction with modern fit. Durable and timeless, these ${type}s work with any outfit.`;
+    }
+
+    if (t.includes('dress') || t.includes('skirt')) {
+      return `Elegant and flattering ${type} that transitions seamlessly from day to night. Perfect for making a statement.`;
+    }
+
+    if (t.includes('sneaker') || t.includes('shoe')) {
+      return `Comfortable and stylish footwear designed for both performance and fashion. Quality construction meets modern design.`;
+    }
+
+    if (t.includes('jacket') || t.includes('coat')) {
+      return `Stylish outerwear piece that adds sophistication to any look. Perfect for changing weather and seasons.`;
+    }
+
+    if (t.includes('shirt') || t.includes('tee') || t.includes('top')) {
+      return `Versatile ${type} that serves as a wardrobe essential. Quality fabric and cut for comfortable everyday wear.`;
+    }
+
+    if (t.includes('pants') || t.includes('trousers')) {
+      return `Well-tailored ${type} with a comfortable fit. Perfect for both casual and more polished occasions.`;
+    }
+
+    // Brand-specific descriptions
+    if (brand.toLowerCase().includes('zara')) {
+      return `Contemporary fashion piece with European styling. Trendy design that captures current fashion movements.`;
+    }
+
+    if (brand.toLowerCase().includes('h&m')) {
+      return `Affordable fashion with sustainable practices. Modern style that doesn't compromise on quality or ethics.`;
+    }
+
+    if (brand.toLowerCase().includes('uniqlo')) {
+      return `Japanese minimalist design with functional innovation. Simple, clean lines with attention to detail.`;
+    }
+
+    // Default descriptions by type
+    switch (type) {
+      case 'top':
+        return `Stylish ${type} piece that elevates your wardrobe. Comfortable fit with modern design elements.`;
+      case 'bottom':
+        return `Well-designed ${type} with excellent fit and durability. A versatile piece for your collection.`;
+      case 'shoes':
+        return `Quality footwear that combines comfort with style. Perfect for completing your outfit.`;
+      default:
+        return `High-quality ${type} piece that adds character to your wardrobe. Thoughtfully designed for modern living.`;
+    }
+  }
+
+  function generateRealisticFeatures(title: string, type: string, brand: string) {
+    const t = title.toLowerCase();
+    const features = [];
+
+    // Brand-based features
+    if (t.includes('nike') || t.includes('adidas')) {
+      features.push({ icon: 'flash', color: '#FFC107', text: 'Athletic Performance' });
+      features.push({ icon: 'star', color: '#FFD700', text: 'Premium Brand' });
+    } else if (brand.toLowerCase().includes('amazon')) {
+      features.push({ icon: 'flash', color: '#FFC107', text: 'Fast Shipping' });
+      features.push({ icon: 'shield-checkmark', color: '#4CAF50', text: 'Easy Returns' });
+    } else if (brand.toLowerCase().includes('zara') || brand.toLowerCase().includes('h&m')) {
+      features.push({ icon: 'trending-up', color: '#E91E63', text: 'Trending' });
+      features.push({ icon: 'leaf', color: '#4CAF50', text: 'Sustainable' });
+    } else if (brand.toLowerCase().includes('uniqlo')) {
+      features.push({ icon: 'checkmark-circle', color: '#4CAF50', text: 'Quality Basics' });
+      features.push({ icon: 'snow', color: '#00BCD4', text: 'Climate Tech' });
+    }
+
+    // Product type features
+    if (type === 'shoes') {
+      features.push({ icon: 'walk', color: '#FF6B6B', text: 'Comfortable Fit' });
+    } else if (type === 'top' && (t.includes('hoodie') || t.includes('sweatshirt'))) {
+      features.push({ icon: 'thermometer', color: '#FF9800', text: 'Warm & Cozy' });
+    } else if (type === 'bottom' && t.includes('jeans')) {
+      features.push({ icon: 'infinite', color: '#9C27B0', text: 'Durable' });
+    }
+
+    // Price point indicators (based on brand)
+    if (t.includes('nike') || t.includes('adidas') || brand.toLowerCase().includes('zara')) {
+      features.push({ icon: 'diamond', color: '#E91E63', text: 'Premium Quality' });
+    } else if (brand.toLowerCase().includes('target') || brand.toLowerCase().includes('h&m')) {
+      features.push({ icon: 'pricetag', color: '#4CAF50', text: 'Great Value' });
+    }
+
+    // Material-based features
+    if (t.includes('cotton')) {
+      features.push({ icon: 'leaf', color: '#4CAF50', text: 'Natural Cotton' });
+    } else if (t.includes('leather')) {
+      features.push({ icon: 'star', color: '#8D6E63', text: 'Genuine Leather' });
+    } else if (t.includes('denim')) {
+      features.push({ icon: 'shield', color: '#3F51B5', text: 'Durable Denim' });
+    }
+
+    // Seasonal features
+    const currentMonth = new Date().getMonth();
+    if (currentMonth >= 10 || currentMonth <= 2) { // Winter months
+      if (t.includes('jacket') || t.includes('coat') || t.includes('hoodie')) {
+        features.push({ icon: 'snow', color: '#00BCD4', text: 'Winter Ready' });
+      }
+    } else if (currentMonth >= 5 && currentMonth <= 8) { // Summer months
+      if (t.includes('shorts') || t.includes('tee') || t.includes('tank')) {
+        features.push({ icon: 'sunny', color: '#FFC107', text: 'Summer Style' });
+      }
+    }
+
+    // Default features if none match
+    if (features.length === 0) {
+      features.push({ icon: 'checkmark-circle', color: '#4CAF50', text: 'Quality Made' });
+      features.push({ icon: 'heart', color: '#E91E63', text: 'Customer Favorite' });
+    }
+
+    // Return max 3 features
+    return features.slice(0, 3);
+  }
+
+  function generateRealisticStats(title: string, brand: string) {
+    const t = title.toLowerCase();
+    const stats = [];
+
+    // Rating based on brand reputation
+    let rating = '4.2/5';
+    if (t.includes('nike') || t.includes('adidas')) {
+      rating = '4.7/5';
+    } else if (brand.toLowerCase().includes('zara') || brand.toLowerCase().includes('uniqlo')) {
+      rating = '4.5/5';
+    } else if (brand.toLowerCase().includes('amazon')) {
+      rating = '4.3/5';
+    } else if (brand.toLowerCase().includes('h&m') || brand.toLowerCase().includes('target')) {
+      rating = '4.1/5';
+    }
+
+    stats.push({ icon: 'star', color: '#FFD700', text: rating });
+
+    // Popularity indicator
+    if (t.includes('nike') || t.includes('adidas') || t.includes('air jordan')) {
+      stats.push({ icon: 'trending-up', color: '#4CAF50', text: 'Bestseller' });
+    } else if (t.includes('hoodie') || t.includes('jeans') || t.includes('sneaker')) {
+      stats.push({ icon: 'people', color: '#2196F3', text: 'Popular' });
+    } else {
+      stats.push({ icon: 'eye', color: '#9E9E9E', text: 'Viewed' });
+    }
+
+    // Special designations
+    if (brand.toLowerCase().includes('nike') || brand.toLowerCase().includes('adidas')) {
+      stats.push({ icon: 'medal', color: '#FF9800', text: 'Athletic' });
+    } else if (brand.toLowerCase().includes('zara')) {
+      stats.push({ icon: 'sparkles', color: '#E91E63', text: 'Trendy' });
+    } else if (brand.toLowerCase().includes('uniqlo')) {
+      stats.push({ icon: 'checkmark-done', color: '#4CAF50', text: 'Essential' });
+    } else {
+      stats.push({ icon: 'thumbs-up', color: '#2196F3', text: 'Recommended' });
+    }
+
+    return stats;
+  }
+
+  // Outfit Part Details Modal Component
+  const OutfitPartDetailsModal = () => (
+    <Modal
+      visible={partDetailsVisible}
+      transparent
+      animationType="none"
+      onRequestClose={hidePartDetails}
+    >
+      <Animated.View
+        style={[
+          styles.detailsModalOverlay,
+          { opacity: detailsOpacityAnim }
+        ]}
+      >
+        <TouchableWithoutFeedback onPress={hidePartDetails}>
+          <View style={styles.detailsModalBackdrop} />
+        </TouchableWithoutFeedback>
+
+        <Animated.View
+          style={[
+            styles.detailsModalContent,
+            {
+              transform: [
+                { translateY: detailsSlideAnim },
+                { scale: detailsScaleAnim }
+              ],
+            },
+          ]}
+        >
+          <BlurView intensity={40} tint="dark" style={styles.detailsBlur}>
+            {selectedPart && (() => {
+              const brand = extractBrandFromLink(selectedPart.link);
+              const features = generateRealisticFeatures(selectedPart.title, selectedPart.type, brand);
+              const stats = generateRealisticStats(selectedPart.title, brand);
+              const description = generateRealisticDescription(selectedPart.title, selectedPart.type, brand);
+
+              return (
+                <View style={styles.detailsContainer}>
+                  {/* Header - Fixed at top */}
+                  <View style={styles.detailsHeader}>
+                    <View style={styles.detailsHeaderLeft}>
+                      <View style={[styles.typeChip, { backgroundColor: getTypeColor(selectedPart.type) }]}>
+                        <Text style={styles.typeEmoji}>{getTypeEmoji(selectedPart.type)}</Text>
+                        <Text style={styles.typeText}>{selectedPart.type.toUpperCase()}</Text>
+                      </View>
+                    </View>
+                    <TouchableOpacity onPress={hidePartDetails} style={styles.detailsCloseButton}>
+                      <Ionicons name="close" size={24} color="white" />
+                    </TouchableOpacity>
+                  </View>
+
+                  {/* Scrollable Content */}
+                  <ScrollView
+                    style={styles.detailsScrollView}
+                    showsVerticalScrollIndicator={false}
+                    bounces={true}
+                    contentContainerStyle={styles.detailsScrollContent}
+                  >
+                    {/* Product Image */}
+                    <View style={styles.detailsImageContainer}>
+                      <Image
+                        source={{ uri: selectedPart.image }}
+                        style={styles.detailsImage}
+                        resizeMode="cover"
+                      />
+                      <View style={styles.imageOverlay}>
+                        <View style={styles.brandBadge}>
+                          <FontAwesome5 name="store" size={12} color="white" />
+                          <Text style={styles.brandText}>{brand}</Text>
+                        </View>
+                      </View>
+                    </View>
+
+                    {/* Product Info */}
+                    <View style={styles.detailsInfo}>
+                      <Text style={styles.detailsTitle}>{selectedPart.title}</Text>
+
+                      {/* Horizontally Scrollable Features */}
+                      <ScrollView
+                        horizontal
+                        showsHorizontalScrollIndicator={false}
+                        style={styles.detailsFeaturesScroll}
+                        contentContainerStyle={styles.detailsFeaturesContent}
+                      >
+                        {features.map((feature, idx) => (
+                          <View key={idx} style={styles.featureChip}>
+                            <Ionicons name={feature.icon as any} size={16} color={feature.color} />
+                            <Text style={styles.featureChipText}>{feature.text}</Text>
+                          </View>
+                        ))}
+                      </ScrollView>
+
+                      <View style={styles.detailsDescription}>
+                        <Text style={styles.descriptionText}>{description}</Text>
+                      </View>
+                    </View>
+
+                    {/* Quick Stats - Also scrollable horizontally */}
+                    <View style={styles.quickStatsContainer}>
+                      <Text style={styles.quickStatsTitle}>Product Stats</Text>
+                      <ScrollView
+                        horizontal
+                        showsHorizontalScrollIndicator={false}
+                        contentContainerStyle={styles.quickStatsContent}
+                      >
+                        {stats.map((stat, idx) => (
+                          <View key={idx} style={styles.statChip}>
+                            <Ionicons name={stat.icon as any} size={18} color={stat.color} />
+                            <Text style={styles.statChipText}>{stat.text}</Text>
+                          </View>
+                        ))}
+                      </ScrollView>
+                    </View>
+
+                    {/* Add some extra space at bottom for better scrolling */}
+                    <View style={styles.scrollBottomPadding} />
+                  </ScrollView>
+
+                  {/* Action Buttons - Fixed at bottom */}
+                  <View style={styles.detailsActions}>
+                    <TouchableOpacity
+                      style={styles.shareButton}
+                      onPress={() => {
+                        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                        // Add share functionality here
+                      }}
+                      activeOpacity={0.8}
+                    >
+                      <Ionicons name="share-outline" size={20} color="#8900b9" />
+                      <Text style={styles.shareButtonText}>Share</Text>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                      style={styles.buyButton}
+                      onPress={() => handleBuyNow(selectedPart.link)}
+                      activeOpacity={0.8}
+                    >
+                      <View style={styles.buyButtonContent}>
+                        <FontAwesome5 name="shopping-bag" size={20} color="white" />
+                        <Text style={styles.buyButtonText}>Buy Now</Text>
+                        <Ionicons name="arrow-forward" size={20} color="white" />
+                      </View>
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              );
+            })()}
+          </BlurView>
+        </Animated.View>
+      </Animated.View>
+    </Modal>
+  );
+
   return (
-    <View style={{ flex: 1, backgroundColor: colors.background }}>
+    <View style={{ flex: 1, backgroundColor: 'black' }}>
       <Stack.Screen
         options={{
           headerShown: true,
-          headerStyle: { backgroundColor: 'transparent' },
-          headerTitleStyle: { fontSize: 20 },
+          headerStyle: { backgroundColor: 'black' },
+          headerTitleStyle: { fontSize: 20, color: 'white' },
           headerShadowVisible: false
         }}
       />
 
-      {/* Section Buttons */}
-      <View
-        style={{
-          flexDirection: 'row',
-          justifyContent: 'center',
-          marginTop: 20,
-          marginBottom: 10,
-          backgroundColor: 'transparent'
-        }}
-      >
-        <TouchableOpacity
-          style={[
-            styles.sectionButton,
-            selectedSection === 'saved' && styles.sectionButtonActive,
-          ]}
-          onPress={() => setSelectedSection('saved')}
-        >
-          <Text
-            style={[
-              styles.sectionButtonText,
-              selectedSection === 'saved' && styles.sectionButtonTextActive,
-            ]}
-          >
-            Saved Posts
-          </Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[
-            styles.sectionButton,
-            selectedSection === 'parts' && styles.sectionButtonActive,
-          ]}
-          onPress={() => setSelectedSection('parts')}
-        >
-          <Text
-            style={[
-              styles.sectionButtonText,
-              selectedSection === 'parts' && styles.sectionButtonTextActive,
-            ]}
-          >
-            Outfit Parts
-          </Text>
-        </TouchableOpacity>
+      <OutfitPartDetailsModal />
+
+      {/* Cool Animated Slider */}
+      <View style={styles.sliderContainer}>
+        <BlurView intensity={20} tint="dark" style={styles.sliderBlur}>
+          {/* Background slider track */}
+          <View style={styles.sliderTrack}>
+            <Animated.View
+              style={[
+                styles.sliderIndicator,
+                {
+                  transform: [
+                    {
+                      translateX: sliderAnim.interpolate({
+                        inputRange: [0, 1],
+                        outputRange: [0, (Dimensions.get('window').width - 80) / 2],
+                      }),
+                    },
+                  ],
+                },
+              ]}
+            />
+          </View>
+
+          {/* Slider buttons */}
+          <View style={styles.sliderButtons}>
+            <TouchableOpacity
+              style={styles.sliderButton}
+              onPress={() => handleSectionChange('saved')}
+              activeOpacity={0.8}
+            >
+              <Animated.View
+                style={[
+                  styles.sliderButtonContent,
+                  {
+                    transform: [{ scale: scaleAnim1 }],
+                    opacity: opacityAnim1,
+                  },
+                ]}
+              >
+                <Ionicons
+                  name="bookmark"
+                  size={20}
+                  color={selectedSection === 'saved' ? '#fff' : '#8900b9'}
+                />
+                <Text
+                  style={[
+                    styles.sliderButtonText,
+                    { color: selectedSection === 'saved' ? '#fff' : '#8900b9' },
+                  ]}
+                >
+                  Saved Posts
+                </Text>
+                {selectedSection === 'saved' && (
+                  <View style={styles.activeIndicator}>
+                    <Text style={styles.activeIndicatorText}>
+                      {Array.isArray(posts) ? posts.length : 0}
+                    </Text>
+                  </View>
+                )}
+              </Animated.View>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.sliderButton}
+              onPress={() => handleSectionChange('parts')}
+              activeOpacity={0.8}
+            >
+              <Animated.View
+                style={[
+                  styles.sliderButtonContent,
+                  {
+                    transform: [{ scale: scaleAnim2 }],
+                    opacity: opacityAnim2,
+                  },
+                ]}
+              >
+                <FontAwesome5
+                  name="tshirt"
+                  size={18}
+                  color={selectedSection === 'parts' ? '#fff' : '#8900b9'}
+                />
+                <Text
+                  style={[
+                    styles.sliderButtonText,
+                    { color: selectedSection === 'parts' ? '#fff' : '#8900b9' },
+                  ]}
+                >
+                  Outfit Parts
+                </Text>
+                {selectedSection === 'parts' && (
+                  <View style={styles.activeIndicator}>
+                    <Text style={styles.activeIndicatorText}>
+                      {allParts.length}
+                    </Text>
+                  </View>
+                )}
+              </Animated.View>
+            </TouchableOpacity>
+          </View>
+        </BlurView>
       </View>
 
       {/* Section Content */}
@@ -222,88 +782,53 @@ export default function Wardrobe() {
             }
 
             const post = item.posts as PostType;
-
-            let images: string[] =
-              typeof post.product_image === 'string'
-                ? JSON.parse(post.product_image)
-                : Array.isArray(post.product_image)
-                  ? post.product_image
-                  : [];
-
-            let links: string[] =
-              typeof post.product_link === 'string'
-                ? JSON.parse(post.product_link)
-                : Array.isArray(post.product_link)
-                  ? post.product_link
-                  : [];
-
-            let titles: string[] =
-              typeof post.product_title === 'string'
-                ? JSON.parse(post.product_title)
-                : Array.isArray(post.product_title)
-                  ? post.product_title
-                  : [];
+            let images: string[] = typeof post.product_image === 'string' ? JSON.parse(post.product_image) : Array.isArray(post.product_image) ? post.product_image : [];
+            let links: string[] = typeof post.product_link === 'string' ? JSON.parse(post.product_link) : Array.isArray(post.product_link) ? post.product_link : [];
+            let titles: string[] = typeof post.product_title === 'string' ? JSON.parse(post.product_title) : Array.isArray(post.product_title) ? post.product_title : [];
 
             return (
-              <View style={{ margin: 8 }}>
+              <View style={styles.savedPostCard}>
                 <Post
                   post={{ ...post, profiles: item.posts?.profiles }}
-                  avatarSize={56}
-                  usernameFontSize={24}
+                  avatarSize={45}
+                  usernameFontSize={22}
                 />
 
                 {Array.isArray(images) && images.length > 0 ? (
-                  <View
-                    style={{
-                      flexDirection: 'row',
-                      flexWrap: 'wrap',
-                      marginTop: 10,
-                      justifyContent: 'center',
-                    }}
-                  >
-                    {images.map((imageLink, idx) => (
-                      <TouchableOpacity
-                        key={idx}
-                        onPress={() => {
-                          if (links && links[idx]) {
-                            Linking.openURL(links[idx]);
-                          }
-                        }}
-                        style={{
-                          alignItems: 'center',
-                          marginHorizontal: 8,
-                          marginBottom: 8,
-                        }}
-                        activeOpacity={0.8}
-                      >
-                        <Image
-                          source={{ uri: imageLink }}
-                          style={{
-                            width: 60,
-                            height: 60,
-                            borderRadius: 8,
-                            backgroundColor: '#333',
-                          }}
-                          resizeMode="cover"
-                        />
-                        <Text
-                          style={{
-                            color: '#fff',
-                            fontSize: 12,
-                            marginTop: 4,
-                            maxWidth: 70,
-                            textAlign: 'center',
-                          }}
-                          numberOfLines={2}
-                        >
-                          {(titles && titles[idx]) ||
-                            extractNameFromLink?.(imageLink)}
-                        </Text>
-                      </TouchableOpacity>
-                    ))}
-                  </View>
+                  <BlurView intensity={10} tint="dark" style={styles.productsContainer}>
+                    <Text style={styles.productsTitle}>🛍️ Shop this look</Text>
+                    <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                      <View style={styles.productsRow}>
+                        {images.map((imageLink, idx) => (
+                          <TouchableOpacity
+                            key={idx}
+                            onPress={() => {
+                              const part: OutfitPart = {
+                                image: imageLink,
+                                title: (titles && titles[idx]) || extractNameFromLink(imageLink),
+                                link: (links && links[idx]) || '',
+                                type: guessType((titles && titles[idx]) || ''),
+                              };
+                              showPartDetails(part);
+                            }}
+                            style={styles.productItem}
+                            activeOpacity={0.8}
+                          >
+                            <Image
+                              source={{ uri: imageLink }}
+                              style={styles.productImage}
+                              resizeMode="cover"
+                            />
+                            <Text style={styles.productTitle} numberOfLines={2}>
+                              {(titles && titles[idx]) || extractNameFromLink?.(imageLink)}
+                            </Text>
+                          </TouchableOpacity>
+                        ))}
+                      </View>
+                    </ScrollView>
+                  </BlurView>
                 ) : (
-                  <Text style={{ color: '#fff', marginTop: 10 }}>
+                  <Text style={{ color: '#fff', marginTop: 10, textAlign: 'center' }}>
                     No outfit parts available.
                   </Text>
                 )}
@@ -312,197 +837,530 @@ export default function Wardrobe() {
           }}
         />
       ) : (
-        selectedSection === 'parts' && (
-          <View style={{ flex: 1, width: '100%', alignItems: 'center' }}>
-            {/* Search Bar */}
-            <TextInput
-              style={{
-                width: '90%',
-                backgroundColor: '#222',
-                color: '#fff',
-                borderRadius: 20,
-                paddingHorizontal: 16,
-                paddingVertical: 10,
-                marginBottom: 16,
-                marginTop: 10,
-                fontSize: 16,
-              }}
-              placeholder="Search outfit parts..."
-              placeholderTextColor="#aaa"
-              value={search}
-              onChangeText={setSearch}
-            />
-            {/* Sort Button */}
+        <View style={{ flex: 1, width: '100%', alignItems: 'center' }}>
+          {/* Search Bar */}
+          <BlurView intensity={15} tint="dark" style={styles.searchContainer}>
+            <View style={styles.searchInputContainer}>
+              <Ionicons name="search" size={20} color="#8900b9" />
+              <TextInput
+                style={styles.searchInput}
+                placeholder="Search outfit parts..."
+                placeholderTextColor="#666"
+                value={search}
+                onChangeText={setSearch}
+              />
+              {search.length > 0 && (
+                <TouchableOpacity onPress={() => setSearch('')}>
+                  <Ionicons name="close-circle" size={20} color="#666" />
+                </TouchableOpacity>
+              )}
+            </View>
+          </BlurView>
+
+          {/* Controls */}
+          <View style={styles.controlsRow}>
             <TouchableOpacity
-              style={{
-                backgroundColor: '#8900b9',
-                borderRadius: 16,
-                paddingVertical: 8,
-                paddingHorizontal: 18,
-                marginBottom: 16,
-              }}
+              style={styles.sortButton}
               onPress={() => setSortAsc((s) => !s)}
             >
-              <Text style={{ color: '#fff', fontWeight: '600' }}>
-                Sort: {sortAsc ? 'A-Z' : 'Z-A'}
+              <Ionicons
+                name={sortAsc ? "arrow-up" : "arrow-down"}
+                size={16}
+                color="#8900b9"
+              />
+              <Text style={styles.sortText}>
+                {sortAsc ? 'A-Z' : 'Z-A'}
               </Text>
             </TouchableOpacity>
-            {/* Outfit Parts Count */}
-            <Text style={{ color: '#fff', marginBottom: 8, fontSize: 14 }}>
-              Showing {filteredParts.length} of {allParts.length} outfit parts
-            </Text>
 
-            {/* Outfit Generator Button */}
             <TouchableOpacity
-              style={{
-                backgroundColor: '#fff',
-                borderRadius: 16,
-                paddingVertical: 10,
-                paddingHorizontal: 24,
-                marginBottom: 16,
-                borderWidth: 2,
-                borderColor: '#8900b9',
-                shadowColor: '#8900b9',
-                shadowOpacity: 0.15,
-                shadowRadius: 8,
-                elevation: 4,
-              }}
+              style={styles.generatorButton}
               onPress={handleGenerateOutfit}
-              activeOpacity={0.85}
+              activeOpacity={0.8}
             >
-              <Text style={{ color: '#8900b9', fontWeight: 'bold', fontSize: 16 }}>
-                Outfit Generator
-              </Text>
+              <FontAwesome5 name="magic" size={16} color="white" />
+              <Text style={styles.generatorText}>Generate Outfit</Text>
             </TouchableOpacity>
-
-            {/* Outfit Generator Modal */}
-            <Modal
-              visible={generatorVisible}
-              transparent
-              animationType="slide"
-              onRequestClose={() => setGeneratorVisible(false)}
-            >
-              <View style={{
-                flex: 1,
-                backgroundColor: 'rgba(0,0,0,0.7)',
-                justifyContent: 'center',
-                alignItems: 'center'
-              }}>
-                <View style={{
-                  backgroundColor: '#222',
-                  borderRadius: 20,
-                  padding: 24,
-                  alignItems: 'center',
-                  width: '85%',
-                }}>
-                  <Text style={{ color: '#fff', fontSize: 20, fontWeight: 'bold', marginBottom: 16 }}>
-                    Your Random Outfit
-                  </Text>
-                  {generatedOutfit.map((part, idx) => (
-                    <TouchableOpacity
-                      key={idx}
-                      onPress={() => Linking.openURL(part.link)}
-                      style={{ alignItems: 'center', marginBottom: 14 }}
-                      activeOpacity={0.8}
-                    >
-                      <Image
-                        source={{ uri: part.image }}
-                        style={{
-                          width: 70,
-                          height: 70,
-                          borderRadius: 10,
-                          backgroundColor: '#333',
-                          marginBottom: 6,
-                          shadowColor: '#000',
-                          shadowOpacity: 0.2,
-                          shadowRadius: 6,
-                        }}
-                        resizeMode="cover"
-                      />
-                      <Text style={{ color: '#fff', fontSize: 14, textAlign: 'center', maxWidth: 120 }}>
-                        {part.title}
-                      </Text>
-                    </TouchableOpacity>
-                  ))}
-                  <TouchableOpacity
-                    onPress={() => setGeneratorVisible(false)}
-                    style={{
-                      marginTop: 10,
-                      backgroundColor: '#8900b9',
-                      borderRadius: 12,
-                      paddingVertical: 8,
-                      paddingHorizontal: 24,
-                    }}
-                  >
-                    <Text style={{ color: '#fff', fontWeight: 'bold' }}>Close</Text>
-                  </TouchableOpacity>
-                </View>
-              </View>
-            </Modal>
-
-            {/* Outfit Parts List */}
-            {isLoading ? (
-              <ActivityIndicator size="large" color="#8900b9" style={{ marginTop: 40 }} />
-            ) : (
-              <ScrollView
-                contentContainerStyle={{
-                  flexDirection: 'row',
-                  flexWrap: 'wrap',
-                  justifyContent: 'center',
-                }}
-              >
-                {filteredParts.length === 0 && (
-                  <Text style={{ color: '#fff', marginTop: 20 }}>
-                    No outfit parts found.
-                  </Text>
-                )}
-                {filteredParts.map((part, idx) => (
-                  <TouchableOpacity
-                    key={idx}
-                    onPress={() => Linking.openURL(part.link)}
-                    style={{ alignItems: 'center', margin: 8 }}
-                    activeOpacity={0.8}
-                  >
-                    <Image
-                      source={{ uri: part.image }}
-                      style={{
-                        width: 60,
-                        height: 60,
-                        borderRadius: 8,
-                        backgroundColor: '#333',
-                      }}
-                      resizeMode="cover"
-                    />
-                    <Text
-                      style={{
-                        color: '#fff',
-                        fontSize: 12,
-                        marginTop: 4,
-                        maxWidth: 70,
-                        textAlign: 'center',
-                      }}
-                      numberOfLines={2}
-                    >
-                      {part.title}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
-              </ScrollView>
-            )}
           </View>
-        )
+
+          <Text style={styles.resultsText}>
+            Showing {filteredParts.length} of {allParts.length} items
+          </Text>
+
+          {/* Outfit Generator Modal */}
+          <Modal
+            visible={generatorVisible}
+            transparent
+            animationType="slide"
+            onRequestClose={() => setGeneratorVisible(false)}
+          >
+            <View style={styles.modalOverlay}>
+              <BlurView intensity={30} tint="dark" style={styles.generatorModal}>
+                <Text style={styles.modalTitle}>✨ Your Perfect Outfit</Text>
+                <ScrollView showsVerticalScrollIndicator={false}>
+                  {generatedOutfit.length === 0 ? (
+                    <Text style={styles.noOutfitText}>Add more items to generate outfits!</Text>
+                  ) : (
+                    generatedOutfit.map((part, idx) => (
+                      <TouchableOpacity
+                        key={idx}
+                        onPress={() => showPartDetails(part)}
+                        style={styles.outfitItem}
+                        activeOpacity={0.8}
+                      >
+                        <Image
+                          source={{ uri: part.image }}
+                          style={styles.outfitImage}
+                          resizeMode="cover"
+                        />
+                        <Text style={styles.outfitTitle}>{part.title}</Text>
+                      </TouchableOpacity>
+                    ))
+                  )}
+                </ScrollView>
+                <TouchableOpacity
+                  onPress={() => setGeneratorVisible(false)}
+                  style={styles.closeButton}
+                >
+                  <Text style={styles.closeButtonText}>Close</Text>
+                </TouchableOpacity>
+              </BlurView>
+            </View>
+          </Modal>
+
+          {/* Outfit Parts List */}
+          {isLoading ? (
+            <ActivityIndicator size="large" color="#8900b9" style={{ marginTop: 40 }} />
+          ) : (
+            <ScrollView
+              contentContainerStyle={styles.partsGrid}
+              showsVerticalScrollIndicator={false}
+            >
+              {filteredParts.length === 0 && (
+                <Text style={styles.emptyText}>No outfit parts found.</Text>
+              )}
+              {filteredParts.map((part, idx) => (
+                <TouchableOpacity
+                  key={idx}
+                  onPress={() => showPartDetails(part)}
+                  style={styles.partItem}
+                  activeOpacity={0.8}
+                >
+                  <Image
+                    source={{ uri: part.image }}
+                    style={styles.partImage}
+                    resizeMode="cover"
+                  />
+                  <Text style={styles.partTitle} numberOfLines={2}>
+                    {part.title}
+                  </Text>
+                  <View style={[styles.partTypeChip, { backgroundColor: getTypeColor(part.type) }]}>
+                    <Text style={styles.partTypeText}>{getTypeEmoji(part.type)}</Text>
+                  </View>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          )}
+        </View>
       )}
     </View>
   );
-};
-const { width } = Dimensions.get('window');
+}
+
+const { width, height } = Dimensions.get('window');
 
 const styles = StyleSheet.create({
+  // ... existing styles ...
   container: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
+
+  // Cool Slider Styles
+  sliderContainer: {
+    margin: 20,
+    marginBottom: 10,
+    borderRadius: 30,
+    overflow: 'hidden',
+  },
+  sliderBlur: {
+    borderRadius: 30,
+    overflow: 'hidden',
+    position: 'relative',
+  },
+  sliderTrack: {
+    height: 60,
+    backgroundColor: 'rgba(0,0,0,0.3)',
+    borderRadius: 30,
+    position: 'relative',
+    overflow: 'hidden',
+  },
+  sliderIndicator: {
+    position: 'absolute',
+    top: 4,
+    left: 4,
+    bottom: 4,
+    width: (width - 88) / 2,
+    backgroundColor: '#8900b9',
+    borderRadius: 26,
+    shadowColor: '#8900b9',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 8,
+  },
+  sliderButtons: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    flexDirection: 'row',
+  },
+  sliderButton: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sliderButtonContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  sliderButtonText: {
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  activeIndicator: {
+    backgroundColor: 'rgba(255,255,255,0.3)',
+    borderRadius: 12,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    marginLeft: 6,
+  },
+  activeIndicatorText: {
+    color: '#fff',
+    fontSize: 12,
+    fontWeight: 'bold',
+  },
+
+  // Part Details Modal Styles
+  detailsModalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.9)',
+    justifyContent: 'flex-end',
+  },
+  detailsModalBackdrop: {
+    flex: 1,
+  },
+  detailsModalContent: {
+    height: height * 0.85,
+    borderTopLeftRadius: 30,
+    borderTopRightRadius: 30,
+    overflow: 'hidden',
+  },
+  detailsBlur: {
+    flex: 1,
+    borderTopLeftRadius: 30,
+    borderTopRightRadius: 30,
+  },
+  detailsHeaderLeft: {
+    flex: 1,
+  },
+  typeChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 20,
+    alignSelf: 'flex-start',
+    gap: 6,
+  },
+  typeEmoji: {
+    fontSize: 16,
+  },
+  typeText: {
+    color: '#fff',
+    fontSize: 12,
+    fontWeight: 'bold',
+  },
+  detailsCloseButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: 'rgba(255,255,255,0.1)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  detailsImage: {
+    width: '100%',
+    height: '100%',
+  },
+  imageOverlay: {
+    position: 'absolute',
+    bottom: 16,
+    right: 16,
+  },
+  brandBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(0,0,0,0.8)',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 16,
+    gap: 6,
+  },
+  brandText: {
+    color: '#fff',
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  shareButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(137, 0, 185, 0.2)',
+    borderWidth: 1,
+    borderColor: '#8900b9',
+    borderRadius: 16,
+    paddingVertical: 12,
+    paddingHorizontal: 20,
+    gap: 8,
+  },
+  shareButtonText: {
+    color: '#8900b9',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  buyButton: {
+    flex: 1,
+    borderRadius: 16,
+    overflow: 'hidden',
+    backgroundColor: '#8900b9',
+  },
+  buyButtonContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 16,
+    paddingHorizontal: 24,
+    gap: 12,
+  },
+  buyButtonText: {
+    color: '#fff',
+    fontSize: 18,
+    fontWeight: 'bold',
+  },
+  // Content Styles
+  savedPostCard: {
+    margin: 8,
+    borderRadius: 20,
+    overflow: 'hidden',
+    shadowColor: '#8900b9',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.2,
+    shadowRadius: 20,
+    elevation: 10,
+  },
+  productsContainer: {
+    marginTop: 15,
+    borderRadius: 15,
+    overflow: 'hidden',
+    padding: 15,
+  },
+  productsTitle: {
+    color: 'white',
+    fontSize: 16,
+    fontWeight: 'bold',
+    marginBottom: 10,
+  },
+  productsRow: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  productItem: {
+    alignItems: 'center',
+    width: 80,
+  },
+  productImage: {
+    width: 64,
+    height: 64,
+    borderRadius: 8,
+    backgroundColor: '#333',
+    marginBottom: 6,
+  },
+  productTitle: {
+    color: '#fff',
+    fontSize: 12,
+    textAlign: 'center',
+    lineHeight: 16,
+  },
+
+  // Search and Controls
+  searchContainer: {
+    width: '90%',
+    borderRadius: 15,
+    overflow: 'hidden',
+    marginBottom: 15,
+    marginTop: 10,
+  },
+  searchInputContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    gap: 12,
+  },
+  searchInput: {
+    flex: 1,
+    color: '#fff',
+    fontSize: 16,
+  },
+  controlsRow: {
+    flexDirection: 'row',
+    width: '90%',
+    gap: 12,
+    marginBottom: 15,
+  },
+  sortButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(137, 0, 185, 0.2)',
+    borderRadius: 16,
+    paddingVertical: 8,
+    paddingHorizontal: 18,
+    gap: 6,
+  },
+  sortText: {
+    color: '#8900b9',
+    fontWeight: '600',
+  },
+  generatorButton: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#8900b9',
+    borderRadius: 16,
+    paddingVertical: 10,
+    paddingHorizontal: 24,
+    gap: 8,
+  },
+  generatorText: {
+    color: 'white',
+    fontWeight: 'bold',
+    fontSize: 14,
+  },
+  resultsText: {
+    color: '#ccc',
+    fontSize: 14,
+    marginBottom: 15,
+  },
+
+  // Modal Styles
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.8)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  generatorModal: {
+    width: '85%',
+    maxHeight: '70%',
+    borderRadius: 20,
+    padding: 24,
+    alignItems: 'center',
+  },
+  modalTitle: {
+    color: '#fff',
+    fontSize: 20,
+    fontWeight: 'bold',
+    marginBottom: 16,
+  },
+  noOutfitText: {
+    color: '#ccc',
+    fontSize: 16,
+    textAlign: 'center',
+    marginVertical: 20,
+  },
+  outfitItem: {
+    alignItems: 'center',
+    marginBottom: 14,
+    backgroundColor: 'rgba(137, 0, 185, 0.1)',
+    borderRadius: 12,
+    padding: 12,
+  },
+  outfitImage: {
+    width: 70,
+    height: 70,
+    borderRadius: 10,
+    backgroundColor: '#333',
+    marginBottom: 6,
+  },
+  outfitTitle: {
+    color: '#fff',
+    fontSize: 14,
+    textAlign: 'center',
+    maxWidth: 120,
+  },
+  closeButton: {
+    marginTop: 10,
+    backgroundColor: '#8900b9',
+    borderRadius: 12,
+    paddingVertical: 8,
+    paddingHorizontal: 24,
+  },
+  closeButtonText: {
+    color: '#fff',
+    fontWeight: 'bold',
+  },
+
+  // Parts Grid
+  partsGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    paddingBottom: 100,
+  },
+  partItem: {
+    alignItems: 'center',
+    margin: 8,
+    backgroundColor: 'rgba(137, 0, 185, 0.1)',
+    borderRadius: 12,
+    padding: 8,
+    position: 'relative',
+  },
+  partImage: {
+    width: 60,
+    height: 60,
+    borderRadius: 8,
+    backgroundColor: '#333',
+    marginBottom: 4,
+  },
+  partTitle: {
+    color: '#fff',
+    fontSize: 12,
+    maxWidth: 70,
+    textAlign: 'center',
+    marginBottom: 6,
+  },
+  partTypeChip: {
+    position: 'absolute',
+    top: 4,
+    right: 4,
+    borderRadius: 10,
+    padding: 3,
+  },
+  partTypeText: {
+    fontSize: 10,
+  },
+  emptyText: {
+    color: '#fff',
+    marginTop: 20,
+    fontSize: 16,
+  },
+
+  // Legacy styles
   title: {
     fontSize: 20,
     fontWeight: 'bold',
@@ -572,22 +1430,152 @@ const styles = StyleSheet.create({
     fontSize: 26,
     marginLeft: 16,
   },
-  sectionButton: {
-    paddingVertical: 10,
-    paddingHorizontal: 24,
+  detailsContainer: {
+    flex: 1,
+    padding: 24,
+  },
+  detailsHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 20,
+    zIndex: 10,
+  },
+  detailsScrollView: {
+    flex: 1,
+  },
+  detailsScrollContent: {
+    paddingBottom: 20,
+  },
+  detailsImageContainer: {
+    height: 300,
     borderRadius: 20,
-    backgroundColor: '#222',
-    marginHorizontal: 8,
+    overflow: 'hidden',
+    marginBottom: 24,
+    position: 'relative',
   },
-  sectionButtonActive: {
-    backgroundColor: '#8900b9',
+  detailsInfo: {
+    marginBottom: 24,
   },
-  sectionButtonText: {
+  detailsTitle: {
     color: '#fff',
-    fontWeight: '600',
+    fontSize: 24,
+    fontWeight: 'bold',
+    marginBottom: 16,
+    lineHeight: 30,
+  },
+
+  // Horizontally Scrollable Features
+  detailsFeaturesScroll: {
+    marginBottom: 16,
+  },
+  detailsFeaturesContent: {
+    paddingRight: 20,
+  },
+  featureChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(255,255,255,0.1)',
+    borderRadius: 20,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    marginRight: 12,
+    gap: 6,
+  },
+  featureChipText: {
+    color: '#fff',
+    fontSize: 14,
+    fontWeight: '500',
+  },
+
+  // Legacy feature styles (kept for compatibility)
+  detailsFeatures: {
+    flexDirection: 'row',
+    gap: 16,
+    marginBottom: 16,
+  },
+  featureItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  featureText: {
+    color: '#ccc',
+    fontSize: 14,
+    fontWeight: '500',
+  },
+
+  detailsDescription: {
+    backgroundColor: 'rgba(255,255,255,0.05)',
+    borderRadius: 12,
+    padding: 16,
+  },
+  descriptionText: {
+    color: '#ccc',
     fontSize: 16,
+    lineHeight: 24,
   },
-  sectionButtonTextActive: {
+
+  // Updated Quick Stats Styles
+  quickStatsContainer: {
+    marginBottom: 20,
+  },
+  quickStatsTitle: {
     color: '#fff',
+    fontSize: 16,
+    fontWeight: 'bold',
+    marginBottom: 12,
+    paddingLeft: 4,
+  },
+  quickStatsContent: {
+    paddingRight: 20,
+  },
+  statChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(137, 0, 185, 0.2)',
+    borderRadius: 16,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    marginRight: 12,
+    gap: 8,
+  },
+  statChipText: {
+    color: '#fff',
+    fontSize: 14,
+    fontWeight: '600',
+  },
+
+  // Legacy quick stats (kept for compatibility)
+  quickStats: {
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+    backgroundColor: 'rgba(255,255,255,0.05)',
+    borderRadius: 16,
+    paddingVertical: 16,
+  },
+  statItem: {
+    alignItems: 'center',
+    gap: 6,
+  },
+  statText: {
+    color: '#ccc',
+    fontSize: 12,
+    fontWeight: '500',
+  },
+
+  scrollBottomPadding: {
+    height: 20,
+  },
+
+  // Fixed Action Buttons
+  detailsActions: {
+    flexDirection: 'row',
+    gap: 12,
+    marginTop: 10,
+    paddingTop: 20,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255,255,255,0.1)',
+    backgroundColor: 'rgba(0,0,0,0.8)',
   },
 });

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { TouchableOpacity, Text, View, Image, TouchableWithoutFeedback, StyleSheet, Dimensions, Pressable, Modal } from 'react-native'
+import { TouchableOpacity, Text, View, Image, TouchableWithoutFeedback, StyleSheet, Dimensions, Pressable, Modal, Animated as RNAnimated } from 'react-native'
 import { supabase } from '@/lib/supabase'
 import { Tables } from '@/types/types'
 import * as Haptics from 'expo-haptics';
@@ -7,7 +7,7 @@ import { Entypo, Feather, FontAwesome, Ionicons, MaterialCommunityIcons, Materia
 import Avatar from './Avatar';
 import useSavePost, { useGetSaved, useUnSavePost } from '@/api/saved';
 import { useAuth } from '@/providers/AuthProvider';
-import Animated, { Extrapolation, FadeInUp, interpolate, useAnimatedStyle, useSharedValue, withSpring, withTiming, useAnimatedGestureHandler, withRepeat, Easing } from 'react-native-reanimated';
+import Animated, { Extrapolation, FadeInUp, interpolate, useAnimatedStyle, useSharedValue, withSpring, withTiming, useAnimatedGestureHandler, withRepeat, Easing, withSequence, withDelay } from 'react-native-reanimated';
 import { useTheme } from '@react-navigation/native';
 import UserComponent from './UserComponent';
 import { BlurView } from 'expo-blur';
@@ -33,7 +33,8 @@ type PostProps =
     avatarSize: number,
     usernameFontSize: number,
     isSnatchCircle?: boolean,
-    onReport?: () => void
+    onReport?: () => void,
+    onLikeAnimations?: () => void  // Add callback for parent animations
   }
 
 const SCREEN_WIDTH = Dimensions.get('window').width;
@@ -46,13 +47,100 @@ const REACTIONS = [
 const containerSize = 40;
 const itemSize = 40;
 
-const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false, onReport = () => { return; } }: PostProps) => {
+// Skeleton Loader Component
+const PostSkeleton = () => {
+  const shimmerAnimation = React.useRef(new RNAnimated.Value(0)).current;
+
+  React.useEffect(() => {
+    const shimmer = RNAnimated.loop(
+      RNAnimated.sequence([
+        RNAnimated.timing(shimmerAnimation, {
+          toValue: 1,
+          duration: 1000,
+          useNativeDriver: true,
+        }),
+        RNAnimated.timing(shimmerAnimation, {
+          toValue: 0,
+          duration: 1000,
+          useNativeDriver: true,
+        }),
+      ]),
+    );
+    shimmer.start();
+    return () => shimmer.stop();
+  }, []);
+
+  const shimmerStyle = {
+    opacity: shimmerAnimation.interpolate({
+      inputRange: [0, 1],
+      outputRange: [0.3, 0.7],
+    }),
+  };
+
+  return (
+    <View style={styles.container}>
+      <View style={styles.imageWrapper}>
+        <RNAnimated.View style={[styles.skeletonImage, shimmerStyle]}>
+          <LinearGradient
+            colors={['rgba(255,255,255,0.1)', 'rgba(255,255,255,0.3)', 'rgba(255,255,255,0.1)']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 0 }}
+            style={StyleSheet.absoluteFill}
+          />
+        </RNAnimated.View>
+        
+        {/* Skeleton Header */}
+        <RNAnimated.View style={[styles.skeletonHeader, shimmerStyle]}>
+          <LinearGradient
+            colors={['rgba(255,255,255,0.1)', 'rgba(255,255,255,0.2)', 'rgba(255,255,255,0.1)']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 0 }}
+            style={StyleSheet.absoluteFill}
+          />
+        </RNAnimated.View>
+
+        {/* Skeleton Buttons */}
+        <View style={styles.skeletonButtons}>
+          <RNAnimated.View style={[styles.skeletonButton, shimmerStyle]}>
+            <LinearGradient
+              colors={['rgba(255,255,255,0.1)', 'rgba(255,255,255,0.2)', 'rgba(255,255,255,0.1)']}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
+              style={StyleSheet.absoluteFill}
+            />
+          </RNAnimated.View>
+          <RNAnimated.View style={[styles.skeletonButton, shimmerStyle]}>
+            <LinearGradient
+              colors={['rgba(255,255,255,0.1)', 'rgba(255,255,255,0.2)', 'rgba(255,255,255,0.1)']}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
+              style={StyleSheet.absoluteFill}
+            />
+          </RNAnimated.View>
+        </View>
+
+        {/* Skeleton Caption */}
+        <RNAnimated.View style={[styles.skeletonCaption, shimmerStyle]}>
+          <LinearGradient
+            colors={['rgba(255,255,255,0.1)', 'rgba(255,255,255,0.2)', 'rgba(255,255,255,0.1)']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 0 }}
+            style={StyleSheet.absoluteFill}
+          />
+        </RNAnimated.View>
+      </View>
+    </View>
+  );
+};
+
+const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false, onReport = () => { return; }, onLikeAnimations }: PostProps) => {
   const { session } = useAuth();
 
   const [liked, setLiked] = useState(false);
   const [likeCount, setLikeCount] = useState(0);
   const [showMenu, setShowMenu] = useState<boolean>(false);
   const [reportModal, setReportModal] = useState<boolean>(false);
+  const [isLoading, setIsLoading] = useState(true);
 
   const { mutate: savePost } = useSavePost();
   const { mutate: unsavePost } = useUnSavePost();
@@ -79,17 +167,58 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false, onRe
   const randomGradient = gradients[Math.floor(Math.random() * gradients.length)];
   const likeBounce = useSharedValue(1);
 
+  // Shake and Purple Shadow Pulsation animation values
+  const shakeX = useSharedValue(0);
+  const shadowOpacity = useSharedValue(0.4);
+  const shadowRadius = useSharedValue(10);
+
   const likeBounceStyle = useAnimatedStyle(() => ({
     transform: [{ scale: likeBounce.value }],
   }));
+
+  const shakeAndShadowStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: shakeX.value }],
+    shadowOpacity: shadowOpacity.value,
+    shadowRadius: shadowRadius.value,
+  }));
+
+  const triggerLikeAnimations = () => {
+    // Shake animation
+    shakeX.value = withSequence(
+      withTiming(8, { duration: 50 }),
+      withTiming(-8, { duration: 50 }),
+      withTiming(6, { duration: 50 }),
+      withTiming(-6, { duration: 50 }),
+      withTiming(0, { duration: 50 })
+    );
+
+    // Purple shadow pulsation
+    shadowOpacity.value = withSequence(
+      withTiming(0.8, { duration: 100 }),
+      withTiming(1.2, { duration: 150 }),
+      withTiming(0.4, { duration: 300 })
+    );
+    
+    shadowRadius.value = withSequence(
+      withTiming(20, { duration: 100 }),
+      withTiming(30, { duration: 150 }),
+      withTiming(10, { duration: 300 })
+    );
+
+    // Trigger parent animations if callback provided
+    if (onLikeAnimations) {
+      onLikeAnimations();
+    }
+  };
 
   const animateLikeButton = () => {
     likeBounce.value = withSpring(1.3, {}, () => {
       likeBounce.value = withSpring(1);
     });
+    triggerLikeAnimations();
   };
-  const scale = useSharedValue(1);
 
+  const scale = useSharedValue(1);
   const margin = 18;
 
   function generatePositions(count: number) {
@@ -123,18 +252,12 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false, onRe
   };
 
   const dynamicOffset = calculateOffset(username);
-
   const positions = generatePositions(reactionsToShow.length);
-
 
   function getRandomSubset(arr: any, size: any) {
     const shuffled = arr.slice().sort(() => 0.5 - Math.random());
     return shuffled.slice(0, size);
   }
-
-
-  // Import the correct type at the top of your file:
-  // import { PinchGestureHandlerGestureEvent } from 'react-native-gesture-handler';
 
   const pinchGesture = Gesture.Pinch()
     .onUpdate((e) => {
@@ -184,7 +307,6 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false, onRe
   useEffect(() => {
     fetchReactions();
   }, [reactionPopupVisible]);
-
 
   useEffect(() => {
     const channel = supabase
@@ -411,6 +533,10 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false, onRe
   useEffect(() => {
     fetchLikeStatus()
     fetchLikeCount()
+    // Simulate loading time
+    setTimeout(() => {
+      setIsLoading(false);
+    }, 1500);
   }, [])
 
   const floatY = useSharedValue(0);
@@ -445,13 +571,11 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false, onRe
     };
   });
 
-
   const DOUBLE_TAP_DELAY = 300; // milliseconds
   let lastTap = 0;
   const handleDoubleTapLike = (postId: string, currentLikes: number | null) => {
     const now = Date.now();
     if (now - lastTap < DOUBLE_TAP_DELAY) {
-      // triggerHeartAnimation(); // show animation
       toggleLike();
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     }
@@ -566,9 +690,13 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false, onRe
   const [avatarError, setAvatarError] = useState(false);
   const photoUri = post?.photo_url || '';
 
+  // Show skeleton while loading
+  if (isLoading) {
+    return <PostSkeleton />;
+  }
+
   return (
-    // <GestureHandlerRootView style={{ flex: 1 }}>
-    <View style={styles.container}>
+    <Animated.View style={[styles.container, shakeAndShadowStyle]} entering={FadeInUp.delay(100)}>
       <TouchableWithoutFeedback
         onPress={() => {
           handleDoubleTapLike(post.id, post.likes_count);
@@ -603,53 +731,31 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false, onRe
             />
           </Modal>
 
+          <BlurView intensity={45} tint="dark" style={[
+            styles.topHeader,
+            {
+              left: dynamicOffset,
+              right: dynamicOffset
+            }
+          ]}>
+            <View style={styles.topLeft}>
+              <UserComponent user={post.profiles} avatarSize={avatarSize} usernameFontSize={usernameFontSize} />
+            </View>
+            <View style={styles.topRight}>
+              <Pressable onPress={() => setShowMenu((prev) => !prev)}>
+                <Entypo name='dots-three-horizontal' size={15} color={'white'} />
+              </Pressable>
 
-          {/* Gradient for caption area
-            <AnimatedLinearGradient
-              colors={randomGradient}
-              style={[styles.gradient, fadedOutStyle]}
-            /> */}
-
-          {/* Avatar + Username */}
-          {/* <Animated.View style={[styles.topLeft, fadedOutStyle]}>
-              <View style={styles.topLeft}>
-                {!avatarError && post.profiles?.avatar_url ? (
-                  <Image
-                    source={{ uri: getAvatarUrl(post.profiles?.avatar_url) }}
-                    style={styles.avatar}
-                    onError={() => setAvatarError(true)}
-                  />
-                ) : (
-                  <Ionicons name="person-circle-outline" size={36} color="#aaa" />
-                )}
-                <Text style={styles.username}>{post?.profiles?.username || 'Unknown'}</Text>
-              </View>
-            </Animated.View> */}
-            <BlurView intensity={45} tint="dark" style={[
-              styles.topHeader,
-              {
-                left: dynamicOffset,
-                right: dynamicOffset
-              }
-            ]}>
-              <View style={styles.topLeft}>
-                <UserComponent user={post.profiles} avatarSize={avatarSize} usernameFontSize={usernameFontSize} />
-              </View>
-              <View style={styles.topRight}>
-                <Pressable onPress={() => setShowMenu((prev) => !prev)}>
-                  <Entypo name='dots-three-horizontal' size={15} color={'white'} />
-                </Pressable>
-
-                {showMenu && (
-                  <View style={{ backgroundColor: colors.background, padding: 8, borderRadius: 10, }}>
-                    <Pressable onPress={() => { onReport(); setShowMenu(false) }} style={({ pressed }) => [{ backgroundColor: pressed ? colors.cardElement : colors.card, padding: 8, borderRadius: 8 }]} >
-                      <Text style={{ fontSize: 16 }}><Octicons size={16} color={'red'} name='report' /> Report Post</Text>
-                    </Pressable>
-                  </View>
-                )}
-              </View>
-            </BlurView>
-         
+              {showMenu && (
+                <View style={{ backgroundColor: colors.background, padding: 8, borderRadius: 10, }}>
+                  <Pressable onPress={() => { onReport(); setShowMenu(false) }} style={({ pressed }) => [{ backgroundColor: pressed ? colors.cardElement : colors.card, padding: 8, borderRadius: 8 }]} >
+                    <Text style={{ fontSize: 16 }}><Octicons size={16} color={'red'} name='report' /> Report Post</Text>
+                  </Pressable>
+                </View>
+              )}
+            </View>
+          </BlurView>
+       
           {isSnatchCircle && (
             <BlurView intensity={45} tint="dark" style={styles.circleExclusive}>
               <Text style={{ fontSize: 12, color: colors.text }}><FontAwesome name='lock' size={12} color={'gold'} />  CIRCLE EXCLUSIVE</Text>
@@ -793,8 +899,7 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false, onRe
           </View>
         </Pressable>
       )}
-    </View>
-    // </GestureHandlerRootView>
+    </Animated.View>
   );
 }
 
@@ -807,6 +912,50 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.4,
     shadowRadius: 10,
   },
+  
+  // Skeleton loader styles
+  skeletonImage: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 30,
+    backgroundColor: 'rgba(255,255,255,0.1)',
+    overflow: 'hidden',
+  },
+  skeletonHeader: {
+    position: 'absolute',
+    top: 14,
+    left: 20,
+    right: 20,
+    height: 75,
+    borderRadius: 40,
+    backgroundColor: 'rgba(255,255,255,0.1)',
+    overflow: 'hidden',
+  },
+  skeletonButtons: {
+    position: 'absolute',
+    bottom: 14,
+    right: 8,
+    alignItems: 'center',
+    gap: 16,
+  },
+  skeletonButton: {
+    width: 50,
+    height: 50,
+    borderRadius: 25,
+    backgroundColor: 'rgba(255,255,255,0.1)',
+    overflow: 'hidden',
+  },
+  skeletonCaption: {
+    position: 'absolute',
+    bottom: 12,
+    left: 10,
+    width: 150,
+    height: 60,
+    borderRadius: 16,
+    backgroundColor: 'rgba(255,255,255,0.1)',
+    overflow: 'hidden',
+  },
+  
   cardHeader: {
     alignItems: 'center',
     position: 'absolute',
@@ -976,6 +1125,5 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
 });
-
 
 export default Post
