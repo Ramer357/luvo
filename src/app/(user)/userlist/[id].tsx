@@ -1,11 +1,11 @@
-import { StyleSheet, Image, TouchableOpacity, useColorScheme, Alert, Pressable, Modal, Platform, Appearance, ActivityIndicator, FlatList, ScrollView } from 'react-native';
+import { StyleSheet, Image, TouchableOpacity, useColorScheme, Alert, Pressable, Modal, Platform, Appearance, ActivityIndicator, FlatList, ScrollView, Dimensions, Animated } from 'react-native';
 import { Text, View } from '@/components/Themed';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '@/providers/AuthProvider';
 import Colors from '@/constants/Colors';
-import { Feather, FontAwesome5, Ionicons, Octicons } from '@expo/vector-icons';
+import { Feather, FontAwesome5, Ionicons, Octicons, MaterialIcons } from '@expo/vector-icons';
 import { useTheme } from '@react-navigation/native';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useRef } from 'react';
 import Avatar from '@/components/Avatar';
 import { supabase } from '@/lib/supabase';
 import { useGetUserById, useUpdateProfile } from '@/api/profiles';
@@ -17,18 +17,25 @@ import LottieView from 'lottie-react-native';
 import React from 'react';
 import { colors } from 'react-native-elements';
 import { useAddFriend, useGetIsFriend, useRemoveFriend } from '@/api/close-friends';
-import * as Haptic from 'expo-haptics'; 
+import * as Haptic from 'expo-haptics';
+import { BlurView } from 'expo-blur';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Tables } from '@/types/database.types';
 
-  type PostWithProfile = {
-    id: string;
-    user_id: string;
-    upVote: number | null;
-    downVote: number | null;
-    profiles: {
-      username: string;
-      avatar_url: string | null;
-    };
+const { width, height } = Dimensions.get('window');
+
+type PostWithProfile = {
+  id: string;
+  user_id: string;
+  upVote: number | null;
+  downVote: number | null;
+  profiles: {
+    username: string;
+    avatar_url: string | null;
   };
+};
+
+type Profile = Tables<'profiles'>;
 
 export default function ProfilePage() {
   const {id: idString} = useLocalSearchParams();
@@ -62,6 +69,14 @@ export default function ProfilePage() {
   const { data: profile, isLoading: profileLoading } = useGetUserById(id);
   const { data: posts, isLoading: postsLoading, error: postsError } = useGetPostsByUser(id);
 
+  // Animation refs
+  const scrollY = useRef(new Animated.Value(0)).current;
+  const headerOpacity = useRef(new Animated.Value(0)).current;
+  const profileScaleAnim = useRef(new Animated.Value(1)).current;
+  const statsAnim = useRef(new Animated.Value(0)).current;
+  const buttonScaleAnim = useRef(new Animated.Value(1)).current;
+  const followButtonAnim = useRef(new Animated.Value(1)).current;
+
   useEffect(()=>{
     setIsFollowing(!!isFollowingQuery);
   },[isFollowingQuery])
@@ -76,9 +91,6 @@ export default function ProfilePage() {
   }, [isFriendQuery])
 
   useEffect(()=>{
-    // console.warn('I follow target: ' + !!iFollowTarget);
-    // console.warn('Target follows me: ' + !!targetFollowsMe)
-    // console.log(targetFollowsMe);
     setBothFollow((!!iFollowTarget && !!targetFollowsMe));
   },[iFollowTarget, targetFollowsMe]);
 
@@ -86,34 +98,28 @@ export default function ProfilePage() {
     if (profile?.avatar_url) {
       setAvatarUrl(profile.avatar_url);
     }
+    // Animate stats when profile loads
+    if (profile) {
+      Animated.spring(statsAnim, {
+        toValue: 1,
+        useNativeDriver: true,
+        tension: 100,
+        friction: 8,
+      }).start();
+    }
   }, [profile])
 
   useFocusEffect(
     React.useCallback(() => {
       setCrownAnimated(false);
+      // Reset and animate header
+      Animated.timing(headerOpacity, {
+        toValue: 1,
+        duration: 500,
+        useNativeDriver: true,
+      }).start();
     }, [])
   );
-
-
-  // async function updateProfile({
-  //   avatar_url,
-  //   username,
-  // }: {
-  //   avatar_url: string,
-  //   username: string
-  // }) {
-  //   setLoading(true);
-  //   try {
-
-  //     updateUser({username, avatar_url, });
-  //   } catch (error) {
-  //     if (error instanceof Error) {
-  //       Alert.alert(error.message)
-  //     }
-  //   } finally {
-  //     setLoading(false)
-  //   }
-  // }
 
   useEffect(() => {
     const fetchAllPosts = async () => {
@@ -128,48 +134,55 @@ export default function ProfilePage() {
   if (!session) {
     return (
       <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
-        <ActivityIndicator size="large" />
+        <ActivityIndicator size="large" color="#8900b9" />
       </View>
     );
   }
+
   const leaderboard = useMemo(() => {
-  if (!allPosts) return [];
-  type UserMapValue = {
-    userId: string;
-    username: string;
-    avatar: string;
-    score: number;
-  };
-  const userMap: { [key: string]: UserMapValue } = {};
-  allPosts.forEach(post => {
-    const userId = post.user_id || 'unknown';
-    if (!userMap[userId]) {
-      userMap[userId] = {
-        userId,
-        username: post.profiles?.username || 'Unknown',
-        avatar: post.profiles?.avatar_url || '',
-        score: 0,
-      };
-    }
-    userMap[userId].score += (post.upVote ?? 0) - (post.downVote ?? 0);
-  });
-  return Object.values(userMap)
-    .sort((a, b) => b.score - a.score)
-    .slice(0, 10);
-}, [allPosts]);
+    if (!allPosts) return [];
+    type UserMapValue = {
+      userId: string;
+      username: string;
+      avatar: string;
+      score: number;
+    };
+    const userMap: { [key: string]: UserMapValue } = {};
+    allPosts.forEach(post => {
+      const userId = post.user_id || 'unknown';
+      if (!userMap[userId]) {
+        userMap[userId] = {
+          userId,
+          username: post.profiles?.username || 'Unknown',
+          avatar: post.profiles?.avatar_url || '',
+          score: 0,
+        };
+      }
+      userMap[userId].score += (post.upVote ?? 0) - (post.downVote ?? 0);
+    });
+    return Object.values(userMap)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 10);
+  }, [allPosts]);
 
   const isNumberOne = leaderboard.length > 0 && leaderboard[0].userId === profile?.id;
 
   const handleFollowingList = () => {
+    Haptic.impactAsync(Haptic.ImpactFeedbackStyle.Light);
     router.push(`/(user)/userlist/following/${id}`);
   }
+  
   const handleFollowerList = () => {
+    Haptic.impactAsync(Haptic.ImpactFeedbackStyle.Light);
     router.push(`/(user)/userlist/followers/${id}`);
   }
+  
   const colorScheme = useColorScheme();
   const [scheme, setScheme] = useState(colorScheme);
+  
   function toggleColorScheme() {
     if (Platform.OS !== 'web') {
+      Haptic.impactAsync(Haptic.ImpactFeedbackStyle.Medium);
       const newScheme = scheme === 'dark' ? 'light' : 'dark';
       Appearance.setColorScheme(newScheme);
       setScheme(newScheme);
@@ -178,6 +191,21 @@ export default function ProfilePage() {
 
   const handleFollow = () => {
     Haptic.impactAsync(Haptic.ImpactFeedbackStyle.Rigid);
+    
+    // Animate button
+    Animated.sequence([
+      Animated.timing(followButtonAnim, {
+        toValue: 0.95,
+        duration: 100,
+        useNativeDriver: true,
+      }),
+      Animated.timing(followButtonAnim, {
+        toValue: 1,
+        duration: 100,
+        useNativeDriver: true,
+      }),
+    ]).start();
+
     if(isFollowing){
       if(isFriend){
         setIsFriend(false);
@@ -195,9 +223,25 @@ export default function ProfilePage() {
       followUser({following_id: id});
     }
   }
+
   const handleAddFriend = () => {
     if(bothFollow){
       Haptic.impactAsync(Haptic.ImpactFeedbackStyle.Rigid);
+      
+      // Animate button
+      Animated.sequence([
+        Animated.timing(buttonScaleAnim, {
+          toValue: 0.9,
+          duration: 100,
+          useNativeDriver: true,
+        }),
+        Animated.timing(buttonScaleAnim, {
+          toValue: 1,
+          duration: 100,
+          useNativeDriver: true,
+        }),
+      ]).start();
+
       setIsFriend((prev) => !prev);
       if(isFriend) {
         try{
@@ -219,152 +263,293 @@ export default function ProfilePage() {
     else{
       Alert.alert('You do not both follow each other!', 'In order to be close friends, you both need to follow each other.');
     }
-
   }
+
+  const handleScroll = Animated.event(
+    [{ nativeEvent: { contentOffset: { y: scrollY } } }],
+    { useNativeDriver: false }
+  );
+
+  // Enhanced Post Item Component
+  const PostItem = ({ item, index }: { item: any, index: number }) => {
+    const postAnim = useRef(new Animated.Value(0)).current;
+    const scaleAnim = useRef(new Animated.Value(0.8)).current;
+
+    useEffect(() => {
+      Animated.parallel([
+        Animated.timing(postAnim, {
+          toValue: 1,
+          duration: 400,
+          delay: index * 50,
+          useNativeDriver: true,
+        }),
+        Animated.spring(scaleAnim, {
+          toValue: 1,
+          delay: index * 50,
+          useNativeDriver: true,
+          tension: 100,
+          friction: 8,
+        }),
+      ]).start();
+    }, []);
+
+    return (
+      <Animated.View
+        style={[
+          styles.postItem,
+          {
+            opacity: postAnim,
+            transform: [
+              { scale: scaleAnim },
+              {
+                translateY: postAnim.interpolate({
+                  inputRange: [0, 1],
+                  outputRange: [30, 0],
+                }),
+              },
+            ],
+          },
+        ]}
+      >
+        <Pressable 
+          style={styles.postPressable}
+          onPress={() => {
+            Haptic.impactAsync(Haptic.ImpactFeedbackStyle.Light);
+            router.push({pathname: '/(user)/account/[id]', params: {id: item.id}});
+          }}
+        >
+          <Image source={{uri: item.photo_url || ''}} style={styles.postImage} />
+          <LinearGradient
+            colors={['transparent', 'rgba(0,0,0,0.8)']}
+            style={styles.postGradient}
+          />
+        </Pressable>
+      </Animated.View>
+    );
+  };
+
   return (
     <>
       <View style={styles.postsContainer}>
-        <Stack.Screen options={{headerShown: true, headerBackVisible: true, headerBackButtonDisplayMode: 'minimal', headerTitle: 'Profile',headerTitleStyle: {fontSize: 20}, headerStyle: {backgroundColor: colors.background}, headerRight: () => (
-          <View style={{flexDirection: 'row', alignItems: 'center', height: 24, backgroundColor: 'transparent'}}>
-              <TouchableOpacity onPress={toggleColorScheme} style={styles.topButton}>
-                {scheme === 'dark' ? (
-                  <Feather name='moon' size={24} color={colors.text} />
-                ) : (
-                  <Feather name='sun' size={24} color={colors.text} />
-                )}
-                
-              </TouchableOpacity>
-              <TouchableOpacity onPress={()=>{router.push('/account/settings')}} style={styles.topButton}>
-                <Feather name='settings' size={24} color={colors.text} />
-              </TouchableOpacity>
-          </View>
-   ),
-  //  headerLeft: () => (
-  //   <Pressable onPress={()=> router.replace('/userlist')}>
-  //     <Ionicons name='chevron-back' size={35} color={colors.text}/>
-  //   </Pressable>
-  //  )
-    
-   }} />
+        <Stack.Screen 
+          options={{
+            headerShown: true, 
+            headerBackVisible: true, 
+            headerBackButtonDisplayMode: 'minimal', 
+            headerTitle: 'Profile',
+            headerTitleStyle: {fontSize: 20, fontWeight: 'bold'}, 
+            headerStyle: {backgroundColor: colors.background}, 
+            headerRight: () => (
+              <Animated.View style={[styles.headerButtons, {opacity: headerOpacity}]}>
+                <TouchableOpacity onPress={toggleColorScheme} style={styles.topButton}>
+                  {scheme === 'dark' ? (
+                    <Feather name='moon' size={24} color={colors.text} />
+                  ) : (
+                    <Feather name='sun' size={24} color={colors.text} />
+                  )}
+                </TouchableOpacity>
+                <TouchableOpacity onPress={()=>{router.push('/account/settings')}} style={styles.topButton}>
+                  <Feather name='settings' size={24} color={colors.text} />
+                </TouchableOpacity>
+              </Animated.View>
+            ),
+          }} 
+        />
 
-        {/* {posts && posts.length > 0 && ( */}
-          <FlatList
-            data={Array.isArray(posts) ? posts : []}
-            keyExtractor={(item) => item.id}
-            renderItem={(post) => {
-              return (
-                <Pressable style={{width: '33%', aspectRatio: 0.5, margin: 1}} onPress={() => {router.push({pathname: '/(user)/account/[id]', params: {id: post.item.id}})}}>
-                  <Image source={{uri: post.item.photo_url || ''}} style={{width: '100%', aspectRatio: 0.5}} />
-                </Pressable>
-              );
-            }}
-            numColumns={3}
-            ListHeaderComponent={
-              <View style={[styles.container, { backgroundColor: colors.background }]}>
-                {isNumberOne && (
-                  !crownAnimated ? (
+        <Animated.FlatList
+          data={Array.isArray(posts) ? posts : []}
+          keyExtractor={(item) => item.id}
+          renderItem={({ item, index }) => <PostItem item={item} index={index} />}
+          numColumns={3}
+          onScroll={handleScroll}
+          scrollEventThrottle={16}
+          showsVerticalScrollIndicator={false}
+          ListHeaderComponent={
+            <View style={[styles.container, { backgroundColor: colors.background }]}>
+              {/* Background Gradient */}
+              <LinearGradient
+                colors={['rgba(137, 0, 185, 0.1)', 'transparent']}
+                style={styles.backgroundGradient}
+              />
+
+              {/* Crown Animation */}
+              {isNumberOne && (
+                <Animated.View 
+                  style={[
+                    styles.crownContainer,
+                    {
+                      transform: [{ scale: profileScaleAnim }],
+                    }
+                  ]}
+                >
+                  {!crownAnimated ? (
                     <LottieView
                       source={require('@assets/animations/crownAnimation.json')}
                       autoPlay
                       loop={false}
                       onAnimationFinish={() => setCrownAnimated(true)}
-                      style={{
-                        position: 'absolute',
-                        width: 180,
-                        height: 180,
-                        left: 106,
-                        top: -20,
-                        zIndex: 1,
-                      }}
+                      style={styles.crownAnimation}
                     />
                   ) : (
                     <Image
                       source={require('@assets/images/crown.png')}
-                      style={{
-                        position: 'absolute',
-                        width: 180,
-                        height: 180,
-                        left: 106,
-                        top: -20,
-                        zIndex: 1,
-                        resizeMode: 'contain',
-                      }}
+                      style={styles.crownImage}
                     />
-                  )
-                )}
-                <View style={styles.topStats}>
-                  {profileLoading && (<ActivityIndicator />)}
-                  <Avatar
-                    size={120}
-                    url={avatarUrl}
-                    showButton={false}
-                    onUpload={() => { }}
-                  />
+                  )}
+                </Animated.View>
+              )}
 
-                    <View style={styles.credentials}>
-                      <View style={{alignItems: 'center', backgroundColor :'transparent'}}>
-                        <Text style={{fontSize: 28, fontWeight: '600', color: colors.text}}>{profile?.display_name}</Text>
-                        <Text style={styles.userStyle}>@{profile?.username}</Text>
-                        <View style={{paddingVertical: 16, backgroundColor: 'transparent', alignItems: 'center'}}>
-                          <Text style={{fontSize: 16, fontWeight: '400', color: colors.text, textAlign: 'center'}}>
-                            {profile?.bio}
+              {/* Profile Section */}
+              <Animated.View 
+                style={[
+                  styles.topStats,
+                  {
+                    transform: [{ scale: statsAnim }],
+                    opacity: statsAnim,
+                  }
+                ]}
+              >
+                <BlurView intensity={20} tint="dark" style={styles.profileBlur}>
+                  {profileLoading && (<ActivityIndicator color="#8900b9" />)}
+                  
+                  <View style={styles.avatarContainer}>
+                    <Avatar
+                      size={120}
+                      url={avatarUrl}
+                      showButton={false}
+                      onUpload={() => { }}
+                    />
+                    {isNumberOne && (
+                      <View style={styles.leaderBadge}>
+                        <MaterialIcons name="emoji-events" size={20} color="#FFD700" />
+                      </View>
+                    )}
+                  </View>
+
+                  <View style={styles.credentials}>
+                    <View style={styles.userInfo}>
+                      <Text style={[styles.displayName, {color: colors.text}]}>
+                        {profile?.display_name}
+                      </Text>
+                      <Text style={[styles.username, {color: colors.text}]}>
+                        @{profile?.username}
+                      </Text>
+                      {profile?.bio && (
+                        <View style={styles.bioContainer}>
+                          <Text style={[styles.bio, {color: colors.text}]}>
+                            {profile.bio}
                           </Text>
                         </View>
-                      </View>
-                      <View style={{flexDirection: 'row', backgroundColor: 'transparent', alignItems: 'center', gap: 8}}>
-                        <Pressable onPress={handleFollow} style={({pressed}) => [
-                          // styles.followButton,
-                          pressed ? 
-                          (!isFollowing ? 
-                            {...styles.followButton,backgroundColor: Colors.light.pressedColor} : {...styles.followButtonFollowing,backgroundColor: Colors.light.tint}
-                          ) 
-                          : (!isFollowing ? styles.followButton
-                              : styles.followButtonFollowing
-                            ),
-                        ]}>
-                          {!isFollowing && (
-                            <Text style={{fontSize: 18, color: 'white', fontWeight: '500'}}>Follow</Text>
-                          )}
-                          {isFollowing && (
-                            <Text style={{fontSize: 18, color: colors.text, fontWeight: '500'}}>Following</Text>
-                          )}
-                        </Pressable>
-                        <Pressable onPress={handleAddFriend} style={({pressed}) => 
-                          [
-                          pressed ?
-                          (!isFriend ?
-                            {...styles.closeFriendsAdd,backgroundColor: Colors.light.pressedColor} : {...styles.closeFriendsRemove,backgroundColor: Colors.light.tint}
-                          ) 
-                          : (!isFriend ? styles.closeFriendsAdd
-                              : styles.closeFriendsRemove
-                            ),
-                        ]}>
-                          {isFriend ? (
-                          <FontAwesome5 name='user-friends' size={22} color={'white'} style={{alignSelf: 'center'}} />
-                          ) : (
-                            <Octicons name='person-add' size={22} color={'white'} />
-                          )}
-                        </Pressable>
-                      </View>
+                      )}
                     </View>
-                  </View>          
 
-                <View style={styles.followContainer}>
+                    {/* Action Buttons */}
+                    <View style={styles.actionButtons}>
+                      <Animated.View style={{transform: [{scale: followButtonAnim}]}}>
+                        <Pressable 
+                          onPress={handleFollow} 
+                          style={[
+                            styles.followButton,
+                            isFollowing ? styles.followingButton : styles.notFollowingButton
+                          ]}
+                        >
+                          <LinearGradient
+                            colors={isFollowing ? ['transparent', 'transparent'] : ['#8900b9', '#b347d1']}
+                            style={styles.buttonGradient}
+                          >
+                            <Text style={[
+                              styles.followButtonText,
+                              {color: isFollowing ? colors.text : 'white'}
+                            ]}>
+                              {isFollowing ? 'Following' : 'Follow'}
+                            </Text>
+                          </LinearGradient>
+                        </Pressable>
+                      </Animated.View>
 
-                    <Pressable style={styles.followerList} onPress={handleFollowerList}>
-                      <Text style={{fontSize: 24, fontWeight: '600'}}>{followers?.length}</Text>
-                      <Text style={{fontSize: 16, fontWeight: '400', opacity: 0.5}}>Followers</Text>
-                    </Pressable>
-                    <Pressable style={styles.followerList} onPress={handleFollowingList}>
-                      <Text style={{fontSize: 24, fontWeight: '600'}}>{following?.length}</Text>
-                      <Text style={{fontSize: 16, fontWeight: '400', opacity: 0.5}}>Following</Text>
-                    </Pressable>
+                      <Animated.View style={{transform: [{scale: buttonScaleAnim}]}}>
+                        <Pressable 
+                          onPress={handleAddFriend} 
+                          style={[
+                            styles.friendButton,
+                            isFriend ? styles.friendActiveButton : styles.friendInactiveButton
+                          ]}
+                        >
+                          <LinearGradient
+                            colors={isFriend ? ['transparent', 'transparent'] : ['#8900b9', '#b347d1']}
+                            style={styles.buttonGradient}
+                          >
+                            {isFriend ? (
+                              <FontAwesome5 name='user-friends' size={22} color={'#8900b9'} />
+                            ) : (
+                              <Octicons name='person-add' size={22} color={'white'} />
+                            )}
+                          </LinearGradient>
+                        </Pressable>
+                      </Animated.View>
+                    </View>
+                  </View>
+                </BlurView>
+              </Animated.View>
 
-                </View>
+              {/* Stats Section */}
+              <Animated.View 
+                style={[
+                  styles.followContainer,
+                  {
+                    transform: [{ translateY: statsAnim.interpolate({
+                      inputRange: [0, 1],
+                      outputRange: [30, 0],
+                    })}],
+                    opacity: statsAnim,
+                  }
+                ]}
+              >
+                <BlurView intensity={15} tint="dark" style={styles.statsBlur}>
+                  <Pressable style={styles.statItem} onPress={handleFollowerList}>
+                    <Text style={[styles.statNumber, {color: colors.text}]}>
+                      {followers?.length || 0}
+                    </Text>
+                    <Text style={[styles.statLabel, {color: colors.text}]}>
+                      Followers
+                    </Text>
+                  </Pressable>
+
+                  <View style={[styles.statDivider, {backgroundColor: colors.text}]} />
+
+                  <Pressable style={styles.statItem} onPress={handleFollowingList}>
+                    <Text style={[styles.statNumber, {color: colors.text}]}>
+                      {following?.length || 0}
+                    </Text>
+                    <Text style={[styles.statLabel, {color: colors.text}]}>
+                      Following
+                    </Text>
+                  </Pressable>
+
+                  <View style={[styles.statDivider, {backgroundColor: colors.text}]} />
+
+                  <View style={styles.statItem}>
+                    <Text style={[styles.statNumber, {color: colors.text}]}>
+                      {posts?.length || 0}
+                    </Text>
+                    <Text style={[styles.statLabel, {color: colors.text}]}>
+                      Posts
+                    </Text>
+                  </View>
+                </BlurView>
+              </Animated.View>
+
+              {/* Posts Header */}
+              <View style={styles.postsHeader}>
+                <MaterialIcons name="grid-on" size={24} color={colors.text} />
+                <Text style={[styles.postsHeaderText, {color: colors.text}]}>
+                  Posts
+                </Text>
               </View>
-            }
-          />
-        {/* )} */}
+            </View>
+          }
+          contentContainerStyle={styles.flatListContent}
+        />
       </View>
     </>
   );
@@ -372,114 +557,242 @@ export default function ProfilePage() {
 
 const styles = StyleSheet.create({
   container: {
-    // flex: 0.2,
-    padding: 10,
-    backgroundColor: 'white'
+    padding: 20,
+    backgroundColor: 'transparent'
+  },
+  backgroundGradient: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 300,
+  },
+  headerButtons: {
+    flexDirection: 'row', 
+    alignItems: 'center', 
+    paddingVertical: 0,
+    backgroundColor: 'transparent'
+  },
+  crownContainer: {
+    position: 'absolute',
+    alignSelf: 'center',
+    top: -20,
+    zIndex: 1,
+    backgroundColor:'transparent',
+  },
+  crownAnimation: {
+    width: 180,
+    height: 180,
+    backgroundColor:'transparent',
+  },
+  crownImage: {
+    width: 180,
+    height: 180,
+    resizeMode: 'contain',
+    backgroundColor:'transparent',
+  },
+  topStats: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingTop: 40,
+    marginTop: 70,
+    backgroundColor:'transparent',
+  },
+  profileBlur: {
+    borderRadius: 25,
+    overflow: 'hidden',
+    padding: 25,
+    alignItems: 'center',
+    minWidth: width * 0.9,
+  },
+  avatarContainer: {
+    position: 'relative',
+    marginBottom: 20,
+    backgroundColor:'transparent',
+  },
+  leaderBadge: {
+    position: 'absolute',
+    bottom: 0,
+    right: 0,
+    backgroundColor: '#1a1a1a',
+    borderRadius: 15,
+    width: 30,
+    height: 30,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: '#FFD700',
+  },
+  credentials: {
+    alignItems: 'center',
+    backgroundColor: 'transparent',
+    width: '100%',
+  },
+  userInfo: {
+    alignItems: 'center',
+    backgroundColor: 'transparent',
+    marginBottom: 20,
+  },
+  displayName: {
+    fontSize: 28,
+    fontWeight: 'bold',
+    marginBottom: 4,
+    backgroundColor:'transparent',
+  },
+  username: {
+    fontSize: 18,
+    fontWeight: '500',
+    opacity: 0.7,
+    marginBottom: 12,
+  },
+  bioContainer: {
+    backgroundColor: 'transparent',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+  },
+  bio: {
+    fontSize: 16,
+    fontWeight: '400',
+    textAlign: 'center',
+    lineHeight: 22,
+    backgroundColor:'transparent',
+  },
+  actionButtons: {
+    flexDirection: 'row',
+    backgroundColor: 'transparent',
+    alignItems: 'center',
+    gap: 15,
+  },
+  followButton: {
+    borderRadius: 15,
+    overflow: 'hidden',
+    minWidth: 120,
+    backgroundColor:'transparent',
+  },
+  notFollowingButton: {
+    shadowColor: '#8900b9',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 8,
+  },
+  followingButton: {
+    borderWidth: 2,
+    borderColor: '#8900b9',
+    backgroundColor:'transparent',
+  },
+  buttonGradient: {
+    paddingVertical: 12,
+    paddingHorizontal: 12,
+    alignItems: 'center',
+    flex:1,
+    justifyContent: 'center',
+    backgroundColor:'transparent',
+    borderRadius: 25,
+  },
+  followButtonText: {
+    fontSize: 16,
+    fontWeight: '600',
+    backgroundColor:'transparent',
+  },
+  friendButton: {
+    borderRadius: 25,
+    overflow: 'hidden',
+    width: 70,
+    height: 50,
+    backgroundColor:'transparent',
+  },
+  friendActiveButton: {
+    borderWidth: 2,
+    borderColor: '#8900b9',
+    backgroundColor:'transparent',
+  },
+  friendInactiveButton: {
+    shadowColor: '#8900b9',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 8,
+    width: 70,
+    height: 50,
+    backgroundColor:'transparent',
   },
   followContainer: {
     backgroundColor: 'transparent',
-    marginVertical: 15,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-around',
-    // borderTopColor: '#ccc',
-    // borderBottomColor: '#ccc',
-    // borderBottomWidth: 1,
-    // borderTopWidth: 1,
-    paddingTop: 5
+    marginVertical: 25,
   },
-  userStyle: {
-    backgroundColor: "transparent",
-    fontSize: 18,
-    fontWeight: '400',
-    opacity: 0.5
-  },
-  separator: {
-    top: 25,
-    width: '100%',
-    backgroundColor: '#ccc',
-    height: 0.6,
-  },
-  emailStyle: {
-    fontSize: 20,
-    fontWeight: '400',
-  },
-  profilePic: {
-    width: 100,
-    aspectRatio: 1,
-    alignSelf: 'flex-start',
-  },
-  credentials: {
-    marginTop: 8,
-    backgroundColor: 'transparent',
-    alignItems: 'center'
-  },
-  topStats: {
-    // flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingTop: 10,
-    backgroundColor: 'transparent',
+  statsBlur: {
     borderRadius: 20,
-    marginTop: 70,
-    shadowColor:'#8900b9',
-    shadowOpacity:0.6,
-    shadowRadius:20
-  },
-  header: {
+    overflow: 'hidden',
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between'
+    paddingVertical: 20,
+    paddingHorizontal: 10,
+    backgroundColor:'transparent',
   },
-  followerList: {
-    alignItems: 'center'
+  statItem: {
+    flex: 1,
+    alignItems: 'center',
+    backgroundColor:'transparent',
+  },
+  statNumber: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    marginBottom: 4,
+  },
+  statLabel: {
+    fontSize: 14,
+    fontWeight: '500',
+    opacity: 0.7,
+    backgroundColor:'transparent',
+  },
+  statDivider: {
+    width: 1,
+    height: 30,
+    opacity: 0.3,
+  },
+  postsHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginBottom: 15,
+    paddingHorizontal: 5,
+    backgroundColor:'transparent',
+  },
+  postsHeaderText: {
+    fontSize: 18,
+    fontWeight: '600',
   },
   topButton: {
     marginHorizontal: 10,
+    padding: 5,
   },
   postsContainer: {
     flex: 1,
     backgroundColor: 'transparent',
   },
-  logOutButton: {
-    position: 'absolute',
-    bottom: 150,
-    backgroundColor: 'transparent',
+  flatListContent: {
+    paddingBottom: 100,
+  },
+  postItem: {
+    width: '33.33%',
+    aspectRatio: 0.75,
     padding: 1,
-    width: 100,
-    alignItems: 'center',
-    marginLeft: 20,
   },
-  followButton:{
-    backgroundColor: Colors.light.tint,
-    padding: 10,
-    borderRadius: 10,
-    alignContent: 'center'
+  postPressable: {
+    flex: 1,
+    borderRadius: 8,
+    overflow: 'hidden',
   },
-  followButtonFollowing:{
-    backgroundColor: 'transparent',
-    padding: 10,
-    borderRadius: 10,
-    alignContent: 'center',
-    borderColor: Colors.light.tint,
-    borderWidth: 2
+  postImage: {
+    width: '100%',
+    height: '100%',
   },
-  closeFriendsAdd:{
-    backgroundColor: Colors.light.tint,
-    padding: 8,
-    borderRadius: 10,
-    alignContent: 'center',
-    justifyContent: 'center',
-    borderColor: Colors.light.tint,
-    borderWidth: 2
-  },
-  closeFriendsRemove:{
-    backgroundColor: 'transparent',
-    padding: 8,
-    borderRadius: 10,
-    alignContent: 'center',
-    justifyContent: 'center',
-    borderColor: Colors.light.tint,
-    borderWidth: 2
+  postGradient: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    height: '30%',
   },
 });
