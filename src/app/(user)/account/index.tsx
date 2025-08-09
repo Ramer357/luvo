@@ -456,13 +456,7 @@ export default function TabTwoScreen() {
   }
   const colorScheme = useColorScheme();
   const [scheme, setScheme] = useState(colorScheme);
-  function toggleColorScheme() {
-    if (Platform.OS !== 'web') {
-      const newScheme = scheme === 'dark' ? 'light' : 'dark';
-      Appearance.setColorScheme(newScheme);
-      setScheme(newScheme);
-    }
-  }
+
 
   const influenceScore = (totalLikes + (followers?.length ?? 0)) / numberOfPosts;
 
@@ -546,16 +540,6 @@ export default function TabTwoScreen() {
         ),
         headerRight: () => (
           <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: 'transparent' }}>
-            <TouchableOpacity onPress={toggleColorScheme} style={styles.headerButton}>
-              <View style={styles.headerButtonContainer}>
-                {scheme === 'dark' ? (
-                  <Feather name='moon' size={20} color="white" />
-                ) : (
-                  <Feather name='sun' size={20} color="white" />
-                )}
-              </View>
-            </TouchableOpacity>
-
             <TouchableOpacity onPress={() => router.push('/account/settings')} style={styles.headerButton}>
               <View style={styles.headerButtonContainer}>
                 <Feather name='settings' size={20} color="white" />

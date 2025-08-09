@@ -1,40 +1,435 @@
-import { StyleSheet , Image, TouchableOpacity, useColorScheme, Alert, Pressable, Modal, Platform, Appearance, ActivityIndicator, FlatList, ScrollView} from 'react-native';
-import EditScreenInfo from '@/components/EditScreenInfo';
+import { 
+  StyleSheet, 
+  Image, 
+  TouchableOpacity, 
+  useColorScheme, 
+  Alert, 
+  Pressable, 
+  Modal, 
+  Platform, 
+  Appearance, 
+  ActivityIndicator, 
+  FlatList, 
+  ScrollView,
+  Animated,
+  Dimensions,
+  Switch
+} from 'react-native';
 import { Text, View } from '@/components/Themed';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '@/providers/AuthProvider';
 import { LinearGradient } from 'expo-linear-gradient';
 import Colors from '@/constants/Colors';
-import { Feather, Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { Feather, Ionicons, MaterialCommunityIcons, FontAwesome5, MaterialIcons, Entypo } from '@expo/vector-icons';
 import { useTheme } from '@react-navigation/native';
-import { useContext, useEffect, useState } from 'react';
+import { useContext, useEffect, useState, useRef } from 'react';
 import Avatar from '@/components/Avatar';
 import { supabase } from '@/lib/supabase';
 import { useUpdateProfile } from '@/api/profiles';
-import { isLoading } from 'expo-font';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useGetPostsByUser } from '@/api/posts';
-export default function TabTwoScreen() {
-  const {colors} = useTheme();
+import { BlurView } from 'expo-blur';
+import * as Haptics from 'expo-haptics';
+import * as Notifications from 'expo-notifications';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import React from 'react';
+
+const { width, height } = Dimensions.get('window');
+
+// Notification configuration
+Notifications.setNotificationHandler({
+  handleNotification: async () => ({
+    shouldShowAlert: true,
+    shouldPlaySound: true,
+    shouldSetBadge: false,
+    shouldShowBanner: true,
+    shouldShowList: true,
+  }),
+});
+
+interface SettingItemProps {
+  icon: string;
+  iconFamily: 'Ionicons' | 'MaterialCommunityIcons' | 'FontAwesome5' | 'MaterialIcons';
+  title: string;
+  subtitle?: string;
+  onPress?: () => void;
+  hasSwitch?: boolean;
+  switchValue?: boolean;
+  onSwitchChange?: (value: boolean) => void;
+  danger?: boolean;
+  showArrow?: boolean;
+  index: number;
+}
+
+export default function Settings() {
+  const { colors } = useTheme();
   const router = useRouter();
   const [loading, setLoading] = useState<boolean>(false);
-  const {profile, session} = useAuth();
+  const { profile, session } = useAuth();
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
-  const {mutate: updateUser} = useUpdateProfile();
+  const { mutate: updateUser } = useUpdateProfile();
+  
+  // Notification states
+  const [notifications, setNotifications] = useState(true);
+  const [pushEnabled, setPushEnabled] = useState(false);
+  const [likesNotifications, setLikesNotifications] = useState(true);
+  const [commentsNotifications, setCommentsNotifications] = useState(true);
+  const [followsNotifications, setFollowsNotifications] = useState(true);
+  
+  const [darkMode, setDarkMode] = useState(useColorScheme() === 'dark');
+  const [privacyMode, setPrivacyMode] = useState(false);
 
-  const {data: posts} = useGetPostsByUser(session?.user.id ?? '');
+  const { data: posts } = useGetPostsByUser(session?.user.id ?? '');
   const queryClient = useQueryClient();
 
+  // Animation refs
+  const fadeAnim = useRef(new Animated.Value(0)).current;
+  const headerAnim = useRef(new Animated.Value(-50)).current;
+  const profileAnim = useRef(new Animated.Value(0)).current;
+
+  // Load notification settings on component mount
+  useEffect(() => {
+    loadNotificationSettings();
+    checkPushPermissions();
+  }, []);
+
+  useEffect(() => {
+    if (profile?.avatar_url) {
+      setAvatarUrl(profile.avatar_url);
+    }
+    
+    // Start animations
+    Animated.parallel([
+      Animated.timing(fadeAnim, {
+        toValue: 1,
+        duration: 600,
+        useNativeDriver: true,
+      }),
+      Animated.spring(headerAnim, {
+        toValue: 0,
+        useNativeDriver: true,
+        tension: 100,
+        friction: 8,
+      }),
+      Animated.spring(profileAnim, {
+        toValue: 1,
+        useNativeDriver: true,
+        tension: 100,
+        friction: 8,
+      }),
+    ]).start();
+  }, [profile]);
+
+  // Load notification settings from AsyncStorage
+  const loadNotificationSettings = async () => {
+    try {
+      const settings = await AsyncStorage.getItem('notificationSettings');
+      if (settings) {
+        const parsed = JSON.parse(settings);
+        setNotifications(parsed.notifications ?? true);
+        setLikesNotifications(parsed.likesNotifications ?? true);
+        setCommentsNotifications(parsed.commentsNotifications ?? true);
+        setFollowsNotifications(parsed.followsNotifications ?? true);
+      }
+    } catch (error) {
+      console.error('Error loading notification settings:', error);
+    }
+  };
+
+  // Save notification settings to AsyncStorage
+  const saveNotificationSettings = async (newSettings: any) => {
+    try {
+      await AsyncStorage.setItem('notificationSettings', JSON.stringify(newSettings));
+    } catch (error) {
+      console.error('Error saving notification settings:', error);
+    }
+  };
+
+  // Check push notification permissions
+  const checkPushPermissions = async () => {
+    const { status } = await Notifications.getPermissionsAsync();
+    setPushEnabled(status === 'granted');
+  };
+
+  // Request push notification permissions
+  const requestPushPermissions = async () => {
+    const { status } = await Notifications.requestPermissionsAsync();
+    setPushEnabled(status === 'granted');
+    
+    if (status === 'granted') {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      Alert.alert('Success', 'Push notifications have been enabled!');
+    } else {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      Alert.alert('Permission Denied', 'Please enable notifications in your device settings to receive push notifications.');
+    }
+  };
+
+  // Handle notification toggle
+  const handleNotificationToggle = async (value: boolean) => {
+    setNotifications(value);
+    
+    const newSettings = {
+      notifications: value,
+      likesNotifications,
+      commentsNotifications,
+      followsNotifications,
+    };
+    
+    await saveNotificationSettings(newSettings);
+    
+    // If turning off, disable all sub-notifications
+    if (!value) {
+      setLikesNotifications(false);
+      setCommentsNotifications(false);
+      setFollowsNotifications(false);
+      
+      await saveNotificationSettings({
+        ...newSettings,
+        likesNotifications: false,
+        commentsNotifications: false,
+        followsNotifications: false,
+      });
+    }
+    
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+  };
+
+  // Handle specific notification type toggles
+  const handleSpecificNotificationToggle = async (
+    type: 'likes' | 'comments' | 'follows',
+    value: boolean
+  ) => {
+    let newSettings = {
+      notifications,
+      likesNotifications,
+      commentsNotifications,
+      followsNotifications,
+    };
+
+    switch (type) {
+      case 'likes':
+        setLikesNotifications(value);
+        newSettings.likesNotifications = value;
+        break;
+      case 'comments':
+        setCommentsNotifications(value);
+        newSettings.commentsNotifications = value;
+        break;
+      case 'follows':
+        setFollowsNotifications(value);
+        newSettings.followsNotifications = value;
+        break;
+    }
+
+    await saveNotificationSettings(newSettings);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+  };
+
+  // Handle notifications settings navigation
+  const handleNotificationSettings = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    showNotificationModal();
+  };
+
+  // Show notification settings modal
+  const [notificationModalVisible, setNotificationModalVisible] = useState(false);
+
+  const showNotificationModal = () => {
+    setNotificationModalVisible(true);
+  };
+
+  const NotificationModal = () => (
+    <Modal
+      visible={notificationModalVisible}
+      animationType="slide"
+      presentationStyle="pageSheet"
+      onRequestClose={() => setNotificationModalVisible(false)}
+    >
+      <View style={[styles.modalContainer, { backgroundColor: colors.background }]}>
+        <BlurView intensity={20} tint="dark" style={styles.modalHeader}>
+          <SafeAreaView edges={['top']}>
+            <View style={styles.modalHeaderContent}>
+              <TouchableOpacity
+                onPress={() => setNotificationModalVisible(false)}
+                style={styles.modalCloseButton}
+              >
+                <Ionicons name="close" size={24} color="#8900b9" />
+              </TouchableOpacity>
+              <Text style={[styles.modalTitle, { color: colors.text }]}>
+                Notifications
+              </Text>
+              <View style={styles.headerSpacer} />
+            </View>
+          </SafeAreaView>
+        </BlurView>
+
+        <ScrollView style={styles.modalContent}>
+          {/* Push Notifications */}
+          <View style={styles.notificationSection}>
+            <Text style={[styles.sectionTitle, { color: colors.text }]}>
+              Push Notifications
+            </Text>
+            <BlurView intensity={15} tint="dark" style={styles.notificationItem}>
+              <View style={styles.notificationItemContent}>
+                <View style={styles.notificationItemLeft}>
+                  <Ionicons name="phone-portrait" size={20} color="#8900b9" />
+                  <View style={styles.notificationTextContainer}>
+                    <Text style={[styles.notificationTitle, { color: colors.text }]}>
+                      Push Notifications
+                    </Text>
+                    <Text style={[styles.notificationSubtitle, { color: colors.text }]}>
+                      {pushEnabled ? 'Enabled' : 'Tap to enable'}
+                    </Text>
+                  </View>
+                </View>
+                <TouchableOpacity
+                  onPress={requestPushPermissions}
+                  style={[
+                    styles.enableButton,
+                    pushEnabled && styles.enableButtonActive
+                  ]}
+                  disabled={pushEnabled}
+                >
+                  <Text style={[
+                    styles.enableButtonText,
+                    pushEnabled && styles.enableButtonTextActive
+                  ]}>
+                    {pushEnabled ? 'Enabled' : 'Enable'}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            </BlurView>
+          </View>
+
+          {/* General Notifications */}
+          <View style={styles.notificationSection}>
+            <Text style={[styles.sectionTitle, { color: colors.text }]}>
+              General
+            </Text>
+            <BlurView intensity={15} tint="dark" style={styles.notificationItem}>
+              <View style={styles.notificationItemContent}>
+                <View style={styles.notificationItemLeft}>
+                  <Ionicons name="notifications" size={20} color="#8900b9" />
+                  <View style={styles.notificationTextContainer}>
+                    <Text style={[styles.notificationTitle, { color: colors.text }]}>
+                      All Notifications
+                    </Text>
+                    <Text style={[styles.notificationSubtitle, { color: colors.text }]}>
+                      Master toggle for all notifications
+                    </Text>
+                  </View>
+                </View>
+                <Switch
+                  value={notifications}
+                  onValueChange={handleNotificationToggle}
+                  trackColor={{ false: '#767577', true: '#8900b9' }}
+                  thumbColor={notifications ? '#ffffff' : '#f4f3f4'}
+                />
+              </View>
+            </BlurView>
+          </View>
+
+          {/* Specific Notifications */}
+          <View style={styles.notificationSection}>
+            <Text style={[styles.sectionTitle, { color: colors.text }]}>
+              Activity
+            </Text>
+            
+            {/* Likes */}
+            <BlurView intensity={15} tint="dark" style={styles.notificationItem}>
+              <View style={styles.notificationItemContent}>
+                <View style={styles.notificationItemLeft}>
+                  <Ionicons name="heart" size={20} color="#8900b9" />
+                  <View style={styles.notificationTextContainer}>
+                    <Text style={[styles.notificationTitle, { color: colors.text }]}>
+                      Likes
+                    </Text>
+                    <Text style={[styles.notificationSubtitle, { color: colors.text }]}>
+                      When someone likes your posts
+                    </Text>
+                  </View>
+                </View>
+                <Switch
+                  value={likesNotifications && notifications}
+                  onValueChange={(value) => handleSpecificNotificationToggle('likes', value)}
+                  disabled={!notifications}
+                  trackColor={{ false: '#767577', true: '#8900b9' }}
+                  thumbColor={likesNotifications && notifications ? '#ffffff' : '#f4f3f4'}
+                />
+              </View>
+            </BlurView>
+
+            {/* Comments */}
+            <BlurView intensity={15} tint="dark" style={styles.notificationItem}>
+              <View style={styles.notificationItemContent}>
+                <View style={styles.notificationItemLeft}>
+                  <Entypo name="emoji-flirt" size={20} color="#8900b9" />
+                  <View style={styles.notificationTextContainer}>
+                    <Text style={[styles.notificationTitle, { color: colors.text }]}>
+                      Reactions
+                    </Text>
+                    <Text style={[styles.notificationSubtitle, { color: colors.text }]}>
+                      When someone comments on your posts
+                    </Text>
+                  </View>
+                </View>
+                <Switch
+                  value={commentsNotifications && notifications}
+                  onValueChange={(value) => handleSpecificNotificationToggle('comments', value)}
+                  disabled={!notifications}
+                  trackColor={{ false: '#767577', true: '#8900b9' }}
+                  thumbColor={commentsNotifications && notifications ? '#ffffff' : '#f4f3f4'}
+                />
+              </View>
+            </BlurView>
+
+            {/* Follows */}
+            <BlurView intensity={15} tint="dark" style={styles.notificationItem}>
+              <View style={styles.notificationItemContent}>
+                <View style={styles.notificationItemLeft}>
+                  <Ionicons name="person-add" size={20} color="#8900b9" />
+                  <View style={styles.notificationTextContainer}>
+                    <Text style={[styles.notificationTitle, { color: colors.text }]}>
+                      New Followers
+                    </Text>
+                    <Text style={[styles.notificationSubtitle, { color: colors.text }]}>
+                      When someone follows you
+                    </Text>
+                  </View>
+                </View>
+                <Switch
+                  value={followsNotifications && notifications}
+                  onValueChange={(value) => handleSpecificNotificationToggle('follows', value)}
+                  disabled={!notifications}
+                  trackColor={{ false: '#767577', true: '#8900b9' }}
+                  thumbColor={followsNotifications && notifications ? '#ffffff' : '#f4f3f4'}
+                />
+              </View>
+            </BlurView>
+          </View>
+        </ScrollView>
+      </View>
+    </Modal>
+  );
+
   const handleLogOut = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
     Alert.alert(
-      'Are you sure?',
-      'Do you really want to log out?',
+      'Sign Out',
+      'Are you sure you want to sign out?',
       [
-        { text: 'No', style: 'cancel' },
+        { 
+          text: 'Cancel', 
+          style: 'cancel',
+          onPress: () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
+        },
         {
-          text: 'Yes',
+          text: 'Sign Out',
+          style: 'destructive',
           onPress: async () => {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
             queryClient.clear();
             await supabase.auth.signOut();
             router.replace('/sign-in');
@@ -44,50 +439,568 @@ export default function TabTwoScreen() {
     );
   };
 
+  const handleBack = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    router.back();
+  };
 
+  const toggleColorScheme = () => {
+    if (Platform.OS !== 'web') {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      const newScheme = darkMode ? 'light' : 'dark';
+      Appearance.setColorScheme(newScheme);
+      setDarkMode(!darkMode);
+    }
+  };
+
+  const renderIcon = (iconFamily: string, iconName: string, size: number, color: string) => {
+    switch (iconFamily) {
+      case 'Ionicons':
+        return <Ionicons name={iconName as any} size={size} color={color} />;
+      case 'MaterialCommunityIcons':
+        return <MaterialCommunityIcons name={iconName as any} size={size} color={color} />;
+      case 'FontAwesome5':
+        return <FontAwesome5 name={iconName as any} size={size} color={color} />;
+      case 'MaterialIcons':
+        return <MaterialIcons name={iconName as any} size={size} color={color} />;
+      default:
+        return <Ionicons name={iconName as any} size={size} color={color} />;
+    }
+  };
+
+  const SettingItem: React.FC<SettingItemProps> = ({
+    icon,
+    iconFamily,
+    title,
+    subtitle,
+    onPress,
+    hasSwitch,
+    switchValue,
+    onSwitchChange,
+    danger,
+    showArrow = true,
+    index
+  }) => {
+    const itemAnim = useRef(new Animated.Value(0)).current;
+    const scaleAnim = useRef(new Animated.Value(0.8)).current;
+
+    useEffect(() => {
+      Animated.parallel([
+        Animated.timing(itemAnim, {
+          toValue: 1,
+          duration: 400,
+          delay: index * 100,
+          useNativeDriver: true,
+        }),
+        Animated.spring(scaleAnim, {
+          toValue: 1,
+          delay: index * 100,
+          useNativeDriver: true,
+          tension: 100,
+          friction: 8,
+        }),
+      ]).start();
+    }, []);
+
+    return (
+      <Animated.View
+        style={[
+          styles.settingItemContainer,
+          {
+            opacity: itemAnim,
+            transform: [
+              { scale: scaleAnim },
+              {
+                translateY: itemAnim.interpolate({
+                  inputRange: [0, 1],
+                  outputRange: [30, 0],
+                }),
+              },
+            ],
+          },
+        ]}
+      >
+        <BlurView intensity={15} tint="dark" style={styles.settingItemBlur}>
+          <Pressable
+            style={[styles.settingItem, danger && styles.dangerItem]}
+            onPress={() => {
+              if (onPress) {
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                onPress();
+              }
+            }}
+            android_ripple={{ color: 'rgba(137, 0, 185, 0.1)' }}
+          >
+            <View style={styles.settingItemLeft}>
+              <View style={[
+                styles.iconContainer, 
+                danger ? styles.dangerIconContainer : styles.normalIconContainer
+              ]}>
+                {renderIcon(iconFamily, icon, 22, danger ? '#ff4757' : '#8900b9')}
+              </View>
+              <View style={styles.textContainer}>
+                <Text style={[
+                  styles.settingTitle, 
+                  { color: danger ? '#ff4757' : colors.text }
+                ]}>
+                  {title}
+                </Text>
+                {subtitle && (
+                  <Text style={[styles.settingSubtitle, { color: colors.text }]}>
+                    {subtitle}
+                  </Text>
+                )}
+              </View>
+            </View>
+
+            <View style={styles.settingItemRight}>
+              {hasSwitch ? (
+                <Switch
+                  value={switchValue}
+                  onValueChange={(value) => {
+                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                    onSwitchChange?.(value);
+                  }}
+                  trackColor={{ false: '#767577', true: '#8900b9' }}
+                  thumbColor={switchValue ? '#ffffff' : '#f4f3f4'}
+                />
+              ) : showArrow ? (
+                <Ionicons 
+                  name="chevron-forward" 
+                  size={20} 
+                  color={danger ? '#ff4757' : colors.text} 
+                  style={{ opacity: 0.6 }}
+                />
+              ) : null}
+            </View>
+          </Pressable>
+        </BlurView>
+      </Animated.View>
+    );
+  };
+
+  const settingsData = [
+    {
+      icon: 'person-outline',
+      iconFamily: 'Ionicons' as const,
+      title: 'Edit Profile',
+      subtitle: 'Update your personal information',
+      onPress: () => router.push('/(user)/account/edit-profile'),
+    },
+    {
+      icon: 'notifications-outline',
+      iconFamily: 'Ionicons' as const,
+      title: 'Notifications',
+      subtitle: `${notifications ? 'Enabled' : 'Disabled'} • Tap to configure`,
+      onPress: handleNotificationSettings,
+    },
+    {
+      icon: darkMode ? 'moon' : 'sunny',
+      iconFamily: 'Ionicons' as const,
+      title: 'Dark Mode',
+      subtitle: 'Toggle app appearance',
+      hasSwitch: true,
+      switchValue: darkMode,
+      onSwitchChange: toggleColorScheme,
+      showArrow: false,
+    },
+    {
+      icon: 'shield-checkmark-outline',
+      iconFamily: 'Ionicons' as const,
+      title: 'Privacy',
+      subtitle: 'Control your privacy settings',
+      onPress: () => {
+        // Navigate to privacy settings
+      },
+    },
+    {
+      icon: 'lock-closed-outline',
+      iconFamily: 'Ionicons' as const,
+      title: 'Security',
+      subtitle: 'Password and security options',
+      onPress: () => {
+        // Navigate to security settings
+      },
+    },
+    {
+      icon: 'help-circle-outline',
+      iconFamily: 'Ionicons' as const,
+      title: 'Help & Support',
+      subtitle: 'Get help and contact support',
+      onPress: () => {
+        // Navigate to help
+      },
+    },
+    {
+      icon: 'information-circle-outline',
+      iconFamily: 'Ionicons' as const,
+      title: 'About',
+      subtitle: 'App version and information',
+      onPress: () => {
+        Alert.alert('About', 'Outfit App v1.0.0\nBuilt with React Native');
+      },
+    },
+  ];
 
   return (
-    <SafeAreaView style={[styles.container, {backgroundColor: colors.background}]}>
-        <View style={{flexDirection: 'row', backgroundColor: 'transparent', alignItems: 'center'}}>
-            <Pressable onPress={()=>router.back()} style={({pressed}) => [
-                pressed ? {opacity : 0.17} : {opacity: 1},
-                {marginRight: 5}]}>
-                <Ionicons name='chevron-back' size={35} color={colors.text}/>
-            </Pressable>
-            
-            <View style={[styles.header, {backgroundColor: 'transparent'}]}>
-                <Text style={{fontSize: 30, fontWeight: '600', color: colors.text}}>Settings</Text>
-            </View>
-        </View>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
+      {/* Background Gradient */}
+      <LinearGradient
+        colors={['rgba(137, 0, 185, 0.1)', 'transparent']}
+        style={styles.backgroundGradient}
+      />
 
-        <View style={[styles.logOutButton]}>
-            <TouchableOpacity onPress={handleLogOut} style={{flexDirection: 'row', alignItems: 'center'}}>
-            <MaterialCommunityIcons name="logout" size={20} color="red" style={{ marginRight: 10 }} />
-            <Text style={{color: 'red', fontSize: 20, fontWeight: '500'}}>Log Out</Text>
+      {/* Header */}
+      <Animated.View
+        style={[
+          styles.headerContainer,
+          {
+            transform: [{ translateY: headerAnim }],
+          },
+        ]}
+      >
+        <SafeAreaView edges={['top']}>
+          <View style={styles.headerContent}>
+            <TouchableOpacity onPress={handleBack} style={styles.backButton}>
+              <Ionicons name="chevron-back" size={28} color="#8900b9" />
             </TouchableOpacity>
-        </View>
-    </SafeAreaView>
+            <Text style={[styles.headerTitle, { color: colors.text }]}>
+              Settings
+            </Text>
+            <View style={styles.headerSpacer} />
+          </View>
+        </SafeAreaView>
+      </Animated.View>
+
+      <ScrollView 
+        style={styles.scrollView}
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Profile Section */}
+        <Animated.View
+          style={[
+            styles.profileSection,
+            {
+              opacity: profileAnim,
+              transform: [{ scale: profileAnim }],
+            },
+          ]}
+        >
+          <BlurView intensity={20} tint="dark" style={styles.profileBlur}>
+            <View style={styles.profileContent}>
+              <Avatar
+                size={80}
+                url={avatarUrl}
+                showButton={false}
+                onUpload={() => {}}
+              />
+              <View style={styles.profileInfo}>
+                <Text style={[styles.profileName, { color: colors.text }]}>
+                  {profile?.display_name || 'User'}
+                </Text>
+                <Text style={[styles.profileUsername, { color: colors.text }]}>
+                  @{profile?.username || 'username'}
+                </Text>
+                <View style={styles.statsContainer}>
+                  <Text style={[styles.statsText, { color: colors.text }]}>
+                    {posts?.length || 0} Posts
+                  </Text>
+                </View>
+              </View>
+            </View>
+          </BlurView>
+        </Animated.View>
+
+        {/* Settings List */}
+        <Animated.View style={[styles.settingsSection, { opacity: fadeAnim }]}>
+          {settingsData.map((item, index) => (
+            <SettingItem key={index} {...item} index={index} />
+          ))}
+        </Animated.View>
+
+        {/* Logout Section */}
+        <Animated.View
+          style={[
+            styles.logoutSection,
+            {
+              opacity: fadeAnim,
+              transform: [{
+                translateY: fadeAnim.interpolate({
+                  inputRange: [0, 1],
+                  outputRange: [50, 0],
+                }),
+              }],
+            },
+          ]}
+        >
+          <SettingItem
+            icon="logout"
+            iconFamily="MaterialCommunityIcons"
+            title="Sign Out"
+            subtitle="Sign out of your account"
+            onPress={handleLogOut}
+            danger={true}
+            showArrow={false}
+            index={settingsData.length}
+          />
+        </Animated.View>
+      </ScrollView>
+
+      {/* Notification Modal */}
+      <NotificationModal />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    padding: 10,
-    backgroundColor: 'white'
   },
-  header:{
+  backgroundGradient: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 300,
+  },
+  headerContainer: {
+    paddingBottom: 10,
+    backgroundColor:'transparent',
+  },
+  headerContent: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between'
+    paddingHorizontal: 20,
+    paddingVertical: 15,
+    backgroundColor:'transparent',
   },
-  logOutButton: {
-    position: 'absolute',
-    bottom: 150,
-    backgroundColor: 'transparent',
-    padding: 1,
-    width: 100,
+  backButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: 'rgba(137, 0, 185, 0.2)',
     alignItems: 'center',
+    justifyContent: 'center',
+  },
+  headerTitle: {
+    fontSize: 28,
+    fontWeight: 'bold',
+    marginLeft: 15,
+    flex: 1,
+  },
+  headerSpacer: {
+    width: 44,
+  },
+  scrollView: {
+    flex: 1,
+  },
+  scrollContent: {
+    paddingHorizontal: 20,
+    paddingBottom: 100,
+    backgroundColor:'transparent',
+  },
+  profileSection: {
+    marginBottom: 30,
+    backgroundColor:'transparent',
+  },
+  profileBlur: {
+    borderRadius: 20,
+    overflow: 'hidden',
+    padding: 20,
+  },
+  profileContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor:'transparent',
+  },
+  profileInfo: {
     marginLeft: 20,
+    flex: 1,
+    backgroundColor:'transparent',
+  },
+  profileName: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    marginBottom: 4,
+    backgroundColor:'transparent',
+  },
+  profileUsername: {
+    fontSize: 16,
+    opacity: 0.7,
+    marginBottom: 8,
+    backgroundColor:'transparent',
+  },
+  statsContainer: {
+    flexDirection: 'row',
+    backgroundColor:'transparent',
+  },
+  statsText: {
+    fontSize: 14,
+    fontWeight: '500',
+    opacity: 0.8,
+    backgroundColor:'transparent',
+  },
+  settingsSection: {
+    gap: 12,
+    backgroundColor:'transparent',
+  },
+  settingItemContainer: {
+    marginBottom: 8,
+    backgroundColor:'transparent',
+  },
+  settingItemBlur: {
+    borderRadius: 16,
+    overflow: 'hidden',
+  },
+  settingItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: 16,
+    backgroundColor:'transparent',
+  },
+  dangerItem: {
+    // Additional styling for danger items if needed
+  },
+  settingItemLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+    backgroundColor:'transparent',
+  },
+  iconContainer: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 15,
+    backgroundColor:'transparent',
+  },
+  normalIconContainer: {
+    backgroundColor: 'rgba(137, 0, 185, 0.2)',
+  },
+  dangerIconContainer: {
+    backgroundColor: 'rgba(255, 71, 87, 0.2)',
+  },
+  textContainer: {
+    flex: 1,
+    backgroundColor:'transparent',
+  },
+  settingTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    marginBottom: 2,
+    backgroundColor:'transparent',
+  },
+  settingSubtitle: {
+    fontSize: 14,
+    opacity: 0.7,
+  },
+  settingItemRight: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor:'transparent',
+  },
+  logoutSection: {
+    marginTop: 30,
+    marginBottom:30
+  },
+  
+  // Modal Styles
+  modalContainer: {
+    flex: 1,
+  },
+  modalHeader: {
+    borderBottomLeftRadius: 20,
+    borderBottomRightRadius: 20,
+    overflow: 'hidden',
+  },
+  modalHeaderContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingVertical: 15,
+    backgroundColor: 'transparent',
+  },
+  modalCloseButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: 'rgba(137, 0, 185, 0.2)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  modalTitle: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    marginLeft: 15,
+    flex: 1,
+  },
+  modalContent: {
+    flex: 1,
+    padding: 20,
+  },
+  notificationSection: {
+    marginBottom: 30,
+    backgroundColor: 'transparent',
+  },
+  sectionTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    marginBottom: 15,
+    paddingHorizontal: 5,
+  },
+  notificationItem: {
+    borderRadius: 16,
+    overflow: 'hidden',
+    marginBottom: 12,
+  },
+  notificationItemContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: 16,
+    backgroundColor: 'transparent',
+  },
+  notificationItemLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+    backgroundColor: 'transparent',
+  },
+  notificationTextContainer: {
+    marginLeft: 15,
+    flex: 1,
+    backgroundColor: 'transparent',
+  },
+  notificationTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    marginBottom: 2,
+  },
+  notificationSubtitle: {
+    fontSize: 14,
+    opacity: 0.7,
+  },
+  enableButton: {
+    backgroundColor: 'rgba(137, 0, 185, 0.2)',
+    borderRadius: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderWidth: 1,
+    borderColor: '#8900b9',
+  },
+  enableButtonActive: {
+    backgroundColor: '#8900b9',
+  },
+  enableButtonText: {
+    color: '#8900b9',
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  enableButtonTextActive: {
+    color: '#fff',
   },
 });
