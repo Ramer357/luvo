@@ -9,6 +9,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { Animated } from 'react-native';
 import { BlurView } from 'expo-blur';
+import { useGetFashionDNA, useSaveFashionDNA } from '@/api/fashionDNA';
 
 const { width } = Dimensions.get('window');
 
@@ -43,6 +44,10 @@ export default function FashionDNA() {
     const [loading, setLoading] = useState(true);
     const [totalPosts, setTotalPosts] = useState(0);
     const [dominantStyle, setDominantStyle] = useState<StyleData | null>(null);
+    const [lastSaveStatus, setLastSaveStatus] = useState<string | null>(null);
+    const [saving, setSaving] = useState(false);
+    const { data: savedFashionDNA, isLoading: loadingSaved } = useGetFashionDNA(session?.user?.id || '');
+    const saveFashionDNAMutation = useSaveFashionDNA();
 
     useEffect(() => {
         fetchFashionDNA();
@@ -61,8 +66,6 @@ export default function FashionDNA() {
                 .eq('user_id', session.user.id)
                 .not('styles', 'is', null);
 
-            console.log('Posts with styles:', posts);
-
             if (error) {
                 console.error('Error fetching posts:', error);
                 return;
@@ -75,12 +78,10 @@ export default function FashionDNA() {
             posts?.forEach(post => {
                 let styles = post.styles;
 
-                // Fix: Handle both string and array formats
                 if (typeof styles === 'string') {
                     try {
                         styles = JSON.parse(styles);
                     } catch (e) {
-                        console.log('Failed to parse styles string:', styles);
                         return;
                     }
                 }
@@ -92,9 +93,6 @@ export default function FashionDNA() {
                     });
                 }
             });
-
-            console.log('Style counts:', styleCounts);
-            console.log('Total styles:', totalStyles);
 
             // Convert to array with percentages
             const styleArray: StyleData[] = Object.entries(styleCounts)
@@ -111,12 +109,61 @@ export default function FashionDNA() {
             setTotalPosts(posts?.length || 0);
             setDominantStyle(styleArray[0] || null);
 
+            // Automatically save to Supabase when data is fetched
+            if (styleArray.length > 0) {
+                await saveFashionDNAToDatabase(styleArray, posts?.length || 0, styleArray[0]);
+            }
+
         } catch (error) {
             console.error('Error analyzing fashion DNA:', error);
+            setLastSaveStatus('error');
         } finally {
             setLoading(false);
         }
     };
+
+    const saveFashionDNAToDatabase = async (
+        styleData: StyleData[],
+        totalPosts: number,
+        dominantStyle: StyleData | null
+    ) => {
+        if (!session?.user?.id || styleData.length === 0) return;
+
+        try {
+            setSaving(true);
+            setLastSaveStatus(null);
+
+            await saveFashionDNAMutation.mutateAsync({
+                user_id: session.user.id,
+                style_data: styleData,
+                total_posts: totalPosts,
+                dominant_style: dominantStyle?.style || null,
+                dominant_percentage: dominantStyle?.percentage || null,
+            });
+
+            setLastSaveStatus('success');
+            console.log('✅ Fashion DNA saved automatically to Supabase');
+
+        } catch (error) {
+            console.error('❌ Error saving fashion DNA:', error);
+            setLastSaveStatus('error');
+        } finally {
+            setSaving(false);
+        }
+    };
+
+
+    // Auto-save whenever styleData changes (e.g., when user adds new posts)
+    useEffect(() => {
+        if (styleData.length > 0 && !loading && !saving) {
+            // Debounce auto-save to prevent too many requests
+            const timeoutId = setTimeout(() => {
+                saveFashionDNAToDatabase(styleData, totalPosts, dominantStyle);
+            }, 2000);
+
+            return () => clearTimeout(timeoutId);
+        }
+    }, [styleData, totalPosts, dominantStyle]);
 
     const ParticleBackground = () => {
         const particles = Array.from({ length: 12 }, (_, i) => ({
@@ -435,7 +482,7 @@ export default function FashionDNA() {
                                         <View style={[styles.emojiContainer, { backgroundColor: item.color }]}>
                                             <Text style={styles.styleEmoji}>{item.emoji}</Text>
                                         </View>
-                                        <View style={{backgroundColor: 'transparent'}} >
+                                        <View style={{ backgroundColor: 'transparent' }} >
                                             <Text style={styles.styleName}>
                                                 {item.style}
                                             </Text>

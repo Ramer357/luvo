@@ -21,6 +21,8 @@ import * as Haptic from 'expo-haptics';
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Tables } from '@/types/database.types';
+import { useGetFashionDNA, useGetCompatibility, generateFashionDNAForUser } from '@/api/fashionDNA';
+import FashionCompatibility from '@/components/FashionCompatibility';
 
 const { width, height } = Dimensions.get('window');
 
@@ -38,30 +40,35 @@ type PostWithProfile = {
 type Profile = Tables<'profiles'>;
 
 export default function ProfilePage() {
-  const {id: idString} = useLocalSearchParams();
+  const { id: idString } = useLocalSearchParams();
   const id = typeof idString === 'string' ? idString : Array.isArray(idString) ? idString[0] : ''
   const { colors } = useTheme();
   const router = useRouter();
   const { session } = useAuth();
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const { data: following } = useGetFollowingListById(id);
-  const { data: followers} = useGetFollowerListById(id);
-  const {data: isFollowingQuery} = useGetFollowing(id);
+  const { data: followers } = useGetFollowerListById(id);
+  const { data: isFollowingQuery } = useGetFollowing(id);
   const [isFollowing, setIsFollowing] = useState<boolean>(false);
-  const [crownAnimated, setCrownAnimated] = useState(false);
 
-  const {data: iFollowTarget} = useGetFollowingById(session?.user.id ?? '', id);
-  const {data: targetFollowsMe} = useGetFollowingById(id, session?.user.id ?? '');
+  const { data: iFollowTarget } = useGetFollowingById(session?.user.id ?? '', id);
+  const { data: targetFollowsMe } = useGetFollowingById(id, session?.user.id ?? '');
+
+  const { data: targetUserDNA } = useGetFashionDNA(id);
+  const { data: compatibility, isLoading: compatibilityLoading } = useGetCompatibility(
+    session?.user?.id || '',
+    id
+  );
 
   const [bothFollow, setBothFollow] = useState<boolean>(false);
-  
-  const {mutate: followUser} = useFollowUser();
-  const {mutate: unfollowUser} = useUnFollowUser();
 
-  const {mutate: addFriend} = useAddFriend();
-  const {mutate: removeFriend} = useRemoveFriend();
+  const { mutate: followUser } = useFollowUser();
+  const { mutate: unfollowUser } = useUnFollowUser();
 
-  const {data: isFriendQuery} = useGetIsFriend(id);
+  const { mutate: addFriend } = useAddFriend();
+  const { mutate: removeFriend } = useRemoveFriend();
+
+  const { data: isFriendQuery } = useGetIsFriend(id);
   const [isFriend, setIsFriend] = useState<boolean>(false);
 
   const [allPosts, setAllPosts] = useState<PostWithProfile[]>([]);
@@ -77,22 +84,22 @@ export default function ProfilePage() {
   const buttonScaleAnim = useRef(new Animated.Value(1)).current;
   const followButtonAnim = useRef(new Animated.Value(1)).current;
 
-  useEffect(()=>{
+  useEffect(() => {
     setIsFollowing(!!isFollowingQuery);
-  },[isFollowingQuery])
+  }, [isFollowingQuery])
 
   if (postsError) {
     return <Text>Error loading posts: {postsError.message}</Text>;
   }
   const queryClient = useQueryClient();
 
-  useEffect(()=>{
+  useEffect(() => {
     setIsFriend(!!isFriendQuery);
   }, [isFriendQuery])
 
-  useEffect(()=>{
+  useEffect(() => {
     setBothFollow((!!iFollowTarget && !!targetFollowsMe));
-  },[iFollowTarget, targetFollowsMe]);
+  }, [iFollowTarget, targetFollowsMe]);
 
   useEffect(() => {
     if (profile?.avatar_url) {
@@ -109,24 +116,19 @@ export default function ProfilePage() {
     }
   }, [profile])
 
-  useFocusEffect(
-    React.useCallback(() => {
-      setCrownAnimated(false);
-      // Reset and animate header
-      Animated.timing(headerOpacity, {
-        toValue: 1,
-        duration: 500,
-        useNativeDriver: true,
-      }).start();
-    }, [])
-  );
-
   useEffect(() => {
     const fetchAllPosts = async () => {
       const { data, error } = await supabase
         .from('posts')
         .select('id, user_id, upVote, downVote, profiles(username, avatar_url)');
-      if (!error) setAllPosts(data);
+      if (!error && Array.isArray(data)) {
+        setAllPosts(
+          data.map((post) => ({
+            ...post,
+            profiles: Array.isArray(post.profiles) ? post.profiles[0] : post.profiles,
+          }))
+        );
+      }
     };
     fetchAllPosts();
   }, []);
@@ -138,6 +140,52 @@ export default function ProfilePage() {
       </View>
     );
   }
+
+  const showDetailedCompatibility = () => {
+    if (!compatibility) return;
+
+    Haptic.impactAsync(Haptic.ImpactFeedbackStyle.Medium);
+
+    router.push({
+      pathname: '/(user)/compatibility/[userId1]/[userId2]',
+      params: {
+        userId1: session?.user?.id,
+        userId2: id
+      }
+    });
+  };
+
+  const handleGenerateTargetUserDNA = async () => {
+    try {
+      Alert.alert(
+        'Generate Fashion DNA',
+        `Generate fashion DNA for ${profile?.display_name}? This will analyze their style based on their posts.`,
+        [
+          { text: 'Cancel', style: 'cancel' },
+          {
+            text: 'Generate',
+            onPress: async () => {
+              try {
+                console.log('🚀 Generating DNA for target user:', id);
+                await generateFashionDNAForUser(id);
+
+                // Refresh the data
+                queryClient.invalidateQueries({ queryKey: ['fashion-dna', id] });
+                queryClient.invalidateQueries({ queryKey: ['compatibility', session?.user?.id, id] });
+
+                Alert.alert('Success!', 'Fashion DNA generated successfully!');
+              } catch (error: any) {
+                console.error('Error generating DNA:', error);
+                Alert.alert('Error', error.message || 'Failed to generate fashion DNA');
+              }
+            }
+          }
+        ]
+      );
+    } catch (error) {
+      console.error('Error in handleGenerateTargetUserDNA:', error);
+    }
+  };
 
   const leaderboard = useMemo(() => {
     if (!allPosts) return [];
@@ -171,15 +219,15 @@ export default function ProfilePage() {
     Haptic.impactAsync(Haptic.ImpactFeedbackStyle.Light);
     router.push(`/(user)/userlist/following/${id}`);
   }
-  
+
   const handleFollowerList = () => {
     Haptic.impactAsync(Haptic.ImpactFeedbackStyle.Light);
     router.push(`/(user)/userlist/followers/${id}`);
   }
-  
+
   const colorScheme = useColorScheme();
   const [scheme, setScheme] = useState(colorScheme);
-  
+
   function toggleColorScheme() {
     if (Platform.OS !== 'web') {
       Haptic.impactAsync(Haptic.ImpactFeedbackStyle.Medium);
@@ -189,9 +237,26 @@ export default function ProfilePage() {
     }
   }
 
+  const checkTargetUserPosts = async () => {
+    const { data: targetPosts, error } = await supabase
+      .from('posts')
+      .select('styles')
+      .eq('user_id', id)
+      .not('styles', 'is', null);
+
+    console.log('Target user posts with styles:', targetPosts);
+    console.log('Target user posts error:', error);
+
+    if (targetPosts && targetPosts.length > 0) {
+      console.log('Target user has posts with styles, they should be able to generate DNA');
+    } else {
+      console.log('Target user has no posts with styles');
+    }
+  };
+
   const handleFollow = () => {
     Haptic.impactAsync(Haptic.ImpactFeedbackStyle.Rigid);
-    
+
     // Animate button
     Animated.sequence([
       Animated.timing(followButtonAnim, {
@@ -206,28 +271,28 @@ export default function ProfilePage() {
       }),
     ]).start();
 
-    if(isFollowing){
-      if(isFriend){
+    if (isFollowing) {
+      if (isFriend) {
         setIsFriend(false);
-        try{
-          removeFriend({userId: id});
+        try {
+          removeFriend({ userId: id });
         }
-        catch(e){
+        catch (e) {
           setIsFriend(true);
           console.warn(e);
         }
       }
-      unfollowUser({following_id: id});
+      unfollowUser({ following_id: id });
     }
-    else{
-      followUser({following_id: id});
+    else {
+      followUser({ following_id: id });
     }
   }
 
   const handleAddFriend = () => {
-    if(bothFollow){
+    if (bothFollow) {
       Haptic.impactAsync(Haptic.ImpactFeedbackStyle.Rigid);
-      
+
       // Animate button
       Animated.sequence([
         Animated.timing(buttonScaleAnim, {
@@ -243,24 +308,24 @@ export default function ProfilePage() {
       ]).start();
 
       setIsFriend((prev) => !prev);
-      if(isFriend) {
-        try{
-          removeFriend({userId: id});
-        }catch(e){
+      if (isFriend) {
+        try {
+          removeFriend({ userId: id });
+        } catch (e) {
           console.warn(e);
           setIsFriend(true);
         }
       }
-      else{
-        try{
-          addFriend({userId: id});
-        }catch(e){
+      else {
+        try {
+          addFriend({ userId: id });
+        } catch (e) {
           console.warn(e);
           setIsFriend(false);
         }
       }
     }
-    else{
+    else {
       Alert.alert('You do not both follow each other!', 'In order to be close friends, you both need to follow each other.');
     }
   }
@@ -311,14 +376,14 @@ export default function ProfilePage() {
           },
         ]}
       >
-        <Pressable 
+        <Pressable
           style={styles.postPressable}
           onPress={() => {
             Haptic.impactAsync(Haptic.ImpactFeedbackStyle.Light);
-            router.push({pathname: '/(user)/account/[id]', params: {id: item.id}});
+            router.push({ pathname: '/(user)/account/[id]', params: { id: item.id } });
           }}
         >
-          <Image source={{uri: item.photo_url || ''}} style={styles.postImage} />
+          <Image source={{ uri: item.photo_url || '' }} style={styles.postImage} />
           <LinearGradient
             colors={['transparent', 'rgba(0,0,0,0.8)']}
             style={styles.postGradient}
@@ -331,29 +396,15 @@ export default function ProfilePage() {
   return (
     <>
       <View style={styles.postsContainer}>
-        <Stack.Screen 
+        <Stack.Screen
           options={{
-            headerShown: true, 
-            headerBackVisible: true, 
-            headerBackButtonDisplayMode: 'minimal', 
+            headerShown: true,
+            headerBackVisible: true,
+            headerBackButtonDisplayMode: 'minimal',
             headerTitle: 'Profile',
-            headerTitleStyle: {fontSize: 20, fontWeight: 'bold'}, 
-            headerStyle: {backgroundColor: colors.background}, 
-            headerRight: () => (
-              <Animated.View style={[styles.headerButtons, {opacity: headerOpacity}]}>
-                <TouchableOpacity onPress={toggleColorScheme} style={styles.topButton}>
-                  {scheme === 'dark' ? (
-                    <Feather name='moon' size={24} color={colors.text} />
-                  ) : (
-                    <Feather name='sun' size={24} color={colors.text} />
-                  )}
-                </TouchableOpacity>
-                <TouchableOpacity onPress={()=>{router.push('/account/settings')}} style={styles.topButton}>
-                  <Feather name='settings' size={24} color={colors.text} />
-                </TouchableOpacity>
-              </Animated.View>
-            ),
-          }} 
+            headerTitleStyle: { fontSize: 20, fontWeight: 'bold' },
+            headerStyle: { backgroundColor: colors.background },
+          }}
         />
 
         <Animated.FlatList
@@ -372,35 +423,8 @@ export default function ProfilePage() {
                 style={styles.backgroundGradient}
               />
 
-              {/* Crown Animation */}
-              {isNumberOne && (
-                <Animated.View 
-                  style={[
-                    styles.crownContainer,
-                    {
-                      transform: [{ scale: profileScaleAnim }],
-                    }
-                  ]}
-                >
-                  {!crownAnimated ? (
-                    <LottieView
-                      source={require('@assets/animations/crownAnimation.json')}
-                      autoPlay
-                      loop={false}
-                      onAnimationFinish={() => setCrownAnimated(true)}
-                      style={styles.crownAnimation}
-                    />
-                  ) : (
-                    <Image
-                      source={require('@assets/images/crown.png')}
-                      style={styles.crownImage}
-                    />
-                  )}
-                </Animated.View>
-              )}
-
               {/* Profile Section */}
-              <Animated.View 
+              <Animated.View
                 style={[
                   styles.topStats,
                   {
@@ -411,7 +435,7 @@ export default function ProfilePage() {
               >
                 <BlurView intensity={20} tint="dark" style={styles.profileBlur}>
                   {profileLoading && (<ActivityIndicator color="#8900b9" />)}
-                  
+
                   <View style={styles.avatarContainer}>
                     <Avatar
                       size={120}
@@ -428,15 +452,15 @@ export default function ProfilePage() {
 
                   <View style={styles.credentials}>
                     <View style={styles.userInfo}>
-                      <Text style={[styles.displayName, {color: colors.text}]}>
+                      <Text style={[styles.displayName, { color: colors.text }]}>
                         {profile?.display_name}
                       </Text>
-                      <Text style={[styles.username, {color: colors.text}]}>
+                      <Text style={[styles.username, { color: colors.text }]}>
                         @{profile?.username}
                       </Text>
                       {profile?.bio && (
                         <View style={styles.bioContainer}>
-                          <Text style={[styles.bio, {color: colors.text}]}>
+                          <Text style={[styles.bio, { color: colors.text }]}>
                             {profile.bio}
                           </Text>
                         </View>
@@ -445,9 +469,9 @@ export default function ProfilePage() {
 
                     {/* Action Buttons */}
                     <View style={styles.actionButtons}>
-                      <Animated.View style={{transform: [{scale: followButtonAnim}]}}>
-                        <Pressable 
-                          onPress={handleFollow} 
+                      <Animated.View style={{ transform: [{ scale: followButtonAnim }] }}>
+                        <Pressable
+                          onPress={handleFollow}
                           style={[
                             styles.followButton,
                             isFollowing ? styles.followingButton : styles.notFollowingButton
@@ -459,7 +483,7 @@ export default function ProfilePage() {
                           >
                             <Text style={[
                               styles.followButtonText,
-                              {color: isFollowing ? colors.text : 'white'}
+                              { color: isFollowing ? colors.text : 'white' }
                             ]}>
                               {isFollowing ? 'Following' : 'Follow'}
                             </Text>
@@ -467,9 +491,9 @@ export default function ProfilePage() {
                         </Pressable>
                       </Animated.View>
 
-                      <Animated.View style={{transform: [{scale: buttonScaleAnim}]}}>
-                        <Pressable 
-                          onPress={handleAddFriend} 
+                      <Animated.View style={{ transform: [{ scale: buttonScaleAnim }] }}>
+                        <Pressable
+                          onPress={handleAddFriend}
                           style={[
                             styles.friendButton,
                             isFriend ? styles.friendActiveButton : styles.friendInactiveButton
@@ -493,64 +517,167 @@ export default function ProfilePage() {
               </Animated.View>
 
               {/* Stats Section */}
-              <Animated.View 
+              <Animated.View
                 style={[
                   styles.followContainer,
                   {
-                    transform: [{ translateY: statsAnim.interpolate({
-                      inputRange: [0, 1],
-                      outputRange: [30, 0],
-                    })}],
+                    transform: [{
+                      translateY: statsAnim.interpolate({
+                        inputRange: [0, 1],
+                        outputRange: [30, 0],
+                      })
+                    }],
                     opacity: statsAnim,
                   }
                 ]}
               >
                 <BlurView intensity={15} tint="dark" style={styles.statsBlur}>
                   <Pressable style={styles.statItem} onPress={handleFollowerList}>
-                    <Text style={[styles.statNumber, {color: colors.text}]}>
+                    <Text style={[styles.statNumber, { color: colors.text }]}>
                       {followers?.length || 0}
                     </Text>
-                    <Text style={[styles.statLabel, {color: colors.text}]}>
+                    <Text style={[styles.statLabel, { color: colors.text }]}>
                       Followers
                     </Text>
                   </Pressable>
 
-                  <View style={[styles.statDivider, {backgroundColor: colors.text}]} />
+                  <View style={[styles.statDivider, { backgroundColor: colors.text }]} />
 
                   <Pressable style={styles.statItem} onPress={handleFollowingList}>
-                    <Text style={[styles.statNumber, {color: colors.text}]}>
+                    <Text style={[styles.statNumber, { color: colors.text }]}>
                       {following?.length || 0}
                     </Text>
-                    <Text style={[styles.statLabel, {color: colors.text}]}>
+                    <Text style={[styles.statLabel, { color: colors.text }]}>
                       Following
                     </Text>
                   </Pressable>
 
-                  <View style={[styles.statDivider, {backgroundColor: colors.text}]} />
+                  <View style={[styles.statDivider, { backgroundColor: colors.text }]} />
 
                   <View style={styles.statItem}>
-                    <Text style={[styles.statNumber, {color: colors.text}]}>
+                    <Text style={[styles.statNumber, { color: colors.text }]}>
                       {posts?.length || 0}
                     </Text>
-                    <Text style={[styles.statLabel, {color: colors.text}]}>
+                    <Text style={[styles.statLabel, { color: colors.text }]}>
                       Posts
                     </Text>
                   </View>
                 </BlurView>
               </Animated.View>
 
+              {/* Fashion Compatibility Section */}
+              {session?.user?.id !== id && (
+                <Animated.View
+                  style={[
+                    {
+                      transform: [{
+                        translateY: statsAnim.interpolate({
+                          inputRange: [0, 1],
+                          outputRange: [30, 0],
+                        })
+                      }],
+                      opacity: statsAnim,
+                    }
+                  ]}
+                >
+                  {/* Loading state */}
+                  {compatibilityLoading && (
+                    <BlurView intensity={15} tint="dark" style={styles.compatibilityCard}>
+                      <View style={styles.compatibilityLoading}>
+                        <ActivityIndicator size="small" color="#8900b9" />
+                        <Text style={[styles.loadingText, { color: colors.text }]}>
+                          Analyzing fashion compatibility...
+                        </Text>
+                      </View>
+                    </BlurView>
+                  )}
+
+                  {/* THIS WAS MISSING - Show when compatibility EXISTS */}
+                  {!compatibilityLoading && compatibility && (
+                    <FashionCompatibility
+                      score={compatibility.score}
+                      breakdown={compatibility.breakdown}
+                      insights={compatibility.insights}
+                      onPress={showDetailedCompatibility}
+                    />
+                  )}
+
+                  {/* Show when NO compatibility data */}
+                  {!compatibilityLoading && !compatibility && (
+                    <BlurView intensity={15} tint="dark" style={styles.compatibilityCard}>
+                      <View style={styles.noCompatibilityContainer}>
+                        <Ionicons name="shirt-outline" size={40} color="#8900b9" />
+                        <Text style={[styles.noCompatibilityTitle, { color: colors.text }]}>
+                          Fashion DNA Missing
+                        </Text>
+                        <Text style={[styles.noCompatibilityText, { color: colors.text }]}>
+                          {!targetUserDNA
+                            ? `${profile?.display_name} needs fashion DNA to see compatibility`
+                            : "You need to analyze your fashion DNA first"
+                          }
+                        </Text>
+
+                        <View style={styles.ctaButtons}>
+                          {!targetUserDNA ? (
+                            <View style={styles.targetUserActions}>
+                              <Text style={[styles.noCompatibilityText, { color: colors.text, marginBottom: 15 }]}>
+                                {profile?.display_name} has {posts?.length || 0} posts with style tags
+                              </Text>
+
+                              <TouchableOpacity
+                                style={styles.ctaButton}
+                                onPress={handleGenerateTargetUserDNA}
+                              >
+                                <LinearGradient
+                                  colors={['#8900b9', '#b347d1']}
+                                  style={styles.ctaButtonGradient}
+                                >
+                                  <Text style={styles.ctaButtonText}>
+                                    Generate {profile?.display_name}'s Fashion DNA
+                                  </Text>
+                                </LinearGradient>
+                              </TouchableOpacity>
+
+                              <Text style={[styles.helperText, { color: colors.text }]}>
+                                This will analyze their style based on their posts
+                              </Text>
+                            </View>
+                          ) : (
+                            <TouchableOpacity
+                              style={styles.ctaButton}
+                              onPress={() => {
+                                Haptic.impactAsync(Haptic.ImpactFeedbackStyle.Light);
+                                router.push('/(user)/account/fashionDNA');
+                              }}
+                            >
+                              <LinearGradient
+                                colors={['#8900b9', '#b347d1']}
+                                style={styles.ctaButtonGradient}
+                              >
+                                <Text style={styles.ctaButtonText}>Analyze My Style</Text>
+                              </LinearGradient>
+                            </TouchableOpacity>
+                          )}
+                        </View>
+                      </View>
+                    </BlurView>
+                  )}
+                </Animated.View>
+              )}
+
               {/* Posts Header */}
               <View style={styles.postsHeader}>
                 <MaterialIcons name="grid-on" size={24} color={colors.text} />
-                <Text style={[styles.postsHeaderText, {color: colors.text}]}>
+                <Text style={[styles.postsHeaderText, { color: colors.text }]}>
                   Posts
                 </Text>
               </View>
+              {/* Add missing closing tag for the previous View */}
             </View>
           }
           contentContainerStyle={styles.flatListContent}
         />
-      </View>
+      </View >
     </>
   );
 }
@@ -568,8 +695,8 @@ const styles = StyleSheet.create({
     height: 300,
   },
   headerButtons: {
-    flexDirection: 'row', 
-    alignItems: 'center', 
+    flexDirection: 'row',
+    alignItems: 'center',
     paddingVertical: 0,
     backgroundColor: 'transparent'
   },
@@ -578,25 +705,25 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     top: -20,
     zIndex: 1,
-    backgroundColor:'transparent',
+    backgroundColor: 'transparent',
   },
   crownAnimation: {
     width: 180,
     height: 180,
-    backgroundColor:'transparent',
+    backgroundColor: 'transparent',
   },
   crownImage: {
     width: 180,
     height: 180,
     resizeMode: 'contain',
-    backgroundColor:'transparent',
+    backgroundColor: 'transparent',
   },
   topStats: {
     alignItems: 'center',
     justifyContent: 'center',
     paddingTop: 40,
     marginTop: 70,
-    backgroundColor:'transparent',
+    backgroundColor: 'transparent',
   },
   profileBlur: {
     borderRadius: 25,
@@ -608,7 +735,7 @@ const styles = StyleSheet.create({
   avatarContainer: {
     position: 'relative',
     marginBottom: 20,
-    backgroundColor:'transparent',
+    backgroundColor: 'transparent',
   },
   leaderBadge: {
     position: 'absolute',
@@ -637,7 +764,7 @@ const styles = StyleSheet.create({
     fontSize: 28,
     fontWeight: 'bold',
     marginBottom: 4,
-    backgroundColor:'transparent',
+    backgroundColor: 'transparent',
   },
   username: {
     fontSize: 18,
@@ -655,7 +782,7 @@ const styles = StyleSheet.create({
     fontWeight: '400',
     textAlign: 'center',
     lineHeight: 22,
-    backgroundColor:'transparent',
+    backgroundColor: 'transparent',
   },
   actionButtons: {
     flexDirection: 'row',
@@ -667,7 +794,7 @@ const styles = StyleSheet.create({
     borderRadius: 15,
     overflow: 'hidden',
     minWidth: 120,
-    backgroundColor:'transparent',
+    backgroundColor: 'transparent',
   },
   notFollowingButton: {
     shadowColor: '#8900b9',
@@ -679,33 +806,33 @@ const styles = StyleSheet.create({
   followingButton: {
     borderWidth: 2,
     borderColor: '#8900b9',
-    backgroundColor:'transparent',
+    backgroundColor: 'transparent',
   },
   buttonGradient: {
     paddingVertical: 12,
     paddingHorizontal: 12,
     alignItems: 'center',
-    flex:1,
+    flex: 1,
     justifyContent: 'center',
-    backgroundColor:'transparent',
+    backgroundColor: 'transparent',
     borderRadius: 25,
   },
   followButtonText: {
     fontSize: 16,
     fontWeight: '600',
-    backgroundColor:'transparent',
+    backgroundColor: 'transparent',
   },
   friendButton: {
     borderRadius: 25,
     overflow: 'hidden',
     width: 70,
     height: 50,
-    backgroundColor:'transparent',
+    backgroundColor: 'transparent',
   },
   friendActiveButton: {
     borderWidth: 2,
     borderColor: '#8900b9',
-    backgroundColor:'transparent',
+    backgroundColor: 'transparent',
   },
   friendInactiveButton: {
     shadowColor: '#8900b9',
@@ -715,7 +842,7 @@ const styles = StyleSheet.create({
     elevation: 8,
     width: 70,
     height: 50,
-    backgroundColor:'transparent',
+    backgroundColor: 'transparent',
   },
   followContainer: {
     backgroundColor: 'transparent',
@@ -728,12 +855,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 20,
     paddingHorizontal: 10,
-    backgroundColor:'transparent',
+    backgroundColor: 'transparent',
   },
   statItem: {
     flex: 1,
     alignItems: 'center',
-    backgroundColor:'transparent',
+    backgroundColor: 'transparent',
   },
   statNumber: {
     fontSize: 24,
@@ -744,7 +871,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '500',
     opacity: 0.7,
-    backgroundColor:'transparent',
+    backgroundColor: 'transparent',
   },
   statDivider: {
     width: 1,
@@ -757,7 +884,7 @@ const styles = StyleSheet.create({
     gap: 10,
     marginBottom: 15,
     paddingHorizontal: 5,
-    backgroundColor:'transparent',
+    backgroundColor: 'transparent',
   },
   postsHeaderText: {
     fontSize: 18,
@@ -794,5 +921,70 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     height: '30%',
+  },
+  compatibilityCard: {
+    borderRadius: 20,
+    overflow: 'hidden',
+    padding: 20,
+    marginVertical: 15,
+    alignItems: 'center',
+  },
+  compatibilityLoading: {
+    alignItems: 'center',
+    backgroundColor: 'transparent',
+  },
+  loadingText: {
+    marginTop: 8,
+    fontSize: 14,
+    opacity: 0.7,
+  },
+  noCompatibilityContainer: {
+    alignItems: 'center',
+    backgroundColor: 'transparent',
+  },
+  noCompatibilityTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    marginTop: 15,
+    marginBottom: 8,
+    textAlign: 'center',
+  },
+  noCompatibilityText: {
+    fontSize: 14,
+    opacity: 0.7,
+    textAlign: 'center',
+    lineHeight: 20,
+    marginBottom: 15,
+  },
+  ctaButtons: {
+    backgroundColor: 'transparent',
+    width: '100%',
+  },
+  targetUserActions: {
+    alignItems: 'center',
+    backgroundColor: 'transparent',
+    width: '100%',
+  },
+  ctaButton: {
+    borderRadius: 15,
+    overflow: 'hidden',
+    marginBottom: 10,
+    width: '100%',
+  },
+  ctaButtonGradient: {
+    paddingVertical: 15,
+    paddingHorizontal: 25,
+    alignItems: 'center',
+  },
+  ctaButtonText: {
+    color: 'white',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  helperText: {
+    fontSize: 12,
+    opacity: 0.6,
+    textAlign: 'center',
+    fontStyle: 'italic',
   },
 });

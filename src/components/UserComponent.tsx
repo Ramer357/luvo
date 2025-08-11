@@ -12,6 +12,7 @@ type Props = {
   user: Profile,
   avatarSize: number,
   usernameFontSize: number,
+  showOnlineStatus?: boolean;
 }
 
 const UserComponent = ({user, avatarSize, usernameFontSize} : Props) => {

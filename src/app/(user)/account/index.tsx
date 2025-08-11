@@ -711,7 +711,7 @@ const styles = StyleSheet.create({
     width: 180,
     height: 180,
     left: width / 2 - 90,
-    top: -10,
+    top: -6,
     zIndex: 1,
   },
   crownStatic: {
@@ -719,7 +719,7 @@ const styles = StyleSheet.create({
     width: 180,
     height: 180,
     left: width / 2 - 90,
-    top: -10,
+    top: -6,
     zIndex: 1,
     resizeMode: 'contain',
   },

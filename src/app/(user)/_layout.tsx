@@ -229,6 +229,14 @@ export default function TabLayout() {
           }}
         // component={IndexScreen}
         />
+        <Tabs.Screen
+          name="compatibility/[userId1]/[userId2]"
+          options={{
+            tabBarButton: () => null,
+            tabBarItemStyle: { display: 'none' },
+            headerShown: true,
+          }}
+        />
       </Tabs>
     </>
   );

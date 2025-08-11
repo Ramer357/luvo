@@ -25,6 +25,8 @@
     "base64-arraybuffer": "^1.0.2",
     "buffer": "^6.0.3",
     "cors": "^2.8.5",
+    "eas": "^0.1.0",
+    "eas-cli": "^16.17.4",
     "expo": "53.0.17",
     "expo-blur": "~14.1.5",
     "expo-camera": "~16.1.10",
