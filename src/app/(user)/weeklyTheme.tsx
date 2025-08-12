@@ -8,7 +8,7 @@ import Toast from 'react-native-toast-message';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { supabase } from '@/lib/supabase';
-import { AntDesign, Feather, Ionicons, MaterialIcons } from '@expo/vector-icons';
+import { AntDesign, Feather, Ionicons, MaterialIcons, Octicons } from '@expo/vector-icons';
 import post from '../post';
 import useSavePost, { useGetSaved, useUnSavePost } from '@/api/saved';
 import * as Haptics from 'expo-haptics';
@@ -17,11 +17,19 @@ import { getCurrentTheme } from '@/constants/weeklyThemes';
 import { BlurView } from 'expo-blur';
 import LottieView from 'lottie-react-native';
 import Post from '@/components/Post';
+import Colors from '@/constants/Colors';
+import UserComponent from '@/components/UserComponent';
+import { Tables } from '@/types/types';
+import { LinearGradient } from 'expo-linear-gradient';
+
+type Profile = Tables<'profiles'>;
+type PostType = Tables<"posts">
+type PostWithProfile = PostType & {profiles: Profile};
 
 export default function WeeklyTheme() {
   const router = useRouter();
   const { session, profile, isAdmin } = useAuth();
-  const [posts, setPosts] = useState<any[]>([]);
+  const [posts, setPosts] = useState<PostWithProfile[]>([]);
   const [loading, setLoading] = useState(true);
   const [swiperKey, setSwiperKey] = useState(0);
   const supabaseUrl = 'https://dnypqbxkdjvxgnxykhia.supabase.co';
@@ -149,17 +157,16 @@ export default function WeeklyTheme() {
   };
 
   const leaderboard = useMemo(() => {
-    const userMap: { [userId: string]: { username: string, avatar: string, score: number } } = {};
+    const userMap: { [userId: string]: {profile: Profile, score: number } } = {};
     posts.forEach(post => {
-      const userId = post.profiles?.id || post.profiles?.username || 'unknown';
+      const userId = post.profiles?.id || 'unknown';
       if (!userMap[userId]) {
         userMap[userId] = {
-          username: post.profiles?.username || 'Unknown',
-          avatar: getAvatarUrl(post.profiles?.avatar_url),
+          profile: post.profiles,
           score: 0,
         };
       }
-      userMap[userId].score += (post.upVote ?? 0) - (post.downVote ?? 0);
+      userMap[userId].score += post.likes_count ? post.likes_count : 0;
     });
     return Object.values(userMap)
       .sort((a, b) => b.score - a.score)
@@ -294,7 +301,7 @@ export default function WeeklyTheme() {
   const fetchPosts = async () => {
     const { data, error } = await supabase
       .from('posts')
-      .select('*, profiles(username, avatar_url)')
+      .select('*, profiles(id,username, avatar_url)')
       .eq('is_weekly_theme', true)
       .order('created_at', { ascending: false });
 
@@ -379,7 +386,7 @@ export default function WeeklyTheme() {
       </View>
     );
   }
-
+  console.warn(leaderboard[0]);
   return (
 
     <View style={styles.container}>
@@ -412,7 +419,7 @@ export default function WeeklyTheme() {
             </Text>
             {leaderboard.map((user, idx) => (
               <View
-                key={user.username}
+                key={user.profile.username}
                 style={{
                   flexDirection: 'row',
                   alignItems: 'center',
@@ -439,7 +446,7 @@ export default function WeeklyTheme() {
                     />
                   )}
                   <Image
-                    source={{ uri: user.avatar }}
+                    source={{ uri: user.profile.avatar_url || '' }}
                     style={{
                       width: 36,
                       height: 36,
@@ -451,7 +458,7 @@ export default function WeeklyTheme() {
                     }}
                   />
                 </View>
-                <Text style={{ color: '#fff', fontSize: 18, fontWeight: 'bold', marginRight: 10 }}>{user.username}</Text>
+                <Text style={{ color: '#fff', fontSize: 18, fontWeight: 'bold', marginRight: 10 }}>{user.profile.username}</Text>
                 <Text style={{ color: '#fff', fontSize: 18 }}>{user.score} points</Text>
               </View>
             ))}
@@ -462,7 +469,7 @@ export default function WeeklyTheme() {
         </View>
       </Modal>
       <WeeklyThemePopup />
-      <BlurView
+      {/* <BlurView
         intensity={75}
         tint="dark"
         style={{
@@ -490,10 +497,35 @@ export default function WeeklyTheme() {
             letterSpacing: 1,
             marginTop: 2,
           }}>
-            This week's theme: {getCurrentTheme()}
+            This week's themes: {getCurrentTheme()}
           </Text>
         </TouchableOpacity>
-      </BlurView>
+      </BlurView> */}
+        <View style={styles.themeContainer}>
+          <LinearGradient
+            colors={[Colors.light.tint, 'rgba(0, 102, 204, 0.4)' ]}
+            end ={{x: 0.2, y: 2}}
+            style={{...StyleSheet.absoluteFillObject, borderRadius: 20}}
+          />
+        <View style={styles.themeHeader}>
+          <View style={styles.themeWeek}>
+            <Feather name='calendar' color={'white'} size={18} style={{marginRight: 12, fontWeight: '600'}} />
+            <Text style={{fontSize: 16, fontWeight: '600'}}>Week 24</Text>
+          </View>
+          <View style={{backgroundColor: 'transparent', flexDirection: 'row', justifyContent: 'center', alignItems: "center", height: 24, alignSelf: 'center'}}>
+            <Ionicons name='trophy-outline' color={'yellow'} size={18} style={{marginRight: 8}} />
+            <Text style={{fontSize: 16, fontWeight: '500'}}>OOTW</Text>
+          </View>
+        </View>
+        <View style={styles.themeTitle}>
+          <Text style={{fontSize: 24, fontWeight: '500', marginTop: 16}}>{getCurrentTheme()}</Text>
+          <Text style={{marginTop: 16, fontSize: 15}}>Share your best {getCurrentTheme()} outfits and compete for outfit of the week!</Text>
+        </View>
+        <View style={styles.currentWinner}>
+          <UserComponent user={leaderboard[0].profile } avatarSize={40} usernameFontSize={24} weeklyTheme likes={leaderboard[0].score} />
+          <Ionicons name='trophy-outline' color={'yellow'} size={24} style={{marginRight: 8}} />
+        </View>
+      </View>
       <ScrollView
         contentContainerStyle={{ paddingTop: 65, paddingBottom: 90, alignItems: 'center' }}
         showsVerticalScrollIndicator={false}
@@ -584,6 +616,40 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'transparent'
+  },
+  currentWinner:{
+    backgroundColor: 'rgba(204, 204, 204, 0.2)',
+    padding: 12,
+    borderRadius: 12,
+    marginTop: 20,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center'
+  },
+  themeContainer:{
+    top: 40,
+    backgroundColor: Colors.light.tint,
+    width: '90%',
+    aspectRatio: 1.35,
+    borderRadius: 20,
+    padding: 24,
+  },
+  themeTitle:{
+    backgroundColor: 'transparent',
+  },
+  themeWeek:{
+    backgroundColor: 'transparent',
+    flexDirection: 'row',
+    alignItems: 'center',
+    // margin: 24,
+    height: '100%'
+  },
+  themeHeader:{
+    backgroundColor: 'transparent',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    height: 'auto',
+    // padding: 20,
   },
   title: {
     fontSize: 20,

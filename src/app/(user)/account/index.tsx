@@ -385,7 +385,14 @@ export default function TabTwoScreen() {
       const { data, error } = await supabase
         .from('posts')
         .select('id, user_id, upVote, downVote, profiles(username, avatar_url)');
-      if (!error) setAllPosts(data);
+      if (!error && Array.isArray(data)) {
+        setAllPosts(
+          data.map((post: any) => ({
+            ...post,
+            profiles: Array.isArray(post.profiles) ? post.profiles[0] : post.profiles,
+          }))
+        );
+      }
     };
     fetchAllPosts();
   }, []);

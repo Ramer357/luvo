@@ -13,7 +13,8 @@ type Props = {
   user: Profile,
   avatarSize: number,
   usernameFontSize: number,
-  showOnlineStatus?: boolean;
+  weeklyTheme?: boolean;
+  likes?: number,
 }
 
 import { Skeleton } from 'moti/skeleton'
@@ -27,12 +28,13 @@ const UserSkeleton = ({ avatarSize, usernameWidth }: { avatarSize: number, usern
   )
 }
 
-const UserComponent = ({user, avatarSize, usernameFontSize} : Props) => {
+const UserComponent = ({user, avatarSize, usernameFontSize, weeklyTheme, likes} : Props) => {
     const {colors} = useTheme();
     const {session} = useAuth();
     const [avatarLoading, setAvatarLoading] = useState<boolean>(true);
     const router = useRouter();
     const handlePress = () => {
+      console.log(user);
       if(session?.user.id === user.id) router.push('/(user)/account')
       else router.push(`/profile/${user.id}`);
     };
@@ -60,8 +62,12 @@ const UserComponent = ({user, avatarSize, usernameFontSize} : Props) => {
             onUpload={() => {}}
             onLoadEnd={() => setAvatarLoading(false)}
           />
-
-            <Text style={{fontSize: usernameFontSize, fontWeight: '500', marginLeft: 8, color:colors.text}}>{user.username}</Text>
+            <View>
+              <Text style={{fontSize: usernameFontSize, fontWeight: '500', marginLeft: 8, color:colors.text}}>{user.username}</Text>
+              {weeklyTheme && (
+                <Text style={{color: 'white', fontWeight: '400', marginLeft: 8}}>{likes} likes</Text>
+              )}
+            </View>
           </View>
         </Pressable>
   )
