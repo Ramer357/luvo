@@ -3,7 +3,7 @@ import { Text, View } from '@/components/Themed';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '@/providers/AuthProvider';
 import Colors from '@/constants/Colors';
-import { Feather, FontAwesome5, Ionicons } from '@expo/vector-icons';
+import { Feather, FontAwesome5, Ionicons, MaterialIcons } from '@expo/vector-icons';
 import { useTheme } from '@react-navigation/native';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Avatar from '@/components/Avatar';
@@ -149,7 +149,7 @@ export default function TabTwoScreen() {
       delay: number;
     }) => {
       let elementContent;
-      
+
       switch (element.type) {
         case 'hanger':
           elementContent = '🧥';
@@ -329,7 +329,6 @@ export default function TabTwoScreen() {
     if (session?.user.id) fetchStats();
   }, [session?.user.id]);
 
-  const [crownAnimated, setCrownAnimated] = useState(false);
   type PostWithProfile = {
     id: string;
     user_id: string;
@@ -373,12 +372,6 @@ export default function TabTwoScreen() {
       setAvatarUrl(profile.avatar_url);
     }
   }, [profile])
-
-  useFocusEffect(
-    React.useCallback(() => {
-      setCrownAnimated(false);
-    }, [])
-  );
 
   useEffect(() => {
     const fetchAllPosts = async () => {
@@ -580,24 +573,6 @@ export default function TabTwoScreen() {
         showsVerticalScrollIndicator={false}
         ListHeaderComponent={
           <View style={styles.headerContainer}>
-            {/* Crown Animation */}
-            {isNumberOne && (
-              !crownAnimated ? (
-                <LottieView
-                  source={require('@assets/animations/crownAnimation.json')}
-                  autoPlay
-                  loop={false}
-                  onAnimationFinish={() => setCrownAnimated(true)}
-                  style={styles.crownAnimation}
-                />
-              ) : (
-                <Image
-                  source={require('@assets/images/crown.png')}
-                  style={styles.crownStatic}
-                />
-              )
-            )}
-
             {/* Profile Section */}
             <BlurView intensity={20} tint="dark" style={styles.profileCard}>
               <View style={styles.profileContent}>
@@ -610,6 +585,11 @@ export default function TabTwoScreen() {
                       showButton={false}
                       onUpload={() => { }}
                     />
+                    {isNumberOne && (
+                      <View style={styles.leaderBadge}>
+                        <MaterialIcons name="emoji-events" size={20} color="#FFD700" />
+                      </View>
+                    )}
                   </View>
                 </View>
 
@@ -705,23 +685,6 @@ const styles = StyleSheet.create({
   headerContainer: {
     padding: 20,
     backgroundColor: 'transparent',
-  },
-  crownAnimation: {
-    position: 'absolute',
-    width: 180,
-    height: 180,
-    left: width / 2 - 90,
-    top: -6,
-    zIndex: 1,
-  },
-  crownStatic: {
-    position: 'absolute',
-    width: 180,
-    height: 180,
-    left: width / 2 - 90,
-    top: -6,
-    zIndex: 1,
-    resizeMode: 'contain',
   },
   profileCard: {
     borderRadius: 25,
@@ -951,5 +914,18 @@ const styles = StyleSheet.create({
     color: 'white',
     fontSize: 14,
     fontWeight: '600',
+  },
+  leaderBadge: {
+    position: 'absolute',
+    bottom: 0,
+    right: 0,
+    backgroundColor: '#1a1a1a',
+    borderRadius: 15,
+    width: 30,
+    height: 30,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: '#FFD700',
   },
 });

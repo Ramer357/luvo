@@ -548,7 +548,7 @@ export default function Post() {
                     </View>
                   </BlurView>
 
-                  {/* Enhanced Search Results */}
+                  {/* Search Results */}
                   {searchResults.length > 0 && (
                     <View style={styles.searchResultsContainer}>
                       {searchResults.slice(0, 5).map((item, idx) => {
@@ -590,7 +590,7 @@ export default function Post() {
                               activeOpacity={0.8}
                             >
                               <LinearGradient
-                                colors={['#8900b9', '#EC4899']}
+                                colors={['#8900b9', '#8900b9']}
                                 style={styles.selectButtonGradient}
                               >
                                 <Text style={styles.selectButtonText}>Select</Text>
@@ -931,6 +931,7 @@ const styles = StyleSheet.create({
   },
   searchResultsContainer: {
     gap: 10,
+    width:300
   },
   searchResultItem: {
     flexDirection: 'row',

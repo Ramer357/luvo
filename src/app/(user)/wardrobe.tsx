@@ -1,5 +1,6 @@
-import { ActivityIndicator, Animated, Dimensions, FlatList, Linking, Modal, RefreshControl, SafeAreaView, ScrollView, StyleSheet, TextInput, TouchableOpacity, TouchableWithoutFeedback } from 'react-native';
+import { ActivityIndicator, Animated, Dimensions, FlatList, Linking, Modal, RefreshControl, SafeAreaView, ScrollView, Share, StyleSheet, TextInput, TouchableOpacity, TouchableWithoutFeedback } from 'react-native';
 import { Image } from 'react-native';
+import * as Clipboard from 'expo-clipboard';
 import EditScreenInfo from '@/components/EditScreenInfo';
 import { Text, View } from '@/components/Themed';
 import { useGetSaved } from '@/api/saved';
@@ -15,6 +16,7 @@ import { Stack } from 'expo-router';
 import { useTheme } from '@react-navigation/native';
 import { BlurView } from 'expo-blur';
 import * as Haptics from 'expo-haptics';
+import Toast from 'react-native-toast-message';
 
 type SavedType = Tables<'saved'>;
 type PostType = Tables<'posts'> & {
@@ -605,9 +607,82 @@ export default function Wardrobe() {
                   <View style={styles.detailsActions}>
                     <TouchableOpacity
                       style={styles.shareButton}
-                      onPress={() => {
+                      onPress={async () => {
                         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                        // Add share functionality here
+
+                        if (!selectedPart) return;
+
+                        try {
+                          // Copy link to clipboard first
+                          await Clipboard.setString(selectedPart.link);
+
+                          // Show clipboard feedback
+                          Toast.show({
+                            type: 'info',
+                            text1: 'Link Copied! 📋',
+                            text2: 'Product link copied to clipboard',
+                            visibilityTime: 2000,
+                          });
+
+                          // Create enhanced share content
+                          const brand = extractBrandFromLink(selectedPart.link);
+                          const shareContent = {
+                            title: 'Check out this stylish piece!',
+                            message: `🛍️ ${selectedPart.title}\n\n👗 From: ${brand}\n🔗 Shop now: ${selectedPart.link}\n\n#Fashion #Style #OOTD`,
+                            url: selectedPart.link,
+                          };
+
+                          // Open native share menu
+                          const result = await Share.share(shareContent, {
+                            dialogTitle: `Share ${selectedPart.title}`,
+                            subject: `Fashion Find: ${selectedPart.title}`,
+                          });
+
+                          // Handle share result with feedback
+                          if (result.action === Share.sharedAction) {
+                            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+
+                            Toast.show({
+                              type: 'success',
+                              text1: 'Shared Successfully! ✨',
+                              visibilityTime: 3000,
+                            });
+
+                            // Log analytics (optional)
+                            console.log('Product shared:', {
+                              title: selectedPart.title,
+                              type: selectedPart.type,
+                              brand,
+                              platform: result.activityType || 'unknown'
+                            });
+
+                          } else if (result.action === Share.dismissedAction) {
+                            // User cancelled - no feedback needed
+                            console.log('Share cancelled by user');
+                          }
+
+                        } catch (error) {
+                          console.error('Share error:', error);
+                          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+
+                          // Enhanced fallback with user feedback
+                          try {
+                            await Clipboard.setString(selectedPart.link);
+                            Toast.show({
+                              type: 'info',
+                              text1: 'Link Copied Instead 📋',
+                              text2: 'Share menu unavailable, but link is ready to paste!',
+                              visibilityTime: 4000,
+                            });
+                          } catch (clipboardError) {
+                            Toast.show({
+                              type: 'error',
+                              text1: 'Share Failed 😔',
+                              text2: 'Unable to share or copy link. Please try again.',
+                              visibilityTime: 4000,
+                            });
+                          }
+                        }
                       }}
                       activeOpacity={0.8}
                     >
