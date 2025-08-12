@@ -10,10 +10,11 @@ type Props = {
     url: string | null,
     onUpload: (filePath : string) => void,
     showButton: boolean,
+    onLoadEnd?: () => void,
 }
 
 
-const Avatar = ({url, size = 50, onUpload, showButton} : Props) => {
+const Avatar = ({url, size = 50, onUpload, showButton, onLoadEnd = () => {}} : Props) => {
   const [uploading, setUploading] = useState<boolean>(false);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [modalVisible, setModalVisible] = useState(false);
@@ -69,6 +70,7 @@ const Avatar = ({url, size = 50, onUpload, showButton} : Props) => {
         fr.readAsDataURL(data);
         fr.onload = () => {
             setAvatarUrl(fr.result as string);
+            onLoadEnd();
         }
     }catch(error){
         if(error instanceof Error){

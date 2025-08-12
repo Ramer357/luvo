@@ -15,6 +15,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
 import NotificationProvider from '@/providers/NotificationProvider';
 
+
 export {
   // Catch any errors thrown by the Layout component.
   ErrorBoundary,
@@ -60,7 +61,6 @@ function RootLayoutNav() {
       <BottomSheetModalProvider>
         <ThemeProvider value={colorScheme === 'dark' ? AppDarkTheme : AppLightTheme}>
           <QueryProvider>
-
             <AuthProvider>
               <NotificationProvider>
                 <Stack>
@@ -68,6 +68,7 @@ function RootLayoutNav() {
                   <Stack.Screen name="(user)" options={{ headerShown: false }} />
                   <Stack.Screen name="(auth)" options={{ headerShown: false }} />
                   <Stack.Screen name="post" options={{ headerShown: false }} />
+                  <Stack.Screen name='profile/[id]' options={{headerShown: true}} />
                   <Stack.Screen name="modal" options={{ presentation: 'modal' }} />
                 </Stack>
                 <Toast />

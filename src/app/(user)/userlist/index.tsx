@@ -9,6 +9,7 @@ import { useAuth } from '@/providers/AuthProvider';
 import { useTheme } from '@react-navigation/native';
 import { AntDesign, FontAwesome } from '@expo/vector-icons';
 import { Tables } from '@/types/database.types';
+import { Stack } from 'expo-router';
 
 type Profile = Tables<'profiles'>;
 type User = {
@@ -23,13 +24,15 @@ export default function FriendList() {
   const searchRef = useRef<TextInput>(null);
 
   const [search, setSearch] = useState<string>('');
-  const [loading, setLoading] = useState<boolean>(false);
+  const [loading, setLoading] = useState<boolean>(true);
 
   const filteredUsers = users?.filter(user=> user.id !== session?.user.id) ?? [];
   const [debouncedSearch, setDebouncedSearch] = useState(search);
   const filteredUsersBySearch = filteredUsers.filter((item) => item.username.toLowerCase().includes(debouncedSearch.toLowerCase().trim()));
   
-
+  // useEffect(()=>{
+  //   setLoading(true);
+  // },[])
 
   const clearSearch = () => {
     setSearch('');
@@ -49,7 +52,21 @@ export default function FriendList() {
   // }, [debouncedSearch]);
   return (
     <View style={{...styles.container, backgroundColor: colors.background}}>
-      <View style={{backgroundColor: colors.card, ...styles.searchBar}}>
+      <Stack.Screen options={
+      {
+        headerSearchBarOptions: {
+          placeholder: "Search",
+          onChangeText(e) {
+            setSearch(e.nativeEvent.text);  
+          },
+        },
+        headerLargeTitle: false,
+        headerTitle: 'Search user',
+        headerStyle: {
+          backgroundColor: 'transparent'
+        }
+      }} />
+      {/* <View style={{backgroundColor: colors.card, ...styles.searchBar}}>
         <View style={{flexDirection: 'row', borderRadius: 16, backgroundColor: colors.card}}>
           <FontAwesome name='search' size={24} color={colors.cardElement} style={{margin: 8}}/>
           <TextInput ref={searchRef} placeholder='Search user...' placeholderTextColor={colors.cardElement} style={{color: colors.text, fontSize: 16}} onChangeText={setSearch}  />
@@ -60,7 +77,7 @@ export default function FriendList() {
           ]}>
           <AntDesign name='closecircle' size={20} color={colors.cardElement} />
         </Pressable>
-      </View>
+      </View> */}
       
       {debouncedSearch.trim() && (
         <FlatList
@@ -69,7 +86,7 @@ export default function FriendList() {
           renderItem={({item}:User) => (
             <UserComponent user={item} avatarSize={48} usernameFontSize={20} />
           )}
-          style={{top: 20}}
+          style={{marginTop: 50}}
           contentContainerStyle={{gap: 15, marginTop: 20, marginLeft: 5}}
         />
       )}

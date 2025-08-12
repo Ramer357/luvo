@@ -580,13 +580,13 @@ export default function Settings() {
   };
 
   const settingsData = [
-    {
-      icon: 'person-outline',
-      iconFamily: 'Ionicons' as const,
-      title: 'Edit Profile',
-      subtitle: 'Update your personal information',
-      onPress: () => router.push('/(user)/account/edit-profile'),
-    },
+    // {
+    //   icon: 'person-outline',
+    //   iconFamily: 'Ionicons' as const,
+    //   title: 'Edit Profile',
+    //   subtitle: 'Update your personal information',
+    //   onPress: () => router.push('/(user)/account/edit-profile'),
+    // },
     {
       icon: 'notifications-outline',
       iconFamily: 'Ionicons' as const,
