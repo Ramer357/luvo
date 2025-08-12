@@ -1,55 +1,88 @@
-import { ActivityIndicator, Alert, Pressable, SafeAreaView, StyleSheet, Text, View } from 'react-native'
-import React, { useEffect, useState } from 'react'
-import { useRouter } from 'expo-router'
-import { Ionicons } from '@expo/vector-icons';
+// Add these imports at the top
+import {
+  ActivityIndicator,
+  Alert,
+  Pressable,
+  SafeAreaView,
+  StyleSheet,
+  Text,
+  View,
+  ScrollView,
+  TouchableOpacity,
+  Animated,
+  Dimensions
+} from 'react-native'
+import React, { useEffect, useState, useRef } from 'react'
+import { useRouter, Stack } from 'expo-router'
+import { Ionicons, MaterialIcons } from '@expo/vector-icons';
 import { useTheme } from '@react-navigation/native';
 import Avatar from '@/components/Avatar';
 import { useGetUserById, useUpdateProfile } from '@/api/profiles';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/providers/AuthProvider';
 import { useQueryClient } from '@tanstack/react-query';
+import { BlurView } from 'expo-blur';
+import { LinearGradient } from 'expo-linear-gradient';
+import * as Haptics from 'expo-haptics';
+import Toast from 'react-native-toast-message';
 
+// Add animation values to your component
 const EditProfile = () => {
-    const router = useRouter();
-    const {colors} = useTheme();
-    const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
-    const [loading, setLoading] = useState<boolean>(false);
-    const {mutate:updateUser} = useUpdateProfile();
-    const {session} = useAuth();
-    const queryClient = useQueryClient();
-useEffect(()=>{
-    const channels = supabase.channel('edit-profiles-subscribtion')
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'profiles', filter: `id=eq.${session?.user.id}` },
-        (payload) => {
-          queryClient.invalidateQueries({queryKey: ['profiles']});
-          
-          console.log('Change received!', payload);
-        }
-      )
-      .subscribe()
+  const router = useRouter();
+  const { colors } = useTheme();
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const [loading, setLoading] = useState<boolean>(false);
+  const [uploadingAvatar, setUploadingAvatar] = useState<boolean>(false);
+  const { mutate: updateUser } = useUpdateProfile();
+  const { session } = useAuth();
+  const queryClient = useQueryClient();
 
-      return () => {
-        supabase.removeChannel(channels);
-      }
-},[])
+  // Fetch user profile
+  const { data: profile } = useGetUserById(session?.user.id ?? '');
 
-  const {data: profile} = useGetUserById(session?.user.id ?? '');
-    useEffect(()=> {
-        if(profile?.avatar_url){
-        setAvatarUrl(profile.avatar_url);
-        }
-    },[profile]);
+  // Animation values
+  const fadeAnim = useRef(new Animated.Value(0)).current;
+  const slideAnim = useRef(new Animated.Value(30)).current;
+  const avatarScaleAnim = useRef(new Animated.Value(0.8)).current;
+  const itemAnimations = useRef([
+    new Animated.Value(0),
+    new Animated.Value(0),
+    new Animated.Value(0),
+    new Animated.Value(0),
+  ]).current;
 
-    
-  if (!session) {
-    return (
-      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
-        <ActivityIndicator size="large" />
-      </View>
-    );
-  }
+  useEffect(() => {
+    // Entry animations
+    Animated.parallel([
+      Animated.timing(fadeAnim, {
+        toValue: 1,
+        duration: 800,
+        useNativeDriver: true,
+      }),
+      Animated.timing(slideAnim, {
+        toValue: 0,
+        duration: 600,
+        useNativeDriver: true,
+      }),
+      Animated.spring(avatarScaleAnim, {
+        toValue: 1,
+        useNativeDriver: true,
+        tension: 100,
+        friction: 8,
+      }),
+    ]).start();
+
+    // Stagger item animations
+    itemAnimations.forEach((anim, index) => {
+      Animated.timing(anim, {
+        toValue: 1,
+        duration: 500,
+        delay: index * 100 + 400,
+        useNativeDriver: true,
+      }).start();
+    });
+  }, []);
+
 
   async function updateProfile({
     avatar_url,
@@ -60,95 +93,251 @@ useEffect(()=>{
   }) {
     setLoading(true);
     try {
-      updateUser({username, avatar_url, display_name: profile?.display_name || "", bio:profile?.bio || ''});
+      updateUser({ username, avatar_url, display_name: profile?.display_name || "", bio: profile?.bio || '' });
+
+      Toast.show({
+        type: 'success',
+        text1: 'Profile Updated! ✨',
+        text2: 'Your changes have been saved',
+        visibilityTime: 3000,
+      });
     } catch (error) {
       if (error instanceof Error) {
-        Alert.alert(error.message)
+        Toast.show({
+          type: 'error',
+          text1: 'Update Failed 😔',
+          text2: error.message,
+          visibilityTime: 4000,
+        });
       }
     } finally {
       setLoading(false)
     }
   }
 
+  // Add this helper function to delete avatar from Supabase storage
+  const deleteAvatar = async (url: string) => {
+    // Extract the file path from the URL
+    const filePath = url.split('/').pop();
+    if (!filePath) return;
+    // Adjust the bucket name if needed
+    const { error } = await supabase.storage.from('avatars').remove([filePath]);
+    if (error) throw error;
+  };
 
-async function deleteAvatar(path: string) {
-  // Only delete if it's not the default avatar
-  try {
-    console.warn(path);
-    const { error } = await supabase.storage.from('avatars').remove([path]);
-    if (error) {
-      console.warn('Failed to delete previous avatar:', error.message);
+  const handleAvatarUpload = async (url: string) => {
+    setUploadingAvatar(true);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+
+    try {
+      if (avatarUrl && !avatarUrl.includes('defaultavatar')) {
+        await deleteAvatar(avatarUrl);
+      }
+      setAvatarUrl(url);
+      await updateProfile({ username: profile?.username || '', avatar_url: url });
+
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    } catch (error) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+    } finally {
+      setUploadingAvatar(false);
     }
-  } catch (err) {
-    console.warn('Error deleting avatar:', err);
-  }
-}
+  };
+
+  const navigateToEdit = (path: string) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    router.push(path as any);
+  };
+
+  // Enhanced ProfileItem component
+  const ProfileItem = ({
+    icon,
+    label,
+    value,
+    onPress,
+    animationValue,
+    editable = true
+  }: {
+    icon: string,
+    label: string,
+    value: string,
+    onPress: () => void,
+    animationValue: Animated.Value,
+    editable?: boolean
+  }) => (
+    <Animated.View
+      style={[
+        styles.profileItem,
+        {
+          opacity: animationValue,
+          transform: [{
+            translateX: animationValue.interpolate({
+              inputRange: [0, 1],
+              outputRange: [50, 0],
+            })
+          }]
+        }
+      ]}
+    >
+      <BlurView intensity={15} tint="dark" style={styles.profileItemBlur}>
+        <TouchableOpacity
+          onPress={onPress}
+          style={[
+            styles.profileItemContent,
+            !editable && styles.profileItemDisabled
+          ]}
+          disabled={!editable}
+          activeOpacity={0.7}
+        >
+          <View style={styles.profileItemLeft}>
+            <View style={[
+              styles.iconContainer,
+              !editable && styles.iconContainerDisabled
+            ]}>
+              <MaterialIcons name={icon as any} size={24} color={editable ? "#8900b9" : "#666"} />
+            </View>
+            <View style={styles.profileItemInfo}>
+              <Text style={[styles.profileItemLabel, { color: colors.text }]}>
+                {label}
+              </Text>
+              <Text style={[
+                styles.profileItemValue,
+                { color: colors.text },
+                !value && styles.profileItemPlaceholder
+              ]} numberOfLines={2}>
+                {value || 'Tap to add'}
+              </Text>
+            </View>
+          </View>
+
+
+          <TouchableOpacity
+            onPress={onPress}
+            style={styles.editButtonContainer}
+            activeOpacity={0.8}
+          >
+            <LinearGradient
+              colors={['#8900b9', '#8900b9']}
+              style={styles.editButton}
+            >
+              <MaterialIcons name="edit" size={18} color="white" />
+              <Text style={styles.editButtonText}>EDIT</Text>
+            </LinearGradient>
+          </TouchableOpacity>
+        </TouchableOpacity>
+      </BlurView>
+    </Animated.View>
+  );
+
   return (
-    <View style={styles.container}>
-      {/* <View style={styles.header}>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
+      <Stack.Screen
+        options={{
+          headerShown: true,
+          headerTitle: 'Edit Profile',
+          headerTitleStyle: { fontSize: 20, fontWeight: 'bold' },
+          headerStyle: { backgroundColor: 'transparent' },
+          headerTintColor: colors.text,
+          headerTransparent: true,
+          headerLeft: () => (
+            <TouchableOpacity
+              onPress={() => {
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                router.back();
+              }}
+              style={styles.backButton}
+            >
+              <Ionicons name="arrow-back" size={24} color={colors.text} />
+            </TouchableOpacity>
+          ),
+        }}
+      />
 
-        <Pressable onPress={()=>router.back()} style={({pressed}) => [
-        pressed ? {opacity : 0.17} : {opacity: 1},
-        {marginRight: 4,}
-        ]}>
-            <Ionicons name='chevron-back' size={32} color={colors.text}/>
-        </Pressable>
-        <Text style={{fontSize: 24, fontWeight: '500', color: colors.text}}>Edit Profile</Text>
-      </View> */}
-
-      <View style={styles.avatar}>
-        <View style={{alignItems: 'center'}}>
-            <Avatar
-                size={120}
-                url={avatarUrl}
-                showButton={true}
-                onUpload={async (url: string) => {
-                    if(avatarUrl && !avatarUrl.includes('defaultavatar')){
-                        await deleteAvatar(avatarUrl);
-                    }
-                    setAvatarUrl(url)
-                    updateProfile({ username: profile?.username || '',avatar_url: url })
-                }}
-            />
-        </View>
+      {/* Floating Background Elements */}
+      <View style={styles.backgroundContainer}>
+        <LinearGradient
+          colors={[colors.background, 'rgba(137, 0, 185, 0.05)', colors.background]}
+          style={styles.backgroundGradient}
+        />
       </View>
-        <View style={styles.editInfo}>
-          <View style={styles.email}>
-            {/* <Text style={{color: colors.text, fontSize: 20, fontWeight: '600'}}>Email</Text> */}
-            <Pressable style={styles.editEmail} >
-              <Text style={{color: colors.text, fontSize: 20}}>{profile?.email}</Text>
-            </Pressable>
-          </View>
-          <View style={styles.displayName}>
-            <Text  style={{color: colors.text, fontSize: 20, fontWeight: '600'}}>Display Name</Text>
-            <Pressable onPress={()=>router.push('/(user)/account/edit/displayname')} style={styles.editDisplayName} >
-              <Text style={{color: colors.text, fontSize: 20, fontWeight: '400'}}>{profile?.display_name}</Text>
-              <Ionicons name='chevron-forward' size={20} color={colors.text}/>
-            </Pressable>
-          </View>
-          <View style={styles.username}>
-            <Text style={{color: colors.text, fontSize: 20, fontWeight: '600'}}>Username</Text>
-            <Pressable onPress={()=>router.push('/(user)/account/edit/username')} style={styles.editDisplayName} >
-              <Text style={{color: colors.text, fontSize: 20}}>{profile?.username}</Text>
-              <Ionicons name='chevron-forward' size={20} color={colors.text}/>
-            </Pressable>
-          </View>
-          <View style={styles.username}>
-            <Text style={{color: colors.text, fontSize: 20, fontWeight: '600'}}>Bio</Text>
-            <Pressable onPress={()=>router.push({pathname: '/(user)/account/edit/[field]', params: {field: 'bio'}})} style={styles.editDisplayName} >
-              {profile?.bio && profile?.bio?.length <= 20 ? (
-                <Text style={{color: colors.text, fontSize: 20}}>{profile?.bio}</Text>
-              ) : (
-                <Text style={{color: colors.text, fontSize: 20}}>{profile?.bio?.slice(0, 20)}...</Text>
-              )}
-              <Ionicons name='chevron-forward' size={20} color={colors.text}/>
-            </Pressable>
-          </View>
 
-        </View>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.scrollContent}
+      >
+        <Animated.View
+          style={[
+            styles.contentContainer,
+            {
+              opacity: fadeAnim,
+              transform: [{ translateY: slideAnim }],
+            }
+          ]}
+        >
+          {/* Enhanced Avatar Section */}
+          <BlurView intensity={20} tint="dark" style={styles.avatarSection}>
+            <LinearGradient
+              colors={['rgba(137, 0, 185, 0.3)', 'transparent']}
+              style={styles.avatarGradient}
+            >
+              <Animated.View
+                style={[
+                  styles.avatarContainer,
+                  { transform: [{ scale: avatarScaleAnim }] }
+                ]}
+              >
+                <Avatar
+                  size={140}
+                  url={avatarUrl}
+                  showButton={true}
+                  onUpload={handleAvatarUpload}
+                />
+                {uploadingAvatar && (
+                  <View style={styles.uploadingOverlay}>
+                    <ActivityIndicator size="large" color="#8900b9" />
+                    <Text style={styles.uploadingText}>Uploading...</Text>
+                  </View>
+                )}
+              </Animated.View>
 
-        
+              <Text style={[styles.avatarLabel, { color: colors.text }]}>
+                Tap to change profile picture
+              </Text>
+            </LinearGradient>
+          </BlurView>
 
+          {/* Enhanced Profile Information */}
+          <View style={styles.profileInfo}>
+            <Text style={[styles.sectionTitle, { color: colors.text }]}>
+              Profile Information
+            </Text>
+
+            <ProfileItem
+              icon="person"
+              label="Display Name"
+              value={profile?.display_name || ''}
+              onPress={() => navigateToEdit('/(user)/account/edit/displayname')}
+              animationValue={itemAnimations[1]}
+            />
+
+            <ProfileItem
+              icon="alternate-email"
+              label="Username"
+              value={profile?.username || ''}
+              onPress={() => navigateToEdit('/(user)/account/edit/username')}
+              animationValue={itemAnimations[2]}
+            />
+
+            <ProfileItem
+              icon="info"
+              label="Bio"
+              value={profile?.bio || ''}
+              onPress={() => router.push({ pathname: '/(user)/account/edit/[field]', params: { field: 'bio' } })}
+              animationValue={itemAnimations[3]}
+            />
+          </View>
+        </Animated.View>
+      </ScrollView>
     </View>
   )
 }
@@ -156,52 +345,191 @@ async function deleteAvatar(path: string) {
 export default EditProfile
 
 const styles = StyleSheet.create({
-    container:{
-        flex: 1,
-    },
-    header:{
-        flexDirection: 'row',
-        alignItems: 'center',
-    },
-    avatar:{
-      flex: 2,
-      backgroundColor: 'transparent',
-      alignItems: 'center',
-      justifyContent: 'center'
-    },
-    editInfo:{
-      gap:32,
-      flex: 7,
-      left: 10,
-      top: 24
-    },
-    displayName:{
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between'
-    },
-    username:{
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between'
-    },
-    email:{
-      // flexDirection: 'column',
-      // alignItems: 'flex-start',
-    },
-    editEmail:{
-      backgroundColor: 'transparent',
-      alignItems: 'center',
-      width: '92%',
-      // top: 12,
-      
-    },
-    editDisplayName:{
-      width: '55%',
-      borderRadius: 5,
-      right: 20,
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'flex-end'
-    }
-})
+  container: {
+    flex: 1,
+  },
+  backgroundContainer: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+  },
+  backgroundGradient: {
+    flex: 1,
+  },
+  backButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: 'rgba(187, 0, 255, 0.2)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginLeft: 15,
+  },
+  scrollContent: {
+    paddingTop: 100,
+    paddingBottom: 30,
+  },
+  contentContainer: {
+    padding: 20,
+  },
+  avatarSection: {
+    borderRadius: 25,
+    marginBottom: 30,
+    overflow: 'hidden',
+  },
+  avatarGradient: {
+    padding: 30,
+    alignItems: 'center',
+  },
+  avatarContainer: {
+    position: 'relative',
+    marginBottom: 15,
+  },
+  uploadingOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(0, 0, 0, 0.7)',
+    borderRadius: 70,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  uploadingText: {
+    color: 'white',
+    marginTop: 10,
+    fontSize: 14,
+    fontWeight: '500',
+  },
+  avatarLabel: {
+    fontSize: 14,
+    opacity: 0.8,
+    textAlign: 'center',
+    marginBottom: 20,
+  },
+  userStats: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  statItem: {
+    alignItems: 'center',
+    paddingHorizontal: 20,
+  },
+  statNumber: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    marginBottom: 4,
+  },
+  statLabel: {
+    fontSize: 12,
+    opacity: 0.8,
+  },
+  statDivider: {
+    width: 1,
+    height: 30,
+    backgroundColor: 'rgba(255, 255, 255, 0.3)',
+  },
+  profileInfo: {
+    marginBottom: 30,
+  },
+  sectionTitle: {
+    fontSize: 22,
+    fontWeight: 'bold',
+    marginBottom: 20,
+  },
+  profileItem: {
+    borderRadius: 15,
+    marginBottom: 15,
+    overflow: 'hidden',
+  },
+  profileItemBlur: {
+    padding: 0,
+  },
+  profileItemContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: 20,
+    borderWidth: 1,
+    borderColor: 'rgba(137, 0, 185, 0.1)',
+  },
+  profileItemDisabled: {
+    opacity: 0.6,
+  },
+  profileItemLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+  },
+  iconContainer: {
+    width: 45,
+    height: 45,
+    borderRadius: 22.5,
+    backgroundColor: 'rgba(137, 0, 185, 0.2)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 15,
+  },
+  iconContainerDisabled: {
+    backgroundColor: 'rgba(102, 102, 102, 0.2)',
+  },
+  profileItemInfo: {
+    flex: 1,
+  },
+  profileItemLabel: {
+    fontSize: 14,
+    fontWeight: '600',
+    marginBottom: 4,
+    opacity: 0.8,
+  },
+  profileItemValue: {
+    fontSize: 16,
+    fontWeight: '500',
+  },
+  profileItemPlaceholder: {
+    opacity: 0.6,
+    fontStyle: 'italic',
+  },
+  editButtonContainer: {
+    borderRadius: 25,
+    overflow: 'hidden',
+    shadowColor: '#8900b9',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 8,
+  },
+  editButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    minWidth: 80,
+    justifyContent: 'center',
+  },
+  editButtonText: {
+    color: 'white',
+    fontSize: 14,
+    fontWeight: 'bold',
+    marginLeft: 6,
+    letterSpacing: 0.5,
+  },
+  lockedContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    backgroundColor: 'rgba(102, 102, 102, 0.2)',
+    borderRadius: 20,
+  },
+  lockedText: {
+    color: '#666',
+    fontSize: 12,
+    fontWeight: '600',
+    marginLeft: 4,
+  },
+});
