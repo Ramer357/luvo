@@ -12,6 +12,8 @@ const AccountStack = () => {
         <Stack.Screen name='followers' options={{headerShown: false}} />
         <Stack.Screen name='settings' options={{headerShown: false}} />
         <Stack.Screen name='editprofile' options={{headerShown: true, headerBackButtonDisplayMode: 'minimal', headerTitle: "Edit profile", headerTitleStyle:{fontSize: 20},headerStyle:{backgroundColor: colors.background}}} />
+        <Stack.Screen name='influence' />
+
     </Stack>
   )
 }
