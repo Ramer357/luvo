@@ -20,6 +20,7 @@ import * as Haptics from 'expo-haptics';
 import { supabase } from '@/lib/supabase';
 import { NotificationService, Notification } from '@/api/notificationAPI';
 import Toast from 'react-native-toast-message';
+import { useNotificationCount } from '@/providers/NotificationCountContext';
 
 const { width } = Dimensions.get('window');
 
@@ -31,6 +32,11 @@ const NotificationsCenter = () => {
     const [filter, setFilter] = useState<'all' | 'unread'>('all');
     const [currentUserId, setCurrentUserId] = useState<string | null>(null);
     const scaleAnim = new Animated.Value(1);
+    const { decrementCount, refreshUnreadCount } = useNotificationCount();
+    const updateTabBarNotificationCount = () => {
+        // Refresh the global count to ensure accuracy
+        refreshUnreadCount();
+    };
 
     const getFullAvatarUrl = (avatarFileName?: string) => {
         if (!avatarFileName) return null;
@@ -114,14 +120,21 @@ const NotificationsCenter = () => {
         setRefreshing(false);
     };
 
-    const markAsRead = async (id: string) => {
+    const markAsRead = async (notificationId: string) => {
         try {
-            await NotificationService.markAsRead(id);
+            await NotificationService.markAsRead(notificationId);
+
+            // Update local state
             setNotifications(prev =>
                 prev.map(notif =>
-                    notif.id === id ? { ...notif, is_read: true } : notif
+                    notif.id === notificationId
+                        ? { ...notif, is_read: true }
+                        : notif
                 )
             );
+
+            // Decrement the global count immediately
+            decrementCount();
         } catch (error) {
             console.error('Error marking notification as read:', error);
         }
@@ -133,9 +146,14 @@ const NotificationsCenter = () => {
         try {
             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
             await NotificationService.markAllAsRead(currentUserId);
+
+            // Update local state
             setNotifications(prev =>
                 prev.map(notif => ({ ...notif, is_read: true }))
             );
+
+            // Refresh the global count (will set to 0)
+            refreshUnreadCount();
 
             Toast.show({
                 type: 'success',
@@ -155,8 +173,18 @@ const NotificationsCenter = () => {
     const deleteNotification = async (id: string) => {
         try {
             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+
+            // Check if the notification being deleted is unread
+            const notificationToDelete = notifications.find(notif => notif.id === id);
+            const wasUnread = notificationToDelete && !notificationToDelete.is_read;
+
             await NotificationService.deleteNotification(id);
             setNotifications(prev => prev.filter(notif => notif.id !== id));
+
+            // If deleted notification was unread, decrement count
+            if (wasUnread) {
+                decrementCount();
+            }
 
             Toast.show({
                 type: 'success',

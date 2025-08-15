@@ -514,4 +514,24 @@ export const NotificationHelpers = {
             throw error;
         }
     },
+
+    async getUnreadCount(userId: string): Promise<number> {
+        try {
+            const { count, error } = await supabase
+                .from('notifications')
+                .select('*', { count: 'exact', head: true })
+                .eq('user_id', userId)
+                .eq('is_read', false);
+
+            if (error) {
+                console.error('Error fetching unread count:', error);
+                return 0;
+            }
+
+            return count || 0;
+        } catch (error) {
+            console.error('Error fetching unread count:', error);
+            return 0;
+        }
+    }
 };

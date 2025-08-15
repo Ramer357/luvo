@@ -630,27 +630,9 @@ export default function TabTwoScreen() {
   };
 
   const NotificationButton = () => {
-    const pulseAnim = new Animated.Value(1);
 
     React.useEffect(() => {
-      if (unreadNotifications > 0) {
-        const pulse = Animated.loop(
-          Animated.sequence([
-            Animated.timing(pulseAnim, {
-              toValue: 1.1,
-              duration: 1000,
-              useNativeDriver: true,
-            }),
-            Animated.timing(pulseAnim, {
-              toValue: 1,
-              duration: 1000,
-              useNativeDriver: true,
-            }),
-          ])
-        );
-        pulse.start();
-        return () => pulse.stop();
-      }
+     
     }, [unreadNotifications]);
 
     return (
@@ -662,20 +644,11 @@ export default function TabTwoScreen() {
       >
         <Animated.View style={[
           styles.headerButtonContainer,
-          { transform: [{ scale: pulseAnim }] }
         ]}>
           <Ionicons name='notifications' size={20} color="white" />
           {unreadNotifications > 0 && (
             <Animated.View style={[
               styles.notificationBadge,
-              {
-                transform: [{
-                  scale: pulseAnim.interpolate({
-                    inputRange: [1, 1.1],
-                    outputRange: [1, 1.2],
-                  })
-                }]
-              }
             ]}>
               <Text style={styles.notificationBadgeText}>
                 {unreadNotifications > 99 ? '99+' : unreadNotifications}
@@ -850,6 +823,7 @@ export default function TabTwoScreen() {
           </View>
         }
       />
+      <Text style={{marginBottom:110}}></Text>
     </View>
   );
 }
@@ -1108,13 +1082,12 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: -2,
     right: -2,
-    backgroundColor: '#FF6B9D',
+    backgroundColor: '#FF3B30',
     borderRadius: 8,
     minWidth: 16,
     height: 16,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 1,
     borderColor: 'white',
   },
   notificationBadgeText: {
