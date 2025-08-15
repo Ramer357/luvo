@@ -36,5 +36,5 @@ export function getCurrentTheme() {
   const now = new Date();
   const msInWeek = 7 * 24 * 60 * 60 * 1000;
   const weekNumber = Math.floor((now.getTime() - startDate.getTime()) / msInWeek);
-  return themes[weekNumber % themes.length];
+  return [themes[weekNumber % themes.length], weekNumber];
 }

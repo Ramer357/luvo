@@ -45,7 +45,7 @@ export default function WeeklyTheme() {
   const { data: savedPosts, error } = useGetSaved();
   const [refreshing, setRefreshing] = useState(false);
   const [leaderboardVisible, setLeaderboardVisible] = useState(false);
-  const lastThemeRef = useRef(getCurrentTheme());
+  const lastThemeRef = useRef(getCurrentTheme()[0]);
 
   useEffect(() => {
     const channel = supabase
@@ -239,7 +239,7 @@ export default function WeeklyTheme() {
 
   useEffect(() => {
   const checkAndResetWeeklyTheme = async () => {
-    const currentTheme = getCurrentTheme();
+    const [currentTheme] = getCurrentTheme();
     if (lastThemeRef.current !== currentTheme) {
       // Week has changed, delete all weekly theme posts
       const { error } = await supabase
@@ -386,7 +386,6 @@ export default function WeeklyTheme() {
       </View>
     );
   }
-  console.warn(leaderboard[0]);
   return (
 
     <View style={styles.container}>
@@ -501,7 +500,15 @@ export default function WeeklyTheme() {
           </Text>
         </TouchableOpacity>
       </BlurView> */}
-        <View style={styles.themeContainer}>
+
+      <ScrollView
+        contentContainerStyle={{ paddingTop: 35, paddingBottom: 90, alignItems: 'center' }}
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+        }
+      >
+      <View style={styles.themeContainer}>
           <LinearGradient
             colors={[Colors.light.tint, 'rgba(0, 102, 204, 0.4)' ]}
             end ={{x: 0.2, y: 2}}
@@ -510,7 +517,7 @@ export default function WeeklyTheme() {
         <View style={styles.themeHeader}>
           <View style={styles.themeWeek}>
             <Feather name='calendar' color={'white'} size={18} style={{marginRight: 12, fontWeight: '600'}} />
-            <Text style={{fontSize: 16, fontWeight: '600'}}>Week 24</Text>
+            <Text style={{fontSize: 16, fontWeight: '600'}}>Week {getCurrentTheme()[1]}</Text>
           </View>
           <View style={{backgroundColor: 'transparent', flexDirection: 'row', justifyContent: 'center', alignItems: "center", height: 24, alignSelf: 'center'}}>
             <Ionicons name='trophy-outline' color={'yellow'} size={18} style={{marginRight: 8}} />
@@ -518,21 +525,14 @@ export default function WeeklyTheme() {
           </View>
         </View>
         <View style={styles.themeTitle}>
-          <Text style={{fontSize: 24, fontWeight: '500', marginTop: 16}}>{getCurrentTheme()}</Text>
-          <Text style={{marginTop: 16, fontSize: 15}}>Share your best {getCurrentTheme()} outfits and compete for outfit of the week!</Text>
+          <Text style={{fontSize: 24, fontWeight: '500', marginTop: 16}}>{getCurrentTheme()[0]}</Text>
+          <Text style={{marginTop: 16, fontSize: 15}}>Share your best {getCurrentTheme()[0]} outfits and compete for outfit of the week!</Text>
         </View>
         <View style={styles.currentWinner}>
           <UserComponent user={leaderboard[0].profile } avatarSize={40} usernameFontSize={24} weeklyTheme likes={leaderboard[0].score} />
           <Ionicons name='trophy-outline' color={'yellow'} size={24} style={{marginRight: 8}} />
         </View>
       </View>
-      <ScrollView
-        contentContainerStyle={{ paddingTop: 65, paddingBottom: 90, alignItems: 'center' }}
-        showsVerticalScrollIndicator={false}
-        refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
-        }
-      >
         {posts.map((post) => (
           <Post key={post.id} post={post} avatarSize={56} usernameFontSize={24}  />
           // <View key={post.id?.toString() ?? Math.random().toString()} style={styles.card}>
@@ -627,7 +627,6 @@ const styles = StyleSheet.create({
     alignItems: 'center'
   },
   themeContainer:{
-    top: 40,
     backgroundColor: Colors.light.tint,
     width: '90%',
     aspectRatio: 1.35,

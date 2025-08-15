@@ -680,7 +680,7 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false, onRe
       const newReaction = {
         id: `${userId}-${Date.now()}-${Math.random()}`,
         userId: userId,
-        avatarUrl: getAvatarUrl(userProfile.avatar_url),
+        avatarUrl: getAvatarUrl(userProfile?.avatar_url ?? ''),
         emoji: REACTIONS.find(x => x.key === reactionKey)?.icon || '❤️',
       };
 

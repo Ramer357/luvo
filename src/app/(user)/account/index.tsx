@@ -19,6 +19,7 @@ import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import { NotificationService } from '@/api/notificationAPI';
 import Toast from 'react-native-toast-message';
+import { Tables } from '@/types/types';
 
 const { width, height } = Dimensions.get('window');
 
@@ -344,17 +345,7 @@ export default function TabTwoScreen() {
   };
   const [allPosts, setAllPosts] = useState<PostWithProfile[]>([]);
 
-  type ProfileType = {
-    avatar_url?: string | null;
-    bio?: string | null;
-    display_name?: string;
-    email?: string | null;
-    group?: string;
-    id?: string;
-    updated_at?: string;
-    username?: string;
-    influence_score?: number | null;
-  };
+  type ProfileType = Tables<'profiles'>
 
   const { data: profile, isLoading: profileLoading } = useGetUserById(session?.user.id ?? '') as { data: ProfileType, isLoading: boolean };
   const { data: posts, isLoading: postsLoading, error: postsError } = useGetPostsByUser(session?.user.id ?? '');
@@ -522,13 +513,9 @@ export default function TabTwoScreen() {
         !isNaN(influenceScore)
       ) {
 
-        const updateData: ProfileType = {
-          influence_score: influenceScore,
-        };
-
         const { error } = await supabase
           .from('profiles')
-          .update(updateData)
+          .update({influence_score: influenceScore})
           .eq('id', session.user.id);
 
         if (error) {
@@ -707,8 +694,8 @@ export default function TabTwoScreen() {
       <Stack.Screen options={{
         headerShown: true,
         headerTitle: 'Profile',
-        headerTitleStyle: { fontSize: 20, color: 'white' },
-        headerStyle: { backgroundColor: 'black' },
+        headerTitleStyle: { fontSize: 20, color: colors.text },
+        headerStyle: { backgroundColor: colors.background },
         headerLeft: () => (
           <TouchableOpacity
             onPress={() => router.push('/(user)/account/fashionDNA')}
@@ -724,7 +711,7 @@ export default function TabTwoScreen() {
             <NotificationButton />
             <TouchableOpacity onPress={() => router.push('/account/settings')} style={styles.headerButton}>
               <View style={styles.headerButtonContainer}>
-                <Feather name='settings' size={20} color="white" />
+                <Feather name='settings' size={20} color={colors.text} />
               </View>
             </TouchableOpacity>
           </View>
@@ -790,12 +777,12 @@ export default function TabTwoScreen() {
                   {/* Influence Score */}
                   <View style={styles.scoreContainer}>
                     {has5Posts ? (
-                      <View style={styles.scoreBadge}>
+                      <TouchableOpacity style={styles.scoreBadge} onPress={() => router.push('/(user)/account/influence')}>
                         <Ionicons name="trending-up" size={16} color="#F59E0B" />
                         <Text style={styles.scoreText}>
                           {influenceScore.toFixed(1)} Influence
                         </Text>
-                      </View>
+                      </TouchableOpacity>
                     ) : (
                       <View style={styles.lockedBadge}>
                         <Ionicons name="lock-closed" size={16} color="#888" />

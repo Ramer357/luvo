@@ -37,7 +37,7 @@ export default function WeeklyThemePopup() {
             <AntDesign name='close' size={20} />
           </TouchableOpacity>
           <View style={{ marginBottom: 20 }}>
-            <Text style={styles.themeText}>This week's theme is {getCurrentTheme()}</Text>
+            <Text style={styles.themeText}>This week's theme is {getCurrentTheme()[0]}</Text>
           </View>
         </ImageBackground>
       </View>

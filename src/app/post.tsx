@@ -327,7 +327,7 @@ export default function Post() {
 
       const { data, error } = await supabase
         .from('posts')
-        .insert([{
+        .insert({
           user_id: session.user.id,
           photo_url: publicUrlData.publicUrl,
           caption: caption,
@@ -339,7 +339,7 @@ export default function Post() {
           is_weekly_theme: isWeeklyTheme,
           is_close_friends: isSnatchCircle,
           styles: selectedStyles
-        }]);
+        });
 
       if (error) {
         console.error('Supabase insert error:', error);
