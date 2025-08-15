@@ -50,6 +50,7 @@ const sendExpoPushNotification = async (
         });
 
         const result = await response.json();
+        console.log('📤 Push notification sent:', result);
         return result;
     } catch (error) {
         console.error('❌ Error sending push notification:', error);
@@ -57,63 +58,85 @@ const sendExpoPushNotification = async (
 };
 
 export class NotificationService {
+    // Get notifications for current user
     static async getNotifications(userId: string): Promise<Notification[]> {
         try {
-            // First, get notifications
-            const { data: notificationsData, error: notificationsError } = await supabase
+            const { data, error } = await supabase
                 .from('notifications')
-                .select('*')
+                .select(`
+                    *,
+                    sender:profiles!sender_id(id, username, avatar_url)
+                `)
                 .eq('user_id', userId)
                 .order('created_at', { ascending: false });
 
-            if (notificationsError) {
-                console.error('❌ Error fetching notifications:', notificationsError);
-                throw notificationsError;
-            }
+            if (error) {
+                console.log('Relationship error, using manual joins...');
 
-            // Manually fetch sender and post details for each notification
-            const enrichedNotifications = await Promise.all(
-                (notificationsData || []).map(async (notification) => {
-                    const enriched = { ...notification };
+                // Fallback to manual joins
+                const { data: notificationsData, error: notificationsError } = await supabase
+                    .from('notifications')
+                    .select('*')
+                    .eq('user_id', userId)
+                    .order('created_at', { ascending: false });
 
-                    // Fetch sender details if sender_id exists
-                    if (notification.sender_id) {
-                        const { data: senderData, error: senderError } = await supabase
-                            .from('profiles')
-                            .select('id, username, avatar_url')
-                            .eq('id', notification.sender_id)
-                            .single();
+                if (notificationsError) throw notificationsError;
 
-                        if (senderError) {
-                            console.error('❌ Error fetching sender:', senderError);
-                        } else {
+                // Manually fetch sender and post details
+                const enrichedNotifications = await Promise.all(
+                    (notificationsData || []).map(async (notification) => {
+                        const enriched = { ...notification };
+
+                        // Fetch sender details
+                        if (notification.sender_id) {
+                            const { data: senderData } = await supabase
+                                .from('profiles')
+                                .select('id, username, avatar_url')
+                                .eq('id', notification.sender_id)
+                                .single();
                             enriched.sender = senderData;
                         }
-                    }
 
-                    // Fetch post details for like/comment/reaction notifications
-                    if ((notification.type === 'like' || notification.type === 'comment' || notification.type === 'reaction') &&
-                        notification.action_data?.post_id) {
-
-                        const { data: postData, error: postError } = await supabase
-                            .from('posts')
-                            .select('id')
-                            .eq('id', notification.action_data.post_id)
-                            .single();
-
-                        if (postError) {
-                            console.error('❌ Error fetching post:', postError);
-                        } else {
+                        // Fetch post details for like/comment notifications
+                        if ((notification.type === 'like' || notification.type === 'comment') &&
+                            notification.action_data?.post_id) {
+                            const { data: postData } = await supabase
+                                .from('posts')
+                                .select('id, image_url')
+                                .eq('id', notification.action_data.post_id)
+                                .single();
                             enriched.post = postData;
                         }
+
+                        return enriched;
+                    })
+                );
+
+                return enrichedNotifications;
+            }
+
+            // Manually enrich post data for like/comment notifications
+            const enrichedNotifications = await Promise.all(
+                (data || []).map(async (notification: any) => {
+                    const enriched = { ...notification };
+
+                    if ((notification.type === 'like' || notification.type === 'comment') &&
+                        notification.action_data?.post_id) {
+                        const { data: postData } = await supabase
+                            .from('posts')
+                            .select('id, image_url')
+                            .eq('id', notification.action_data.post_id)
+                            .single();
+                        enriched.post = postData;
                     }
 
                     return enriched;
                 })
             );
+
             return enrichedNotifications;
         } catch (error) {
-            console.error('💥 Error fetching notifications:', error);
+            console.error('Error fetching notifications:', error);
             return [];
         }
     }
@@ -156,6 +179,8 @@ export class NotificationService {
                     }
                 );
             }
+
+            console.log('✅ Notification created and push sent');
             return data;
         } catch (error) {
             console.error('Error creating notification:', error);
@@ -235,22 +260,77 @@ export class NotificationService {
                 {
                     event: 'INSERT',
                     schema: 'public',
-                    table: 'notifications',
+                    table: 'notifications', // Make sure this is the correct table name
                     filter: `user_id=eq.${userId}`,
                 },
                 async (payload) => {
-                    // Fetch the full notification with sender details
-                    const { data } = await supabase
-                        .from('notifications')
-                        .select(`
-              *,
-              sender:profiles!sender_id(id, username, avatar_url)
-            `)
-                        .eq('id', payload.new.id)
-                        .single();
+                    console.log('🔔 Real-time notification payload:', payload);
 
-                    if (data) {
-                        callback(data);
+                    try {
+                        // Fetch the full notification with sender details
+                        const { data, error } = await supabase
+                            .from('notifications')
+                            .select(`
+                            *,
+                            sender:profiles!sender_id(id, username, avatar_url)
+                        `)
+                            .eq('id', payload.new.id)
+                            .single();
+
+                        if (error) {
+                            console.error('❌ Error fetching notification details:', error);
+
+                            // Fallback: try manual join
+                            const { data: notificationData, error: notifError } = await supabase
+                                .from('notifications')
+                                .select('*')
+                                .eq('id', payload.new.id)
+                                .single();
+
+                            if (notifError) {
+                                console.error('❌ Error fetching basic notification:', notifError);
+                                return;
+                            }
+
+                            // Manually fetch sender details
+                            let senderData = null;
+                            if (notificationData.sender_id) {
+                                const { data: sender, error: senderError } = await supabase
+                                    .from('profiles')
+                                    .select('id, username, avatar_url')
+                                    .eq('id', notificationData.sender_id)
+                                    .single();
+
+                                if (!senderError) {
+                                    senderData = sender;
+                                }
+                            }
+
+                            const enrichedNotification: Notification = {
+                                ...notificationData,
+                                sender: senderData
+                            };
+
+                            callback(enrichedNotification);
+                        } else {
+                            // Fetch post details if needed
+                            if ((data.type === 'like' || data.type === 'comment' || data.type === 'reaction') &&
+                                data.action_data?.post_id) {
+                                const { data: postData } = await supabase
+                                    .from('posts')
+                                    .select('id, image_url')
+                                    .eq('id', data.action_data.post_id)
+                                    .single();
+
+                                if (postData) {
+                                    data.post = postData;
+                                }
+                            }
+
+                            callback(data as Notification);
+                        }
+                    } catch (fetchError) {
+                        console.error('❌ Error in subscription callback:', fetchError);
                     }
                 }
             )
@@ -283,13 +363,13 @@ export const NotificationHelpers = {
                 { key: 'laugh', icon: '😂' },
             ];
 
-            const reactionEmoji = REACTIONS.find(r => r.key === reactionKey)?.icon;
+            const reactionEmoji = REACTIONS.find(r => r.key === reactionKey)?.icon || '❤️';
 
             return NotificationService.createNotification({
                 user_id: postOwnerId,
                 sender_id: reacterId,
                 type: 'reaction', // New dedicated type
-                title: `New Reaction ${reactionEmoji}`,
+                title: `New Reaction`,
                 message: `${reacter?.username || 'Someone'} reacted ${reactionEmoji} to your post`,
                 action_data: {
                     post_id: postId,
@@ -404,5 +484,34 @@ export const NotificationHelpers = {
         } catch (error) {
             console.error('Error creating share notification:', error);
         }
-    }
+    },
+
+    createLikeNotification: async (postOwnerId: string, likerId: string, postId: string) => {
+        try {
+            if (postOwnerId === likerId) {
+                return; // Don't notify yourself
+            }
+
+            const { data: liker } = await supabase
+                .from('profiles')
+                .select('username')
+                .eq('id', likerId)
+                .single();
+
+            return NotificationService.createNotification({
+                user_id: postOwnerId,    // Post owner receives the notification
+                sender_id: likerId,      // Person who liked sends the notification
+                type: 'like',            // Notification type
+                title: 'New Like ❤️',    // Title with heart emoji
+                message: `${liker?.username || 'Someone'} liked your post`,
+                action_data: {
+                    post_id: postId,
+                    type: 'post'
+                }
+            });
+        } catch (error) {
+            console.error('Error creating like notification:', error);
+            throw error;
+        }
+    },
 };

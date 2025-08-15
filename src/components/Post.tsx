@@ -900,13 +900,11 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false, onRe
           console.log('🔔 Creating like notification for post owner:', post.profiles.id);
 
           try {
-            await NotificationHelpers.createReactionNotification(
+            await NotificationHelpers.createLikeNotification(
               post.profiles.id,  // Post owner (recipient)
               currentUserId,     // Person who liked (sender)
-              post.id,           // Post ID
-              'love'             // Use 'love' or the appropriate reaction key for a like
+              post.id            // Post ID
             );
-            console.log('✅ Reaction notification created successfully');
           } catch (notificationError) {
             console.error('❌ Failed to create like notification:', notificationError);
             // Don't fail the like action if notification fails
