@@ -30,6 +30,7 @@
     "eas": "^0.1.0",
     "eas-cli": "^16.17.4",
     "expo": "53.0.17",
+    "expo-auth-session": "~6.2.1",
     "expo-blur": "~14.1.5",
     "expo-camera": "~16.1.10",
     "expo-clipboard": "^7.1.5",
@@ -47,7 +48,7 @@
     "expo-splash-screen": "~0.30.10",
     "expo-status-bar": "~2.2.3",
     "expo-system-ui": "~5.0.10",
-    "expo-web-browser": "^14.2.0",
+    "expo-web-browser": "~14.2.0",
     "express": "^5.1.0",
     "lottie-react-native": "^7.2.2",
     "moti": "^0.30.0",
@@ -69,7 +70,8 @@
     "react-native-svg": "15.11.2",
     "react-native-toast-message": "^2.3.0",
     "react-native-url-polyfill": "^2.0.0",
-    "react-native-web": "~0.20.0"
+    "react-native-web": "~0.20.0",
+    "expo-crypto": "~14.1.5"
   },
   "devDependencies": {
     "@babel/core": "^7.25.2",

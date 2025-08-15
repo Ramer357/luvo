@@ -2,10 +2,10 @@
   "expo": {
     "name": "Luvo",
     "slug": "outfit-app",
+    "scheme": "luvo",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "outfitapp",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "splash": {
@@ -16,22 +16,44 @@
     "extra": {
       "eas": {
         "projectId": "94e4809f-c5cb-439f-ab22-5afe8a7420b7"
-      },
-      "router": {}
+      }
     },
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.dvvidd.FitSnatch",
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "CFBundleURLTypes": [
+          {
+            "CFBundleURLName": "luvo",
+            "CFBundleURLSchemes": [
+              "luvo"
+            ]
+          }
+        ]
       }
     },
     "android": {
+      "package": "com.dvvidd.FitSnatch",
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
         "backgroundColor": "#ffffff"
       },
-      "edgeToEdgeEnabled": true
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "luvo"
+            }
+          ],
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
+        }
+      ]
     },
     "web": {
       "bundler": "metro",
@@ -44,16 +66,14 @@
       [
         "@react-native-google-signin/google-signin",
         {
-          "iosUrlScheme": "com.googleusercontent.apps._some_id_here_"
+          "iosUrlScheme": "com.googleusercontent.apps.961823867238-dgu5hvr06t24va7n5a3vc544908s77ug"
         }
-      ]
+      ],
+      "expo-web-browser"
     ],
     "experiments": {
       "typedRoutes": true,
-      "tsconfigPaths": true,
-      "router": {
-        "src": "src"
-      }
+      "tsconfigPaths": true
     },
     "owner": "dvvidd"
   }

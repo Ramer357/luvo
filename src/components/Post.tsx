@@ -17,6 +17,8 @@ import { Gesture, GestureDetector, GestureHandlerRootView, PinchGestureHandler, 
 import { useHeartAnimation } from './useHeartAnimation';
 import LottieView from 'lottie-react-native';
 import Colors from '@/constants/Colors';
+import { NotificationHelpers, NotificationService } from '@/api/notificationAPI';
+
 
 type Post = Tables<'posts'>;
 type Profile = Tables<'profiles'>
@@ -591,6 +593,32 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false, onRe
       return;
     }
 
+    if (post.profiles?.id && post.profiles.id !== userId) {
+      try {
+        const reactionEmoji = REACTIONS.find(r => r.key === reactionKey)?.icon || '❤️';
+
+        // Get user info for notification
+        const { data: userProfile } = await supabase
+          .from('profiles')
+          .select('username')
+          .eq('id', userId)
+          .single();
+
+        await NotificationService.createNotification({
+          user_id: post.profiles.id,
+          sender_id: userId,
+          type: 'like', // You could create a new 'reaction' type if you prefer
+          title: 'New Reaction',
+          message: `${userProfile?.username || 'Someone'} reacted ${reactionEmoji} to your post`,
+          action_data: { post_id: post.id, type: 'post', reaction: reactionKey }
+        });
+
+        console.log('✅ Reaction notification created');
+      } catch (notificationError) {
+        console.error('❌ Failed to create reaction notification:', notificationError);
+      }
+    }
+
     console.log(`🎯 Starting handleReaction for ${reactionKey} by user ${userId} on post ${post.id}`);
 
     try {
@@ -703,10 +731,23 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false, onRe
 
         if (insertError) {
           console.error('❌ Error inserting user reaction:', insertError);
-          console.error('❌ Full insert error:', JSON.stringify(insertError, null, 2));
-          // Rollback UI change
           setReactions(prev => prev.filter(r => r.id !== newReaction.id));
           return;
+        }
+
+        // CREATE NOTIFICATION FOR REACTION (Updated)
+        if (post.profiles?.id && post.profiles.id !== userId) {
+          try {
+            await NotificationHelpers.createReactionNotification(
+              post.profiles.id,  // Post owner (recipient)
+              userId,           // Person who reacted (sender)
+              post.id,          // Post ID
+              reactionKey       // Reaction type
+            );
+            console.log('✅ Reaction notification created');
+          } catch (notificationError) {
+            console.error('❌ Failed to create reaction notification:', notificationError);
+          }
         }
 
         console.log('✅ New reaction inserted successfully:', insertData);
@@ -807,35 +848,76 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false, onRe
 
   const toggleLike = async () => {
     const wasLiked = liked;
+    const currentUserId = session?.user.id;
+
+    if (!currentUserId) {
+      console.log('No user session found');
+      return;
+    }
 
     if (wasLiked) {
+      // Unliking - remove notification and like
       setLikeCount(likeCount - 1);
       try {
+        // Remove like from database
         await supabase
           .from('likes')
           .delete()
           .eq('post_id', post.id)
-          .eq('user_id', session?.user.id ?? '');
+          .eq('user_id', currentUserId);
+
+        // Optional: Remove the like notification when unliked
+        // You can decide if you want to keep notifications even after unlike
+        if (post.profiles?.id && post.profiles.id !== currentUserId) {
+          await supabase
+            .from('notifications')
+            .delete()
+            .eq('user_id', post.profiles.id)
+            .eq('sender_id', currentUserId)
+            .eq('type', 'like')
+            .eq('action_data->post_id', post.id);
+        }
       } catch (e) {
-        console.log(e);
-        setLikeCount(likeCount + 1);
+        console.log('Error removing like:', e);
+        setLikeCount(likeCount + 1); // Rollback on error
       }
     } else {
+      // Liking - add like and create notification
       setLikeCount(likeCount + 1);
       setShowHeartAnimation(true);
 
       try {
+        // Add like to database
         await supabase.from('likes').insert([
           {
             post_id: post.id,
-            user_id: session?.user.id ?? '',
+            user_id: currentUserId,
           },
         ]);
-        // HAPTIC FEEDBACK ONLY WHEN LIKED
+
+        // Create notification ONLY if it's not the user's own post
+        if (post.profiles?.id && post.profiles.id !== currentUserId) {
+          console.log('🔔 Creating like notification for post owner:', post.profiles.id);
+
+          try {
+            await NotificationHelpers.createReactionNotification(
+              post.profiles.id,  // Post owner (recipient)
+              currentUserId,     // Person who liked (sender)
+              post.id,           // Post ID
+              'love'             // Use 'love' or the appropriate reaction key for a like
+            );
+            console.log('✅ Reaction notification created successfully');
+          } catch (notificationError) {
+            console.error('❌ Failed to create like notification:', notificationError);
+            // Don't fail the like action if notification fails
+          }
+        }
+
+        // Haptic feedback only when liked
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
       } catch (e) {
-        console.log(e);
-        setLikeCount(likeCount - 1);
+        console.log('Error adding like:', e);
+        setLikeCount(likeCount - 1); // Rollback on error
       }
     }
 
