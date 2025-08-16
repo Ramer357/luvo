@@ -227,7 +227,7 @@ const SignIn = () => {
         <SafeAreaView style={styles.container}>
             <Stack.Screen options={{ headerShown: false }} />
             
-            <ScrollView>
+            <ScrollView showsVerticalScrollIndicator={false}>
             {/* Enhanced Background with Multiple Layers */}
             <View style={styles.floatingElements}>
                 <Animated.View

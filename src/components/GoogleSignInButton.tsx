@@ -5,15 +5,16 @@ import {
   StyleSheet,
   ActivityIndicator,
   View,
+  Platform,
 } from 'react-native';
 import { AntDesign } from '@expo/vector-icons';
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
-import { makeRedirectUri } from 'expo-auth-session';
 import * as WebBrowser from 'expo-web-browser';
 import { supabase } from '@/lib/supabase';
 import * as Haptics from 'expo-haptics';
 import Toast from 'react-native-toast-message';
+import * as Linking from 'expo-linking';
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -33,26 +34,25 @@ const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
       setLoading(true);
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
 
-      // Create redirect URI that works with Expo Go
-      const redirectTo = makeRedirectUri({
-        scheme: undefined, // Let Expo handle the scheme
-      });
-      
-      console.log('🚀 Using redirect URI:', redirectTo);
+      console.log('🚀 Starting Google OAuth...');
+
+      // Create redirect URL using your app's scheme
+      const redirectUrl = 'luvo://auth/callback';
+      console.log('🔗 Using redirect URL:', redirectUrl);
 
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo,
+          redirectTo: redirectUrl,
           queryParams: {
             access_type: 'offline',
-            prompt: 'consent',
+            prompt: 'select_account',
           },
         },
       });
 
       if (error) {
-        console.error('❌ Google sign-in error:', error);
+        console.error('❌ OAuth initialization error:', error);
         Toast.show({
           type: 'error',
           text1: 'Sign In Failed 😔',
@@ -63,77 +63,135 @@ const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
       }
 
       if (data.url) {
-        console.log('🔗 Opening OAuth URL:', data.url);
+        console.log('🌐 Generated OAuth URL:', data.url);
 
         const result = await WebBrowser.openAuthSessionAsync(
           data.url,
-          redirectTo
+          redirectUrl,
+          {
+            showInRecents: true,
+          }
         );
 
-        console.log('📱 Auth session result:', result);
+        console.log('📱 WebBrowser result:', result);
 
         if (result.type === 'success') {
-          console.log('✅ OAuth success, processing URL:', result.url);
+          console.log('✅ OAuth flow completed, result URL:', result.url);
 
-          // Extract tokens from the redirect URL fragment and set the session
-          try {
-            const url = result.url;
-            const fragment = url.includes('#') ? url.split('#')[1] : url.split('?')[1];
-            const params = new URLSearchParams(fragment);
+          // Parse the URL for tokens
+          if (result.url) {
+            try {
+              const url = new URL(result.url);
+              
+              // Check both hash and search params
+              const hashParams = new URLSearchParams(url.hash.substring(1));
+              const searchParams = new URLSearchParams(url.search);
+              
+              const accessToken = hashParams.get('access_token') || searchParams.get('access_token');
+              const refreshToken = hashParams.get('refresh_token') || searchParams.get('refresh_token');
+              const error = hashParams.get('error') || searchParams.get('error');
 
-            const accessToken = params.get('access_token');
-            const refreshToken = params.get('refresh_token');
-
-            if (accessToken) {
-              const { data: sessionData, error: setSessionError } = await supabase.auth.setSession({
-                access_token: accessToken,
-                refresh_token: refreshToken || '',
+              console.log('🔍 Parsed tokens:', {
+                hasAccessToken: !!accessToken,
+                hasRefreshToken: !!refreshToken,
+                hasError: !!error,
+                error: error
               });
 
-              if (setSessionError) {
-                console.error('❌ Session error:', setSessionError);
+              if (error) {
+                console.error('❌ OAuth error:', error);
                 Toast.show({
                   type: 'error',
                   text1: 'Authentication Failed 😔',
-                  text2: setSessionError.message,
+                  text2: error,
                   visibilityTime: 4000,
                 });
                 return;
               }
 
-              console.log('🎉 Session set successfully:', sessionData?.user?.email);
+              if (accessToken) {
+                console.log('🎯 Setting session with tokens...');
+                
+                const { data: sessionData, error: sessionError } = await supabase.auth.setSession({
+                  access_token: accessToken,
+                  refresh_token: refreshToken || '',
+                });
 
-              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-              Toast.show({
-                type: 'success',
-                text1: 'Welcome! 🎉',
-                text2: sessionData?.user?.email
-                  ? `Signed in as ${sessionData.user.email}`
-                  : 'Successfully signed in with Google',
-                visibilityTime: 3000,
-              });
+                if (sessionError) {
+                  console.error('❌ Session error:', sessionError);
+                  Toast.show({
+                    type: 'error',
+                    text1: 'Session Error 😔',
+                    text2: sessionError.message,
+                    visibilityTime: 4000,
+                  });
+                  return;
+                }
 
-              if (onSuccess) onSuccess();
-              return;
-            } else {
+                if (sessionData?.user) {
+                  console.log('🎉 Session established:', sessionData.user.email);
+                  
+                  Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+                  Toast.show({
+                    type: 'success',
+                    text1: 'Welcome! 🎉',
+                    text2: `Signed in as ${sessionData.user.email}`,
+                    visibilityTime: 3000,
+                  });
+
+                  if (onSuccess) onSuccess();
+                  return;
+                }
+              }
+
+              // Fallback: wait for session to be established
+              console.log('⏳ Waiting for session to be established...');
+              
+              let retries = 0;
+              const maxRetries = 15;
+              
+              while (retries < maxRetries) {
+                await new Promise(resolve => setTimeout(resolve, 1000));
+                
+                const { data: sessionData } = await supabase.auth.getSession();
+                
+                if (sessionData?.session?.user) {
+                  console.log('🎉 Session detected:', sessionData.session.user.email);
+                  
+                  Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+                  Toast.show({
+                    type: 'success',
+                    text1: 'Welcome! 🎉',
+                    text2: `Signed in as ${sessionData.session.user.email}`,
+                    visibilityTime: 3000,
+                  });
+
+                  if (onSuccess) onSuccess();
+                  return;
+                }
+                
+                retries++;
+                console.log(`🔄 Session check ${retries}/${maxRetries}`);
+              }
+
               Toast.show({
-                type: 'error',
-                text1: 'Authentication Failed 😔',
-                text2: 'No access token found in redirect URL',
+                type: 'warning',
+                text1: 'Authentication Timeout',
+                text2: 'Please try again',
                 visibilityTime: 4000,
               });
-              return;
+
+            } catch (urlError) {
+              console.error('❌ Error parsing result URL:', urlError);
+              Toast.show({
+                type: 'error',
+                text1: 'URL Parse Error',
+                text2: 'Could not process authentication result',
+                visibilityTime: 4000,
+              });
             }
-          } catch (fallbackError) {
-            console.error('❌ Token extraction failed:', fallbackError);
-            Toast.show({
-              type: 'error',
-              text1: 'Authentication Failed 😔',
-              text2: 'Could not extract session from redirect URL',
-              visibilityTime: 4000,
-            });
-            return;
           }
+
         } else if (result.type === 'cancel') {
           Toast.show({
             type: 'info',
@@ -141,15 +199,24 @@ const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
             text2: 'Google sign-in was cancelled',
             visibilityTime: 2000,
           });
+        } else {
+          console.error('❌ OAuth failed:', result);
+          Toast.show({
+            type: 'error',
+            text1: 'Authentication Failed 😔',
+            text2: 'Failed to complete authentication',
+            visibilityTime: 4000,
+          });
         }
       }
+
     } catch (error: any) {
-      console.error('💥 Unexpected Google auth error:', error);
+      console.error('💥 Google sign-in error:', error);
       Toast.show({
         type: 'error',
-        text1: 'Network Error 📡',
-        text2: 'Please check your connection and try again',
-        visibilityTime: 4000,
+        text1: 'Sign In Failed 😔',
+        text2: error.message || 'An unexpected error occurred',
+        visibilityTime: 5000,
       });
     } finally {
       setLoading(false);
@@ -161,6 +228,7 @@ const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
       onPress={handleGoogleSignIn}
       style={[styles.googleButton, style]}
       disabled={loading}
+      activeOpacity={0.8}
     >
       <BlurView intensity={15} tint="light" style={styles.googleBlur}>
         <LinearGradient

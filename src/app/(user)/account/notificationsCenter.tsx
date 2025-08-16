@@ -447,7 +447,7 @@ const NotificationsCenter = () => {
     return (
         <SafeAreaView style={styles.container}>
             <LinearGradient
-                colors={['#46005fff', '#2a0039ff', '#000000ff']}
+                colors={['#000000ff', '#000000ff']}
                 style={styles.background}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 1 }}
