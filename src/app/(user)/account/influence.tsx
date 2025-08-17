@@ -1,4 +1,4 @@
-import { Animated as RNAnimated, Dimensions, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Animated as RNAnimated, Dimensions, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View, SafeAreaView, TouchableOpacity, FlatList } from 'react-native'
 import React, { useState, useEffect } from 'react'
 import { Stack, useRouter } from 'expo-router'
 import { MaterialCommunityIcons, Ionicons } from '@expo/vector-icons';
@@ -24,6 +24,9 @@ import { useGetFollowerListById } from '@/api/follows';
 import { useGetPostsByUser } from '@/api/posts';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
+import { Tables } from '@/types/types';
+import UserComponent from '@/components/UserComponent';
+import Avatar from '@/components/Avatar';
 
 const { width, height } = Dimensions.get('window');
 
@@ -286,6 +289,8 @@ const InfluenceExplanation = ({
   );
 };
 
+type Profile = Tables<'profiles'>
+
 const Influence = () => {
   const { colors } = useTheme()
   const router = useRouter()
@@ -294,6 +299,8 @@ const Influence = () => {
   const [isTopInfluencer, setIsTopInfluencer] = useState(false);
   const [influenceScore, setInfluenceScore] = useState<number>(0);
   const [totalLikes, setTotalLikes] = useState<number>(0);
+  const [userLeaderboard, setUserLeaderboard] = useState<Profile[]>([]);
+  const [activeTab, setActiveTab] = useState<'myscore' | 'leaderboard'>('myscore');
   const [rank, setRank] = useState<number>(0);
   const { data: profile } = useGetUserById(session?.user.id ?? '');
   const { data: followers } = useGetFollowerListById(session?.user.id ?? '');
@@ -380,8 +387,8 @@ const Influence = () => {
         .select('*')
         .not('influence_score', 'is', null)
         .order('influence_score', { ascending: false });
-
       if (users && users.length > 0) {
+        setUserLeaderboard(users);
         const userRank = users.findIndex(user => user.id === session?.user.id) + 1;
         setRank(userRank);
         setIsTopInfluencer(users[0].id === session?.user.id);
@@ -390,90 +397,203 @@ const Influence = () => {
     fetchLeaderboard();
   }, []);
 
+const getPodiumGradient = (position: number) => {
+  switch (position) {
+    case 1:
+      return ['#FFD700', '#FFA500', '#FF8C00'];
+    case 2:
+      return ['#C0C0C0', '#A8A8A8', '#808080'];
+    case 3: 
+      return ['#CD7F32', '#B8860B', '#A0522D'];
+    default:
+      return ['transparent', 'transparent'];
+  }
+};
+
+const renderPodiumUser = (user: Profile, position: number) => {
+  const gradientColors = getPodiumGradient(position);
+  
+  return (
+    <View key={user.id} style={styles.podiumContainer}>
+      <LinearGradient
+        colors={
+          gradientColors.length >= 2
+            ? gradientColors as [string, string, ...string[]]
+            : ['#fff', '#fff']
+        }
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={[styles.podiumBackground, { marginTop: getTopMargin(position)}]}
+      >
+        <TouchableOpacity onPress={() => router.push(`/profile/${user.id}`)} style={styles.podiumContent}>
+          <Avatar showButton={false} url={user.avatar_url} size={50} />
+          <Text style={styles.podiumUsername}>{user.username}</Text>
+          <Text style={styles.podiumScore}>{user.influence_score}</Text>
+          <View style={styles.positionBadge}>
+            <Text style={styles.positionText}>{position}</Text>
+          </View>
+        </TouchableOpacity>
+      </LinearGradient>
+    </View>
+  );
+};
+const getTopMargin = (position: number) => {
+  switch(position){
+    case 1: return 0;
+    case 2: return 24;
+    case 3: return 24;
+    default: return 0;
+  }
+}
   return (
     <>
       <ParticleBackground />
-      <ScrollView
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={onRefresh}
-            tintColor='white'
-            colors={[colors.primary]}
+
+        <View style={{...styles.header, backgroundColor: colors.background}}>
+          <LinearGradient
+            colors={['rgba(137, 0, 185, 0.1)', 'transparent']}
+            style={StyleSheet.absoluteFillObject}
+            start={{x: 1, y: 0.6}}
+            end={{x: 0, y: 2}}
           />
-        }
-        style={styles.container}
-        showsVerticalScrollIndicator={false}
-      >
-        <Stack.Screen options={{
-          headerShown: true,
-          headerStyle: { backgroundColor: 'transparent' },
-          headerTitle: 'Influence',
-          headerTitleStyle: { fontSize: 20 },
-          headerBlurEffect: 'dark',
-        }} />
 
-        <View style={styles.content}>
-          <View style={styles.scoreContainer}>
-            <Animated.View style={crownStyle}>
-              <MaterialCommunityIcons
-                name="crown"
-                size={48}
-                color={isTopInfluencer ? '#FFD700' : colors.text}
-                style={{
-                  opacity: isTopInfluencer ? 1 : 0.3,
-                  textShadowColor: isTopInfluencer ? '#FFD700' : 'transparent',
-                  textShadowOffset: { width: 0, height: 0 },
-                  textShadowRadius: 10,
-                }}
-              />
-            </Animated.View>
-
-            {scoreLoaded ? (
-              <Animated.Text style={[styles.scoreText, animatedTextStyle, { color: colors.text }]}>
-                {influenceScore}
-              </Animated.Text>
-            ) : (
-              <View style={styles.loadingScore}>
-                <Text style={[styles.scoreText, { color: colors.text, opacity: 0.5 }]}>...</Text>
-              </View>
-            )}
-
-            <Text style={[styles.scoreLabel, { color: colors.text }]}>
-              Influence Score
-            </Text>
-
-            {rank > 0 && (
-              <View style={[styles.rankBadge, { backgroundColor: isTopInfluencer ? '#FFD700' : colors.card }]}>
-                <Text style={[styles.rankText, { color: isTopInfluencer ? '#000' : colors.text }]}>
-                  Rank #{rank}
-                </Text>
-              </View>
-            )}
-
-            {isTopInfluencer && (
-              <View style={styles.topInfluencerBadge}>
-                <LinearGradient
-                  colors={['#FFD700', '#FFA500']}
-                  style={styles.badgeGradient}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 1 }}
-                >
-                  <Text style={styles.topInfluencerText}>👑 Top Influencer</Text>
-                </LinearGradient>
-              </View>
-            )}
+          <View style={{flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16}}>
+            <Pressable onPress={() => router.back()}>
+              <Ionicons name='chevron-back' size={32} color={colors.text} />
+            </Pressable>
+            <Text style={{color: colors.text, fontWeight: 'bold', fontSize: 24}}>Influence</Text>
+            <View style={{marginRight: 32}}></View>
           </View>
 
-          <InfluenceExplanation
-            followers={followers || []}
-            profile={profile}
-            posts={posts || []}
-            totalLikes={totalLikes}
-          />
-          <Text style={{marginBottom:100}}></Text>
+          <View style={styles.tabs}>
+            <TouchableOpacity style={styles.tabButton} onPress={() => setActiveTab('myscore')}>
+              <BlurView intensity={activeTab === 'myscore' ? 25 : 15} tint='light' style={styles.tabBlur}>
+                <Text style={activeTab==='myscore' ? styles.activeTabText : styles.tabText}>My score</Text>
+              </BlurView>
+            </TouchableOpacity>
+
+            <TouchableOpacity style={styles.tabButton} onPress={() => setActiveTab('leaderboard')}>
+              <BlurView intensity={activeTab === 'leaderboard' ? 25 : 15} tint='light' style={styles.tabBlur}>
+                <Text style={ activeTab==='leaderboard' ? styles.activeTabText : styles.tabText}>Leaderboard</Text>
+              </BlurView>
+            </TouchableOpacity>
+          </View>
+
         </View>
-      </ScrollView>
+
+        <ScrollView
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              tintColor='white'
+              colors={[colors.primary]}
+            />
+          }
+          style={styles.container}
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={{paddingBottom: 100}}
+        >
+
+          {activeTab === 'myscore' && (
+          <View style={styles.content}>
+            <View style={styles.scoreContainer}>
+              <Animated.View style={crownStyle}>
+                <MaterialCommunityIcons
+                  name="crown"
+                  size={48}
+                  color={isTopInfluencer ? '#FFD700' : colors.text}
+                  style={{
+                    opacity: isTopInfluencer ? 1 : 0.3,
+                    textShadowColor: isTopInfluencer ? '#FFD700' : 'transparent',
+                    textShadowOffset: { width: 0, height: 0 },
+                    textShadowRadius: 10,
+                  }}
+                />
+              </Animated.View>
+
+              {scoreLoaded ? (
+                <Animated.Text style={[styles.scoreText, animatedTextStyle, { color: colors.text }]}>
+                  {influenceScore}
+                </Animated.Text>
+              ) : (
+                <View style={styles.loadingScore}>
+                  <Text style={[styles.scoreText, { color: colors.text, opacity: 0.5 }]}>...</Text>
+                </View>
+              )}
+
+              <Text style={[styles.scoreLabel, { color: colors.text }]}>
+                Influence Score
+              </Text>
+
+              {rank > 0 && (
+                <View style={[styles.rankBadge, { backgroundColor: isTopInfluencer ? '#FFD700' : colors.card }]}>
+                  <Text style={[styles.rankText, { color: isTopInfluencer ? '#000' : colors.text }]}>
+                    You're ranked #{rank} this week!
+                  </Text>
+                </View>
+              )}
+              {/* {rank === 4 && (
+                <View style={[styles.rankBadge, { backgroundColor: isTopInfluencer ? '#FFD700' : colors.card }]}>
+                  <Text style={[styles.rankText, { color: isTopInfluencer ? '#000' : colors.text }]}>
+                    Just 3 more likes top reach top 3!
+                  </Text>
+                </View>
+              )} */}
+
+              {isTopInfluencer && (
+                <View style={styles.topInfluencerBadge}>
+                  <LinearGradient
+                    colors={['#FFD700', '#FFA500']}
+                    style={styles.badgeGradient}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 1 }}
+                  >
+                    <Text style={styles.topInfluencerText}>👑 Top Influencer</Text>
+                  </LinearGradient>
+                </View>
+              )}
+            </View>
+
+            <InfluenceExplanation
+              followers={followers || []}
+              profile={profile}
+              posts={posts || []}
+              totalLikes={totalLikes}
+            />
+          </View>
+        )}
+        {activeTab === 'leaderboard' && (
+          <View style={{ padding: 20 }}>
+            {/* Podium for top 3 users */}
+            {userLeaderboard.length >= 3 && (
+              <View style={{ flexDirection: 'row', justifyContent: 'space-around', marginBottom: 30 }}>
+                {renderPodiumUser(userLeaderboard[1], 2)}
+                {renderPodiumUser(userLeaderboard[0], 1)}
+                {renderPodiumUser(userLeaderboard[2], 3)}
+              </View>
+            )}
+
+            {/* Rest of the leaderboard */}
+            <FlatList 
+              data={userLeaderboard.slice(3)}
+              scrollEnabled={false}
+              renderItem={(item) => (
+                <View style={[{...styles.leaderBoardUser, backgroundColor: colors.card}]}>
+                  <View style={{flexDirection: 'row', alignItems: 'center', gap: 16}}>
+                    <Text style={{color:'gray', fontSize: 24}}>{item.index + 4}</Text>
+                    <UserComponent user={item.item} avatarSize={32} usernameFontSize={24} />
+                  </View>
+                  <Text style={{color: colors.text, fontSize: 16}}>{item.item.influence_score}</Text>
+                </View>
+              )}
+              contentContainerStyle={{gap: 8}}
+            />
+          </View>
+        )}
+          
+        </ScrollView>
+      {/* </SafeAreaView> */}
     </>
   );
 };
@@ -484,6 +604,48 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: 'transparent'
+  },
+  leaderBoardUser:{
+    flex: 1,
+    flexDirection: 'row', 
+    justifyContent: 'space-between',
+    padding: 16,
+    paddingHorizontal: 12,
+    alignItems: 'center',
+    width: '95%',
+    alignSelf: 'center',
+    borderRadius: 16,
+  },
+  header:{
+    position: "relative",
+    padding: 16,
+    paddingTop: 60,
+    zIndex: 10,
+  },
+  tabText: {
+      color: 'rgba(255,255,255,0.7)',
+      fontSize: 14,
+      fontWeight: '600',
+  },
+  activeTabText: {
+      color: 'white',
+      fontWeight: 'bold',
+  },
+  tabButton: {
+    overflow: 'hidden',
+    flex: 1,
+    borderRadius: 24,
+  },
+  tabBlur:{
+    alignItems: 'center',
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+  },
+  tabs:{
+    alignItems: 'center', 
+    justifyContent: 'center', 
+    flexDirection: 'row',
+    gap: 16,
   },
   content: {
     flex: 1,
@@ -611,5 +773,60 @@ const styles = StyleSheet.create({
   loadingText: {
     fontSize: 28,
     fontWeight: 'bold',
+  },
+podiumContainer: {
+    flex: 1,
+    marginHorizontal: 4,
+    borderRadius: 12,
+    overflow: 'hidden',
+  },
+  podiumBackground: {
+    borderRadius: 24,
+    padding: 12,
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 8,
+  },
+  podiumContent: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  podiumUsername: {
+    color: '#fff',
+    fontWeight: 'bold',
+    fontSize: 14,
+    marginTop: 8,
+    textShadowColor: 'rgba(0,0,0,0.5)',
+    textShadowOffset: { width: 1, height: 1 },
+    textShadowRadius: 2,
+  },
+  podiumScore: {
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: '500',
+    marginTop: 4,
+    textShadowColor: 'rgba(0,0,0,0.5)',
+    textShadowOffset: { width: 1, height: 1 },
+    textShadowRadius: 2,
+  },
+  positionBadge: {
+    position: 'absolute',
+    top: -8,
+    right: -8,
+    backgroundColor: 'rgba(0,0,0,0.7)',
+    borderRadius: 12,
+    width: 24,
+    height: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  positionText: {
+    color: '#fff',
+    fontWeight: 'bold',
+    fontSize: 12,
   },
 });

@@ -8,13 +8,13 @@ import { useTheme } from '@react-navigation/native';
 type Props = {
     size: number,
     url: string | null,
-    onUpload: (filePath : string) => void,
+    onUpload?: (filePath : string) => void,
     showButton: boolean,
     onLoadEnd?: () => void,
 }
 
 
-const Avatar = ({url, size = 50, onUpload, showButton, onLoadEnd = () => {}} : Props) => {
+const Avatar = ({url, size = 50, onUpload = () => {}, showButton, onLoadEnd = () => {}} : Props) => {
   const [uploading, setUploading] = useState<boolean>(false);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [modalVisible, setModalVisible] = useState(false);
