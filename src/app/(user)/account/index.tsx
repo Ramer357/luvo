@@ -355,6 +355,14 @@ export default function TabTwoScreen() {
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
     await queryClient.invalidateQueries({ queryKey: ['posts', session?.user.id] });
+    const {data: postsData, error} = await supabase
+    .from('posts')
+    .select('likes_count')
+    .eq('user_id', session?.user.id ?? '');
+    setTotalLikes(Array.isArray(postsData) ? 
+        postsData.reduce((sum, posts) => sum + (posts.likes_count ?? 0), 0)
+        : 0
+  )
     setRefreshing(false);
   }, [queryClient, session?.user.id]);
 
