@@ -23,6 +23,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Tables } from '@/types/database.types';
 import { useGetFashionDNA, useGetCompatibility, generateFashionDNAForUser } from '@/api/fashionDNA';
 import FashionCompatibility from '@/components/FashionCompatibility';
+import { NotificationHelpers } from '@/api/notificationAPI';
 
 const { width, height } = Dimensions.get('window');
 
@@ -254,7 +255,7 @@ export default function ProfilePage() {
     }
   };
 
-  const handleFollow = () => {
+  const handleFollow = async () => {
     Haptic.impactAsync(Haptic.ImpactFeedbackStyle.Rigid);
 
     // Animate button
@@ -271,23 +272,69 @@ export default function ProfilePage() {
       }),
     ]).start();
 
-    if (isFollowing) {
-      if (isFriend) {
-        setIsFriend(false);
-        try {
-          removeFriend({ userId: id });
+    const currentUserId = session?.user?.id;
+
+    if (!currentUserId) {
+      console.log('No user session found');
+      return;
+    }
+
+    try {
+      if (isFollowing) {
+        // Unfollowing logic
+        if (isFriend) {
+          setIsFriend(false);
+          try {
+            removeFriend({ userId: id });
+          } catch (e) {
+            setIsFriend(true);
+            console.warn(e);
+          }
         }
-        catch (e) {
-          setIsFriend(true);
-          console.warn(e);
+
+        // Unfollow the user
+        unfollowUser({ following_id: id });
+
+        // Optional: Remove the follow notification when unfollowing
+        // This is up to you - some apps keep the notification history
+        try {
+          await supabase
+            .from('notifications')
+            .delete()
+            .eq('user_id', id)
+            .eq('sender_id', currentUserId)
+            .eq('type', 'follow');
+
+          console.log('🗑️ Follow notification removed');
+        } catch (error) {
+          console.error('Error removing follow notification:', error);
+          // Don't fail the unfollow if notification removal fails
+        }
+
+      } else {
+        // Following logic
+        followUser({ following_id: id });
+
+        // Create follow notification ONLY if it's not the user's own profile
+        if (id !== currentUserId) {
+          console.log('🔔 Creating follow notification for user:', id);
+
+          try {
+            await NotificationHelpers.createFollowNotification(
+              id,           // Target user (recipient)
+              currentUserId // Current user (sender/follower)
+            );
+            console.log('✅ Follow notification created successfully');
+          } catch (notificationError) {
+            console.error('❌ Failed to create follow notification:', notificationError);
+            // Don't fail the follow action if notification fails
+          }
         }
       }
-      unfollowUser({ following_id: id });
+    } catch (error) {
+      console.error('Error in follow/unfollow process:', error);
     }
-    else {
-      followUser({ following_id: id });
-    }
-  }
+  };
 
   const handleAddFriend = () => {
     if (bothFollow) {

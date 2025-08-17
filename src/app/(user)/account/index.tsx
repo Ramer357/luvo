@@ -17,6 +17,8 @@ import LottieView from 'lottie-react-native';
 import React from 'react';
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
+import { NotificationService } from '@/api/notificationAPI';
+import Toast from 'react-native-toast-message';
 import { Tables } from '@/types/types';
 
 const { width, height } = Dimensions.get('window');
@@ -32,6 +34,7 @@ export default function TabTwoScreen() {
   const [totalLikes, setTotalLikes] = useState(0);
   const [numberOfPosts, setNumberOfPosts] = useState(0);
   const [has5Posts, setHas5Posts] = useState(false);
+  const [unreadNotifications, setUnreadNotifications] = useState(3);
   const [scrollY] = useState(new Animated.Value(0));
 
   // Fashion-themed animated background
@@ -396,7 +399,6 @@ export default function TabTwoScreen() {
         { event: '*', schema: 'public', table: 'profiles', filter: `id=eq.${session?.user.id}` },
         (payload) => {
           queryClient.invalidateQueries({ queryKey: ['profiles'] });
-          console.log('Change received!', payload);
         }
       )
       .subscribe()
@@ -418,6 +420,58 @@ export default function TabTwoScreen() {
   if (!session.user.id) return null;
   const { data: followers } = useGetFollowerListById(session.user.id);
   const { data: following } = useGetFollowingListById(session.user.id);
+
+  useEffect(() => {
+    const fetchUnreadCount = async () => {
+      if (!session?.user?.id) return;
+
+      try {
+        const count = await NotificationService.getUnreadCount(session.user.id);
+        setUnreadNotifications(count);
+      } catch (error) {
+        console.error('❌ Error fetching unread count:', error);
+      }
+    };
+
+    fetchUnreadCount();
+  }, [session?.user?.id]);
+
+  // Add real-time updates for notification count
+  useEffect(() => {
+    if (!session?.user?.id) return;
+
+    const subscription = NotificationService.subscribeToNotifications(
+      session.user.id,
+      (notification) => {
+        // Increment unread count
+        setUnreadNotifications(prev => prev + 1);
+      }
+    );
+
+    return () => {
+      if (subscription) {
+        subscription.unsubscribe();
+      }
+    };
+  }, [session?.user?.id]);
+
+  // Add this function to refresh count when returning from notifications center
+  useFocusEffect(
+    useCallback(() => {
+      const refreshUnreadCount = async () => {
+        if (!session?.user?.id) return;
+
+        try {
+          const count = await NotificationService.getUnreadCount(session.user.id);
+          setUnreadNotifications(count);
+        } catch (error) {
+          console.error('❌ Error refreshing unread count:', error);
+        }
+      };
+
+      refreshUnreadCount();
+    }, [session?.user?.id])
+  );
 
   const leaderboard = useMemo(() => {
     if (!allPosts) return [];
@@ -514,6 +568,106 @@ export default function TabTwoScreen() {
     );
   };
 
+  const [notifications, setNotifications] = useState<any[]>([]);
+  const [loading, setLoading] = useState(false);
+  const currentUserId = session?.user?.id;
+
+  const updateUnreadCount = async () => {
+    if (!currentUserId) return;
+
+    try {
+      const count = await NotificationService.getUnreadCount(currentUserId);
+      // You can emit this to parent or use a global state manager
+    } catch (error) {
+      console.error('❌ Error updating unread count:', error);
+    }
+  };
+
+  // Update your markAllAsRead function:
+  const markAllAsRead = async () => {
+    if (!currentUserId) return;
+
+    try {
+      setLoading(true);
+      await NotificationService.markAllAsRead(currentUserId);
+
+      // Update local state
+      setNotifications(prev =>
+        prev.map(notif => ({ ...notif, is_read: true }))
+      );
+
+      // Update parent count
+      await updateUnreadCount();
+
+      Toast.show({
+        type: 'success',
+        text1: 'All notifications marked as read',
+        visibilityTime: 2000,
+      });
+    } catch (error) {
+      console.error('Error marking all as read:', error);
+      Toast.show({
+        type: 'error',
+        text1: 'Failed to mark notifications as read',
+        visibilityTime: 3000,
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Update your markAsRead function:
+  const markAsRead = async (notificationId: string) => {
+    try {
+      await NotificationService.markAsRead(notificationId);
+
+      // Update local state
+      setNotifications(prev =>
+        prev.map(notif =>
+          notif.id === notificationId
+            ? { ...notif, is_read: true }
+            : notif
+        )
+      );
+
+      // Update parent count
+      await updateUnreadCount();
+    } catch (error) {
+      console.error('Error marking notification as read:', error);
+    }
+  };
+
+  const NotificationButton = () => {
+
+    React.useEffect(() => {
+     
+    }, [unreadNotifications]);
+
+    return (
+      <TouchableOpacity
+        onPress={() => {
+          router.push('/(user)/account/notificationsCenter');
+        }}
+        style={styles.headerButton}
+      >
+        <Animated.View style={[
+          styles.headerButtonContainer,
+        ]}>
+          <Ionicons name='notifications' size={20} color="white" />
+          {unreadNotifications > 0 && (
+            <Animated.View style={[
+              styles.notificationBadge,
+            ]}>
+              <Text style={styles.notificationBadgeText}>
+                {unreadNotifications > 99 ? '99+' : unreadNotifications}
+              </Text>
+            </Animated.View>
+          )}
+        </Animated.View>
+      </TouchableOpacity>
+    );
+  };
+
   return (
     <View style={[styles.container, { backgroundColor: 'transparent' }]}>
       <FashionBackground />
@@ -535,6 +689,7 @@ export default function TabTwoScreen() {
         ),
         headerRight: () => (
           <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: 'transparent' }}>
+            <NotificationButton />
             <TouchableOpacity onPress={() => router.push('/account/settings')} style={styles.headerButton}>
               <View style={styles.headerButtonContainer}>
                 <Feather name='settings' size={20} color={colors.text} />
@@ -676,6 +831,7 @@ export default function TabTwoScreen() {
           </View>
         }
       />
+      <Text style={{marginBottom:110}}></Text>
     </View>
   );
 }
@@ -929,5 +1085,22 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderWidth: 2,
     borderColor: '#FFD700',
+  },
+  notificationBadge: {
+    position: 'absolute',
+    top: -2,
+    right: -2,
+    backgroundColor: '#FF3B30',
+    borderRadius: 8,
+    minWidth: 16,
+    height: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderColor: 'white',
+  },
+  notificationBadgeText: {
+    color: 'white',
+    fontSize: 10,
+    fontWeight: 'bold',
   },
 });

@@ -23,7 +23,8 @@ import Toast from 'react-native-toast-message'
 import { BlurView } from 'expo-blur'
 import { LinearGradient } from 'expo-linear-gradient'
 import * as Haptics from 'expo-haptics'
-
+import GoogleSignInButton from '../../components/GoogleSignInButton'
+import { ScrollView } from 'react-native-gesture-handler'
 const { width, height } = Dimensions.get('window');
 
 const SignIn = () => {
@@ -225,7 +226,8 @@ const SignIn = () => {
     return (
         <SafeAreaView style={styles.container}>
             <Stack.Screen options={{ headerShown: false }} />
-
+            
+            <ScrollView showsVerticalScrollIndicator={false}>
             {/* Enhanced Background with Multiple Layers */}
             <View style={styles.floatingElements}>
                 <Animated.View
@@ -534,6 +536,20 @@ const SignIn = () => {
                             </LinearGradient>
                         </TouchableOpacity>
 
+                        {/* Divider */}
+                        <View style={styles.dividerContainer}>
+                            <View style={styles.divider} />
+                            <Text style={styles.dividerText}>OR</Text>
+                            <View style={styles.divider} />
+                        </View>
+
+                        {/* Google Sign-In Button */}
+                        <GoogleSignInButton
+                            onSuccess={() => {
+                                router.replace('/(user)');
+                            }}
+                        />
+
                         {/* Create Account Button */}
                         <TouchableOpacity
                             onPress={createNewAcc}
@@ -548,6 +564,7 @@ const SignIn = () => {
                     </View>
                 </Animated.View>
             </KeyboardAvoidingView>
+            </ScrollView>
         </SafeAreaView>
     );
 };
@@ -859,5 +876,22 @@ const styles = StyleSheet.create({
         backgroundColor: '#b347d1',
         bottom: '35%',
         left: '70%',
+    },
+    dividerContainer: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        marginVertical: 20,
+    },
+    divider: {
+        flex: 1,
+        height: 1,
+        backgroundColor: 'rgba(255, 255, 255, 0.3)',
+    },
+    dividerText: {
+        color: 'rgba(255, 255, 255, 0.8)',
+        fontSize: 14,
+        fontWeight: '600',
+        marginHorizontal: 15,
+        letterSpacing: 1,
     },
 });

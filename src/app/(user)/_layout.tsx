@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import FontAwesome from '@expo/vector-icons/FontAwesome';
-import { Link, Stack, Tabs } from 'expo-router';
+import { Link, Stack, Tabs, useFocusEffect } from 'expo-router';
 import { StyleSheet, View, Text } from 'react-native';
 
 import Colors from '@/constants/Colors';
@@ -9,6 +9,10 @@ import { Entypo, FontAwesome5, MaterialCommunityIcons } from '@expo/vector-icons
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { BlurView } from 'expo-blur';
 import UniversalHeader from '../universalHeader';
+import { useAuth } from '@/providers/AuthProvider';
+import { NotificationService } from '@/api/notificationAPI';
+import { Animated } from 'react-native';
+import { useNotificationCount } from '@/providers/NotificationCountContext';
 // import ProfilePage from './profile/[userId]';
 
 // You can explore the built-in icon families and icons on the web at https://icons.expo.fyi/
@@ -26,11 +30,76 @@ export default function TabLayout() {
   const isDarkMode = colorScheme === 'dark';
   const { usePathname } = require('expo-router');
   const pathname = usePathname();
-  const showHeader = pathname === '/' || pathname === '/weeklyTheme' || pathname==='/snatchCircle';
-// const showHeader =
-//   pathname === '/homepage' ||
-//   pathname === '/homepage/weeklyTheme' ||
-//   pathname === '/homepage/snatch-circle';
+  const showHeader = pathname === '/' || pathname === '/weeklyTheme' || pathname === '/snatchCircle';
+  const [unreadNotifications, setUnreadNotifications] = useState(0);
+  const { session } = useAuth();
+  const [badgeScale] = useState(new Animated.Value(1));
+  const { unreadCount } = useNotificationCount();
+  // const showHeader =
+  //   pathname === '/homepage' ||
+  //   pathname === '/homepage/weeklyTheme' ||
+  //   pathname === '/homepage/snatch-circle';
+
+  const fetchUnreadCount = async () => {
+    if (!session?.user?.id) return;
+
+    try {
+      const count = await NotificationService.getUnreadCount(session.user.id);
+      setUnreadNotifications(count);
+      console.log('📊 Unread notifications count:', count);
+    } catch (error) {
+      console.error('❌ Error fetching unread count:', error);
+    }
+  };
+
+  // Initial fetch
+  useEffect(() => {
+    fetchUnreadCount();
+  }, [session?.user?.id]);
+
+  // Real-time updates for notification count
+  useEffect(() => {
+    if (!session?.user?.id) return;
+
+    const subscription = NotificationService.subscribeToNotifications(
+      session.user.id,
+      (notification) => {
+        console.log('🔔 New notification received:', notification);
+        // Increment unread count
+        setUnreadNotifications((prev: number) => prev + 1);
+      }
+    );
+
+    return () => {
+      if (subscription) {
+        subscription.unsubscribe();
+      }
+    };
+  }, [session?.user?.id]);
+
+  useEffect(() => {
+    if (unreadNotifications > 0) {
+      Animated.sequence([
+        Animated.timing(badgeScale, {
+          toValue: 1.2,
+          duration: 200,
+          useNativeDriver: true,
+        }),
+        Animated.timing(badgeScale, {
+          toValue: 1,
+          duration: 200,
+          useNativeDriver: true,
+        }),
+      ]).start();
+    }
+  }, [unreadNotifications]);
+
+  // Refresh count when tab is focused
+  useFocusEffect(
+    useCallback(() => {
+      fetchUnreadCount();
+    }, [session?.user?.id])
+  );
 
   return (
     <>
@@ -52,12 +121,12 @@ export default function TabLayout() {
           tabBarStyle: {
             position: 'absolute',
             bottom: 35,
-            marginHorizontal: '5%',   
+            marginHorizontal: '5%',
             height: 71,
             borderRadius: 36,
-            backgroundColor: 'transparent',  
+            backgroundColor: 'transparent',
             borderTopWidth: 0,
-            paddingBottom: 0,       
+            paddingBottom: 0,
             ...styles.shadow,
           },
           tabBarIconStyle: {
@@ -98,7 +167,7 @@ export default function TabLayout() {
                   position: 'absolute',
                   top: 0,
                   left: 0,
-                  backgroundColor:'transparent',
+                  backgroundColor: 'transparent',
                 }}
               >
               </BlurView>
@@ -152,14 +221,25 @@ export default function TabLayout() {
             title: 'Account',
             headerShown: false,
             tabBarIcon: ({ focused }) => (
-              <View style={{ alignItems: 'center', justifyContent: 'center', height: 60, width: 60, }}>
-                <MaterialCommunityIcons name="account" color={Colors.light.tint} size={focused ? 42 : 35} />
+              <View style={{ alignItems: 'center', justifyContent: 'center', height: 60, width: 60, position: 'relative' }}>
+                <MaterialCommunityIcons
+                  name="account"
+                  color={Colors.light.tint}
+                  size={focused ? 42 : 35}
+                />
+                {/* Notification Badge */}
+                {unreadCount > 0 && (
+                  <View style={styles.notificationBadge}>
+                    <Text style={styles.notificationBadgeText}>
+                      {unreadCount > 99 ? '99+' : unreadCount}
+                    </Text>
+                  </View>
+                )}
               </View>
             ),
           }}
-        // component={TabTwoScreen}
         />
-       <Tabs.Screen
+        <Tabs.Screen
           name="weeklyTheme"
           options={{
             tabBarButton: () => null,
@@ -248,8 +328,26 @@ const styles = StyleSheet.create({
     shadowColor: Colors.light.tint,
     shadowOffset: { width: 0, height: 0 },
     shadowOpacity: 0.6,
-    shadowRadius:15,
+    shadowRadius: 15,
     textShadowRadius: 4,
     elevation: 10,
-  }
+  },
+  notificationBadge: {
+    position: 'absolute',
+    top: 10,
+    right: 10,
+    backgroundColor: '#FF3B30', // Red color for notifications
+    borderRadius: 10,
+    minWidth: 17,
+    height: 17,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderColor: 'white',
+  },
+  notificationBadgeText: {
+    color: 'white',
+    fontSize: 12,
+    fontWeight: 'bold',
+    textAlign: 'center',
+  },
 })
