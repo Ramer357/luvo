@@ -1,15 +1,15 @@
-import { 
-  StyleSheet, 
-  Image, 
-  TouchableOpacity, 
-  useColorScheme, 
-  Alert, 
-  Pressable, 
-  Modal, 
-  Platform, 
-  Appearance, 
-  ActivityIndicator, 
-  FlatList, 
+import {
+  StyleSheet,
+  Image,
+  TouchableOpacity,
+  useColorScheme,
+  Alert,
+  Pressable,
+  Modal,
+  Platform,
+  Appearance,
+  ActivityIndicator,
+  FlatList,
   ScrollView,
   Animated,
   Dimensions,
@@ -69,14 +69,14 @@ export default function Settings() {
   const { profile, session } = useAuth();
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const { mutate: updateUser } = useUpdateProfile();
-  
+
   // Notification states
   const [notifications, setNotifications] = useState(true);
   const [pushEnabled, setPushEnabled] = useState(false);
   const [likesNotifications, setLikesNotifications] = useState(true);
   const [commentsNotifications, setCommentsNotifications] = useState(true);
   const [followsNotifications, setFollowsNotifications] = useState(true);
-  
+
   const [darkMode, setDarkMode] = useState(useColorScheme() === 'dark');
   const [privacyMode, setPrivacyMode] = useState(false);
 
@@ -98,7 +98,7 @@ export default function Settings() {
     if (profile?.avatar_url) {
       setAvatarUrl(profile.avatar_url);
     }
-    
+
     // Start animations
     Animated.parallel([
       Animated.timing(fadeAnim, {
@@ -156,7 +156,7 @@ export default function Settings() {
   const requestPushPermissions = async () => {
     const { status } = await Notifications.requestPermissionsAsync();
     setPushEnabled(status === 'granted');
-    
+
     if (status === 'granted') {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       Alert.alert('Success', 'Push notifications have been enabled!');
@@ -169,22 +169,22 @@ export default function Settings() {
   // Handle notification toggle
   const handleNotificationToggle = async (value: boolean) => {
     setNotifications(value);
-    
+
     const newSettings = {
       notifications: value,
       likesNotifications,
       commentsNotifications,
       followsNotifications,
     };
-    
+
     await saveNotificationSettings(newSettings);
-    
+
     // If turning off, disable all sub-notifications
     if (!value) {
       setLikesNotifications(false);
       setCommentsNotifications(false);
       setFollowsNotifications(false);
-      
+
       await saveNotificationSettings({
         ...newSettings,
         likesNotifications: false,
@@ -192,7 +192,7 @@ export default function Settings() {
         followsNotifications: false,
       });
     }
-    
+
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
   };
 
@@ -265,7 +265,7 @@ export default function Settings() {
           </SafeAreaView>
         </BlurView>
 
-        <ScrollView style={styles.modalContent}>
+        <ScrollView style={styles.modalContent} showsVerticalScrollIndicator={false}>
           {/* Push Notifications */}
           <View style={styles.notificationSection}>
             <Text style={[styles.sectionTitle, { color: colors.text }]}>
@@ -274,13 +274,15 @@ export default function Settings() {
             <BlurView intensity={15} tint="dark" style={styles.notificationItem}>
               <View style={styles.notificationItemContent}>
                 <View style={styles.notificationItemLeft}>
-                  <Ionicons name="phone-portrait" size={20} color="#8900b9" />
+                  <View style={styles.notificationIconContainer}>
+                    <Ionicons name="phone-portrait" size={20} color="#8900b9" />
+                  </View>
                   <View style={styles.notificationTextContainer}>
                     <Text style={[styles.notificationTitle, { color: colors.text }]}>
                       Push Notifications
                     </Text>
-                    <Text style={[styles.notificationSubtitle, { color: colors.text }]}>
-                      {pushEnabled ? 'Enabled' : 'Tap to enable'}
+                    <Text style={[styles.notificationSubtitle, { color: colors.text, opacity: 0.7 }]}>
+                      {pushEnabled ? 'System notifications enabled' : 'Tap to enable system notifications'}
                     </Text>
                   </View>
                 </View>
@@ -291,6 +293,7 @@ export default function Settings() {
                     pushEnabled && styles.enableButtonActive
                   ]}
                   disabled={pushEnabled}
+                  activeOpacity={0.8}
                 >
                   <Text style={[
                     styles.enableButtonText,
@@ -311,13 +314,15 @@ export default function Settings() {
             <BlurView intensity={15} tint="dark" style={styles.notificationItem}>
               <View style={styles.notificationItemContent}>
                 <View style={styles.notificationItemLeft}>
-                  <Ionicons name="notifications" size={20} color="#8900b9" />
+                  <View style={styles.notificationIconContainer}>
+                    <Ionicons name="notifications" size={20} color="#8900b9" />
+                  </View>
                   <View style={styles.notificationTextContainer}>
                     <Text style={[styles.notificationTitle, { color: colors.text }]}>
                       All Notifications
                     </Text>
-                    <Text style={[styles.notificationSubtitle, { color: colors.text }]}>
-                      Master toggle for all notifications
+                    <Text style={[styles.notificationSubtitle, { color: colors.text, opacity: 0.7 }]}>
+                      Master toggle for all app notifications
                     </Text>
                   </View>
                 </View>
@@ -326,6 +331,7 @@ export default function Settings() {
                   onValueChange={handleNotificationToggle}
                   trackColor={{ false: '#767577', true: '#8900b9' }}
                   thumbColor={notifications ? '#ffffff' : '#f4f3f4'}
+                  ios_backgroundColor="#767577"
                 />
               </View>
             </BlurView>
@@ -334,19 +340,34 @@ export default function Settings() {
           {/* Specific Notifications */}
           <View style={styles.notificationSection}>
             <Text style={[styles.sectionTitle, { color: colors.text }]}>
-              Activity
+              Activity Notifications
             </Text>
-            
+
             {/* Likes */}
             <BlurView intensity={15} tint="dark" style={styles.notificationItem}>
               <View style={styles.notificationItemContent}>
                 <View style={styles.notificationItemLeft}>
-                  <Ionicons name="heart" size={20} color="#8900b9" />
+                  <View style={[
+                    styles.notificationIconContainer,
+                    !notifications && styles.disabledIconContainer
+                  ]}>
+                    <Ionicons
+                      name="heart"
+                      size={20}
+                      color={notifications ? "#8900b9" : "#666"}
+                    />
+                  </View>
                   <View style={styles.notificationTextContainer}>
-                    <Text style={[styles.notificationTitle, { color: colors.text }]}>
+                    <Text style={[
+                      styles.notificationTitle,
+                      { color: notifications ? colors.text : '#666' }
+                    ]}>
                       Likes
                     </Text>
-                    <Text style={[styles.notificationSubtitle, { color: colors.text }]}>
+                    <Text style={[
+                      styles.notificationSubtitle,
+                      { color: notifications ? colors.text : '#666', opacity: 0.7 }
+                    ]}>
                       When someone likes your posts
                     </Text>
                   </View>
@@ -357,21 +378,37 @@ export default function Settings() {
                   disabled={!notifications}
                   trackColor={{ false: '#767577', true: '#8900b9' }}
                   thumbColor={likesNotifications && notifications ? '#ffffff' : '#f4f3f4'}
+                  ios_backgroundColor="#767577"
                 />
               </View>
             </BlurView>
 
-            {/* Comments */}
+            {/* Comments/Reactions */}
             <BlurView intensity={15} tint="dark" style={styles.notificationItem}>
               <View style={styles.notificationItemContent}>
                 <View style={styles.notificationItemLeft}>
-                  <Entypo name="emoji-flirt" size={20} color="#8900b9" />
+                  <View style={[
+                    styles.notificationIconContainer,
+                    !notifications && styles.disabledIconContainer
+                  ]}>
+                    <Ionicons
+                      name="chatbubble-ellipses"
+                      size={20}
+                      color={notifications ? "#8900b9" : "#666"}
+                    />
+                  </View>
                   <View style={styles.notificationTextContainer}>
-                    <Text style={[styles.notificationTitle, { color: colors.text }]}>
-                      Reactions
+                    <Text style={[
+                      styles.notificationTitle,
+                      { color: notifications ? colors.text : '#666' }
+                    ]}>
+                      Comments & Reactions
                     </Text>
-                    <Text style={[styles.notificationSubtitle, { color: colors.text }]}>
-                      When someone comments on your posts
+                    <Text style={[
+                      styles.notificationSubtitle,
+                      { color: notifications ? colors.text : '#666', opacity: 0.7 }
+                    ]}>
+                      When someone comments or reacts to your posts
                     </Text>
                   </View>
                 </View>
@@ -381,6 +418,7 @@ export default function Settings() {
                   disabled={!notifications}
                   trackColor={{ false: '#767577', true: '#8900b9' }}
                   thumbColor={commentsNotifications && notifications ? '#ffffff' : '#f4f3f4'}
+                  ios_backgroundColor="#767577"
                 />
               </View>
             </BlurView>
@@ -389,13 +427,28 @@ export default function Settings() {
             <BlurView intensity={15} tint="dark" style={styles.notificationItem}>
               <View style={styles.notificationItemContent}>
                 <View style={styles.notificationItemLeft}>
-                  <Ionicons name="person-add" size={20} color="#8900b9" />
+                  <View style={[
+                    styles.notificationIconContainer,
+                    !notifications && styles.disabledIconContainer
+                  ]}>
+                    <Ionicons
+                      name="person-add"
+                      size={20}
+                      color={notifications ? "#8900b9" : "#666"}
+                    />
+                  </View>
                   <View style={styles.notificationTextContainer}>
-                    <Text style={[styles.notificationTitle, { color: colors.text }]}>
+                    <Text style={[
+                      styles.notificationTitle,
+                      { color: notifications ? colors.text : '#666' }
+                    ]}>
                       New Followers
                     </Text>
-                    <Text style={[styles.notificationSubtitle, { color: colors.text }]}>
-                      When someone follows you
+                    <Text style={[
+                      styles.notificationSubtitle,
+                      { color: notifications ? colors.text : '#666', opacity: 0.7 }
+                    ]}>
+                      When someone starts following you
                     </Text>
                   </View>
                 </View>
@@ -405,7 +458,23 @@ export default function Settings() {
                   disabled={!notifications}
                   trackColor={{ false: '#767577', true: '#8900b9' }}
                   thumbColor={followsNotifications && notifications ? '#ffffff' : '#f4f3f4'}
+                  ios_backgroundColor="#767577"
                 />
+              </View>
+            </BlurView>
+          </View>
+
+          {/* Style Notifications */}
+          
+
+          {/* Info Section */}
+          <View style={[styles.notificationSection, { marginBottom: 40 }]}>
+            <BlurView intensity={10} tint="dark" style={styles.infoContainer}>
+              <View style={styles.infoContent}>
+                <Ionicons name="information-circle" size={20} color="#8900b9" />
+                <Text style={[styles.infoText, { color: colors.text, opacity: 0.8 }]}>
+                  You can always change these settings later. Push notifications require system permission.
+                </Text>
               </View>
             </BlurView>
           </View>
@@ -420,8 +489,8 @@ export default function Settings() {
       'Sign Out',
       'Are you sure you want to sign out?',
       [
-        { 
-          text: 'Cancel', 
+        {
+          text: 'Cancel',
           style: 'cancel',
           onPress: () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
         },
@@ -533,14 +602,14 @@ export default function Settings() {
           >
             <View style={styles.settingItemLeft}>
               <View style={[
-                styles.iconContainer, 
+                styles.iconContainer,
                 danger ? styles.dangerIconContainer : styles.normalIconContainer
               ]}>
                 {renderIcon(iconFamily, icon, 22, danger ? '#ff4757' : '#8900b9')}
               </View>
               <View style={styles.textContainer}>
                 <Text style={[
-                  styles.settingTitle, 
+                  styles.settingTitle,
                   { color: danger ? '#ff4757' : colors.text }
                 ]}>
                   {title}
@@ -565,10 +634,10 @@ export default function Settings() {
                   thumbColor={switchValue ? '#ffffff' : '#f4f3f4'}
                 />
               ) : showArrow ? (
-                <Ionicons 
-                  name="chevron-forward" 
-                  size={20} 
-                  color={danger ? '#ff4757' : colors.text} 
+                <Ionicons
+                  name="chevron-forward"
+                  size={20}
+                  color={danger ? '#ff4757' : colors.text}
                   style={{ opacity: 0.6 }}
                 />
               ) : null}
@@ -643,10 +712,10 @@ export default function Settings() {
   ];
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.background }]}>
+    <View style={[styles.container, { backgroundColor: 'black' }]}>
       {/* Background Gradient */}
       <LinearGradient
-        colors={['rgba(137, 0, 185, 0.1)', 'transparent']}
+        colors={['rgba(136, 0, 185, 0.3)', 'transparent']}
         style={styles.backgroundGradient}
       />
 
@@ -672,7 +741,7 @@ export default function Settings() {
         </SafeAreaView>
       </Animated.View>
 
-      <ScrollView 
+      <ScrollView
         style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
@@ -693,7 +762,7 @@ export default function Settings() {
                 size={80}
                 url={avatarUrl}
                 showButton={false}
-                onUpload={() => {}}
+                onUpload={() => { }}
               />
               <View style={styles.profileInfo}>
                 <Text style={[styles.profileName, { color: colors.text }]}>
@@ -766,14 +835,14 @@ const styles = StyleSheet.create({
   },
   headerContainer: {
     paddingBottom: 10,
-    backgroundColor:'transparent',
+    backgroundColor: 'transparent',
   },
   headerContent: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 20,
     paddingVertical: 15,
-    backgroundColor:'transparent',
+    backgroundColor: 'transparent',
   },
   backButton: {
     width: 44,
@@ -798,11 +867,11 @@ const styles = StyleSheet.create({
   scrollContent: {
     paddingHorizontal: 20,
     paddingBottom: 100,
-    backgroundColor:'transparent',
+    backgroundColor: 'transparent',
   },
   profileSection: {
     marginBottom: 30,
-    backgroundColor:'transparent',
+    backgroundColor: 'transparent',
   },
   profileBlur: {
     borderRadius: 20,
@@ -812,42 +881,42 @@ const styles = StyleSheet.create({
   profileContent: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor:'transparent',
+    backgroundColor: 'transparent',
   },
   profileInfo: {
     marginLeft: 20,
     flex: 1,
-    backgroundColor:'transparent',
+    backgroundColor: 'transparent',
   },
   profileName: {
     fontSize: 24,
     fontWeight: 'bold',
     marginBottom: 4,
-    backgroundColor:'transparent',
+    backgroundColor: 'transparent',
   },
   profileUsername: {
     fontSize: 16,
     opacity: 0.7,
     marginBottom: 8,
-    backgroundColor:'transparent',
+    backgroundColor: 'transparent',
   },
   statsContainer: {
     flexDirection: 'row',
-    backgroundColor:'transparent',
+    backgroundColor: 'transparent',
   },
   statsText: {
     fontSize: 14,
     fontWeight: '500',
     opacity: 0.8,
-    backgroundColor:'transparent',
+    backgroundColor: 'transparent',
   },
   settingsSection: {
     gap: 12,
-    backgroundColor:'transparent',
+    backgroundColor: 'transparent',
   },
   settingItemContainer: {
     marginBottom: 8,
-    backgroundColor:'transparent',
+    backgroundColor: 'transparent',
   },
   settingItemBlur: {
     borderRadius: 16,
@@ -858,7 +927,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     padding: 16,
-    backgroundColor:'transparent',
+    backgroundColor: 'transparent',
   },
   dangerItem: {
     // Additional styling for danger items if needed
@@ -867,7 +936,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     flex: 1,
-    backgroundColor:'transparent',
+    backgroundColor: 'transparent',
   },
   iconContainer: {
     width: 40,
@@ -876,7 +945,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 15,
-    backgroundColor:'transparent',
+    backgroundColor: 'transparent',
   },
   normalIconContainer: {
     backgroundColor: 'rgba(137, 0, 185, 0.2)',
@@ -886,13 +955,13 @@ const styles = StyleSheet.create({
   },
   textContainer: {
     flex: 1,
-    backgroundColor:'transparent',
+    backgroundColor: 'transparent',
   },
   settingTitle: {
     fontSize: 16,
     fontWeight: '600',
     marginBottom: 2,
-    backgroundColor:'transparent',
+    backgroundColor: 'transparent',
   },
   settingSubtitle: {
     fontSize: 14,
@@ -901,13 +970,13 @@ const styles = StyleSheet.create({
   settingItemRight: {
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor:'transparent',
+    backgroundColor: 'transparent',
   },
   logoutSection: {
     marginTop: 30,
-    marginBottom:30
+    marginBottom: 30
   },
-  
+
   // Modal Styles
   modalContainer: {
     flex: 1,
@@ -1002,5 +1071,33 @@ const styles = StyleSheet.create({
   },
   enableButtonTextActive: {
     color: '#fff',
+  },
+  notificationIconContainer: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: 'rgba(137, 0, 185, 0.2)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 12,
+  },
+  disabledIconContainer: {
+    backgroundColor: 'rgba(102, 102, 102, 0.2)',
+  },
+  infoContainer: {
+    borderRadius: 12,
+    padding: 16,
+    marginTop: 10,
+  },
+  infoContent: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    backgroundColor: 'transparent',
+  },
+  infoText: {
+    flex: 1,
+    fontSize: 14,
+    lineHeight: 20,
+    marginLeft: 12,
   },
 });

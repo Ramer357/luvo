@@ -2,7 +2,7 @@ import { ActivityIndicator, StyleSheet, Dimensions, Image, FlatList, ScrollView,
 import EditScreenInfo from '@/components/EditScreenInfo';
 import { Text, View } from '@/components/Themed';
 import { Button } from 'react-native-elements';
-import { useFocusEffect, useNavigation, useRouter } from 'expo-router';
+import { Redirect, useFocusEffect, useNavigation, useRouter } from 'expo-router';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { useAuth } from '@/providers/AuthProvider';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -30,25 +30,27 @@ type ReportReasonProps = {
   text: string,
   onPress: () => void
 }
-export function ReportReason({text, onPress} : ReportReasonProps){
-  const {colors} = useTheme();
+export function ReportReason({ text, onPress }: ReportReasonProps) {
+  const { colors } = useTheme();
   return (
-      <Pressable onPress={onPress} style={{borderTopWidth: 0.4, borderColor: colors.cardElement, padding: 16, flexDirection: 'row', justifyContent: 'space-between'}}>
-        <Text style={{fontSize: 16}}>{text}</Text>
-        <Ionicons name='chevron-forward' size={20} color={colors.cardElement}/>
-      </Pressable>
+    <Pressable onPress={onPress} style={{ borderTopWidth: 0.4, borderColor: colors.cardElement, padding: 16, flexDirection: 'row', justifyContent: 'space-between' }}>
+      <Text style={{ fontSize: 16 }}>{text}</Text>
+      <Ionicons name='chevron-forward' size={20} color={colors.cardElement} />
+    </Pressable>
   )
 }
 
 export default function TabOneScreen() {
   const router = useRouter();
   // const { session, profile, isAdmin } = useAuth();
-  const {colors} = useTheme();
+  const { colors } = useTheme();
   const [posts, setPosts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [swiperKey, setSwiperKey] = useState(0);
   const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL;
   const [likedPosts, setLikedPosts] = useState<{ [key: string]: boolean }>({});
+  const { session } = useAuth();
+  const [onboardingComplete, setOnboardingComplete] = useState<boolean | null>(null);
   // const [savedPosts, setSavedPosts] = useState<{ [key: string]: boolean }>({});
   const [selectedPost, setSelectedPost] = useState<PostWithProfile>();
   const [reportStep, setReportStep] = useState<'select' | 'details'>('select');
@@ -66,7 +68,7 @@ export default function TabOneScreen() {
   const { showHeartAnimation, setShowHeartAnimation } = useHeartAnimation();
   const bottomSheetRef = useRef<BottomSheet>(null);
 
-  const {mutate: reportPost} = useReportPost();
+  const { mutate: reportPost } = useReportPost();
 
   const getAvatarUrl = (avatarPath: string) => {
     if (!avatarPath) return 'https://ui-avatars.com/api/?name=User';
@@ -77,22 +79,22 @@ export default function TabOneScreen() {
   const DOUBLE_TAP_DELAY = 300; // milliseconds
   let lastTap = 0;
 
-  const handleReportPost = (post : PostWithProfile) => {
-    bottomSheetRef.current?.snapToIndex(0); 
-    setSelectedPost(post); 
+  const handleReportPost = (post: PostWithProfile) => {
+    bottomSheetRef.current?.snapToIndex(0);
+    setSelectedPost(post);
     setReportStep('select');
   }
 
   const handleSendReport = () => {
-    if(additionalReason.length > 50){
+    if (additionalReason.length > 50) {
       return Alert.alert('Please do not use more than 50 characters on the additional reason!');
     }
-    reportPost({reason: reportReason, post_id: selectedPost?.id ?? '', additional: additionalReason});
+    reportPost({ reason: reportReason, post_id: selectedPost?.id ?? '', additional: additionalReason });
     setAdditionalReason('');
     setReportReason('');
     bottomSheetRef.current?.close();
-    Toast.show({type: 'success', text1: 'Succesfully reported post!', text2: 'Admins will review your report and will act accordingly'});
-  } 
+    Toast.show({ type: 'success', text1: 'Succesfully reported post!', text2: 'Admins will review your report and will act accordingly' });
+  }
 
   const handleDoubleTapLike = (postId: string, currentLikes: number | null) => {
     const now = Date.now();
@@ -216,6 +218,34 @@ export default function TabOneScreen() {
     return unsubscribe;
   }, [navigation, onRefresh]);
 
+  useEffect(() => {
+    if (session?.user?.id) {
+      checkOnboardingStatus();
+    }
+  }, [session]);
+
+  const checkOnboardingStatus = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('onboarding_completed')
+        .eq('id', session?.user?.id)
+        .single();
+
+      if (error) throw error;
+
+      setOnboardingComplete(data?.onboarding_completed || false);
+    } catch (error) {
+      console.error('Error checking onboarding status:', error);
+      setOnboardingComplete(false);
+    }
+  };
+
+  // In your render logic
+  if (session && onboardingComplete === false) {
+    return <Redirect href="/(auth)/questions" />;
+  }
+
   const handleLike = async (postId: string, currentCount: number | null) => {
     if (updatePending) return;
 
@@ -296,66 +326,67 @@ export default function TabOneScreen() {
           }
         >
 
-        {posts.map((post: PostWithProfile) => {
-            if(!post.is_close_friends)
-              return (
-              <Post  key={post.id} post={post} avatarSize={46} usernameFontSize={22} onReport={() => handleReportPost(post)} />
-            )})}
-        </ScrollView>
-      </View>
+            {posts.map((post: PostWithProfile) => {
+              if (!post.is_close_friends)
+                return (
+                  <Post key={post.id} post={post} avatarSize={46} usernameFontSize={22} onReport={() => handleReportPost(post)} />
+                )
+            })}
+          </ScrollView>
+        </View>
 
-      <BottomSheet
-        ref={bottomSheetRef}
-        snapPoints={['80%']}
-        index={-1}
-        enablePanDownToClose
-        enableDynamicSizing={false}
-        backgroundStyle={{backgroundColor: colors.background}}
-        handleIndicatorStyle={{backgroundColor:colors.cardElement, height: 2, width: 32}}
-      >
-        <BottomSheetView style={{...styles.modalContent, backgroundColor: colors.background}}>
-          {reportStep === 'select' && (
+        <BottomSheet
+          ref={bottomSheetRef}
+          snapPoints={['80%']}
+          index={-1}
+          enablePanDownToClose
+          enableDynamicSizing={false}
+          backgroundStyle={{ backgroundColor: colors.background }}
+          handleIndicatorStyle={{ backgroundColor: colors.cardElement, height: 2, width: 32 }}
+        >
+          <BottomSheetView style={{ ...styles.modalContent, backgroundColor: colors.background }}>
+            {reportStep === 'select' && (
               <>
-                <Text  style={{ color: colors.text, fontSize: 16, marginBottom: 50, textAlign: 'center', fontWeight: '700' }}>Report</Text>
+                <Text style={{ color: colors.text, fontSize: 16, marginBottom: 50, textAlign: 'center', fontWeight: '700' }}>Report</Text>
                 <Text style={{ color: colors.text, fontSize: 20, textAlign: 'center', fontWeight: '600', marginBottom: 10 }}>
                   Why do you want to report this post?
                 </Text>
                 <Text style={{ color: colors.gray, fontSize: 16, textAlign: 'center', fontWeight: '500', marginBottom: 20, padding: 10 }}>
                   Your report is anonymous and the user won't be notified about your identity.
                 </Text>
-                <ReportReason text="I don't like it" onPress={() => {setReportStep('details'); setReportReason("I don't like it")}} />
-                <ReportReason text='Inappropiate content ( NSFW )' onPress={() => {setReportStep('details'); setReportReason('Inappropiate content(NSFW)')}} />
-                <ReportReason text='Spam or scam' onPress={() => {setReportStep('details');  setReportReason('Spam or scam')}} />
-                <ReportReason text='Impersonation or identity theft' onPress={() => {setReportStep('details');  setReportReason('Impersonation or identity theft')}} />
-                <ReportReason text='Offensive language, bullying or threats' onPress={() => {setReportStep('details');  setReportReason('Offensive language, bullying or threats')}} />
-                <ReportReason text='Violence or hate' onPress={() => {setReportStep('details'); setReportReason('Violence or hate')}} />
+                <ReportReason text="I don't like it" onPress={() => { setReportStep('details'); setReportReason("I don't like it") }} />
+                <ReportReason text='Inappropiate content ( NSFW )' onPress={() => { setReportStep('details'); setReportReason('Inappropiate content(NSFW)') }} />
+                <ReportReason text='Spam or scam' onPress={() => { setReportStep('details'); setReportReason('Spam or scam') }} />
+                <ReportReason text='Impersonation or identity theft' onPress={() => { setReportStep('details'); setReportReason('Impersonation or identity theft') }} />
+                <ReportReason text='Offensive language, bullying or threats' onPress={() => { setReportStep('details'); setReportReason('Offensive language, bullying or threats') }} />
+                <ReportReason text='Violence or hate' onPress={() => { setReportStep('details'); setReportReason('Violence or hate') }} />
               </>
-          )}
+            )}
 
-          {reportStep === 'details' && (
-            <>
-              {/* <View style={{flexDirection: "row", justifyContent: 'center', alignContent: 'center', alignItems: 'center', backgroundColor: 'transparent', marginBottom: 32}}> */}
-                <Text  style={{ color: colors.text, fontSize: 16, marginBottom: 32, textAlign: 'center', fontWeight: '700' }}>Report</Text>
-                <Pressable style={{position: 'absolute', top: 8, left: 8}} onPress={() => setReportStep('select')}>
+            {reportStep === 'details' && (
+              <>
+                {/* <View style={{flexDirection: "row", justifyContent: 'center', alignContent: 'center', alignItems: 'center', backgroundColor: 'transparent', marginBottom: 32}}> */}
+                <Text style={{ color: colors.text, fontSize: 16, marginBottom: 32, textAlign: 'center', fontWeight: '700' }}>Report</Text>
+                <Pressable style={{ position: 'absolute', top: 8, left: 8 }} onPress={() => setReportStep('select')}>
                   <MaterialIcons name='arrow-back-ios-new' size={16} color={colors.text} />
                 </Pressable>
-              {/* </View> */}
+                {/* </View> */}
                 <Text style={{ color: colors.text, fontSize: 20, textAlign: 'center', fontWeight: '600', marginBottom: 24 }}>
                   Would you like to add any additional details?
                 </Text>
-                <View style={{backgroundColor: colors.card, width: '92%', alignSelf: 'center', borderRadius: 16, height: '70%', padding: 10, paddingBottom: 0}}>
-                  <TextInput value={additionalReason} onChangeText={setAdditionalReason} placeholder='Optional details' textAlignVertical='top' placeholderTextColor={colors.cardElement} multiline style={{height: 200, color: colors.text}} />
-                  <Text style={{alignSelf: "flex-end", marginRight: 8, color: additionalReason.length <= 50 ? colors.cardElement : 'red'}}>{additionalReason.length}/50</Text>
+                <View style={{ backgroundColor: colors.card, width: '92%', alignSelf: 'center', borderRadius: 16, height: '70%', padding: 10, paddingBottom: 0 }}>
+                  <TextInput value={additionalReason} onChangeText={setAdditionalReason} placeholder='Optional details' textAlignVertical='top' placeholderTextColor={colors.cardElement} multiline style={{ height: 200, color: colors.text }} />
+                  <Text style={{ alignSelf: "flex-end", marginRight: 8, color: additionalReason.length <= 50 ? colors.cardElement : 'red' }}>{additionalReason.length}/50</Text>
                 </View>
-                <Pressable style={{alignSelf: "flex-end", marginRight: 20, top: 32}} onPress={handleSendReport}>
-                  <Text style={{color: 'red', fontWeight: '600', fontSize: 16}}>Send Report</Text>
+                <Pressable style={{ alignSelf: "flex-end", marginRight: 20, top: 32 }} onPress={handleSendReport}>
+                  <Text style={{ color: 'red', fontWeight: '600', fontSize: 16 }}>Send Report</Text>
                 </Pressable>
-            </>
-          )}
+              </>
+            )}
 
-        </BottomSheetView>
+          </BottomSheetView>
         </BottomSheet>
-        </View>
+      </View>
     </>
   );
 }

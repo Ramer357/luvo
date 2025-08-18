@@ -58,6 +58,7 @@
     "react-content-loader": "^7.0.2",
     "react-dom": "19.0.0",
     "react-native": "0.79.5",
+    "react-native-animated-glow": "^1.4.2",
     "react-native-elements": "^3.4.3",
     "react-native-gesture-handler": "~2.24.0",
     "react-native-haptic-feedback": "^2.3.3",
@@ -69,7 +70,7 @@
     "react-native-safe-area-context": "5.4.0",
     "react-native-screens": "~4.11.1",
     "react-native-skeleton-placeholder": "^5.2.4",
-    "react-native-svg": "15.11.2",
+    "react-native-svg": "^15.11.2",
     "react-native-toast-message": "^2.3.0",
     "react-native-url-polyfill": "^2.0.0",
     "react-native-web": "~0.20.0"
