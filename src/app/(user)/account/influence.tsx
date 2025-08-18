@@ -30,6 +30,102 @@ import Avatar from '@/components/Avatar';
 
 const { width, height } = Dimensions.get('window');
 
+const SparklesAnimation = () => {
+  const sparkleCount = 8;
+  
+  return (
+    <View style={StyleSheet.absoluteFill} pointerEvents="none">
+      {Array.from({ length: sparkleCount }, (_, i) => (
+        <SparkleItem key={i} index={i} />
+      ))}
+    </View>
+  );
+};
+
+const SparkleItem = ({ index }: { index: number }) => {
+  const opacity = useSharedValue(0);
+  const scale = useSharedValue(0);
+  const rotate = useSharedValue(0);
+
+  const sparkle = {
+    left: Math.random() * 80 + 10, // Random position within podium
+    top: Math.random() * 120 + 10,
+    delay: Math.random() * 2000, // Random delay up to 2 seconds
+  };
+
+  useEffect(() => {
+    const animateSparkle = () => {
+      // Reset values
+      opacity.value = 0;
+      scale.value = 0;
+      rotate.value = 0;
+
+      // Animate sparkle appearing
+      opacity.value = withDelay(
+        sparkle.delay,
+        withTiming(1, { duration: 300 })
+      );
+      scale.value = withDelay(
+        sparkle.delay,
+        withSpring(1, { damping: 15, stiffness: 200 })
+      );
+      rotate.value = withDelay(
+        sparkle.delay,
+        withTiming(360, { duration: 1000 })
+      );
+
+      // Animate sparkle disappearing
+      setTimeout(() => {
+        opacity.value = withTiming(0, { duration: 300 });
+        scale.value = withTiming(0, { duration: 300 });
+      }, sparkle.delay + 800);
+    };
+
+    // Initial animation
+    animateSparkle();
+
+    // Repeat animation every 3 seconds
+    const interval = setInterval(animateSparkle, 3000);
+
+    return () => clearInterval(interval);
+  }, []);
+
+  const animatedStyle = useAnimatedStyle(() => ({
+    opacity: opacity.value,
+    transform: [
+      { scale: scale.value },
+      { rotate: `${rotate.value}deg` }
+    ],
+  }));
+
+  return (
+    <Animated.View
+      style={[
+        {
+          position: 'absolute',
+          left: `${sparkle.left}%`,
+          top: `${sparkle.top}%`,
+          width: 12,
+          height: 12,
+          zIndex: 10,
+        },
+        animatedStyle
+      ]}
+    >
+      <MaterialCommunityIcons
+        name="star-four-points"
+        size={12}
+        color="#FFD700"
+        style={{
+          textShadowColor: '#FFD700',
+          textShadowOffset: { width: 0, height: 0 },
+          textShadowRadius: 8,
+        }}
+      />
+    </Animated.View>
+  );
+};
+
 const ParticleBackground = () => {
   const particleCount = 12;
 
@@ -308,6 +404,72 @@ const Influence = () => {
   const queryClient = useQueryClient();
 
   // Animations
+
+    const podiumAnimations = Array.from({ length: 3 }, (_, i) => ({
+    translateY: useSharedValue(100),
+    opacity: useSharedValue(0),
+    scale: useSharedValue(0.3),
+  }));
+
+  // Add this useEffect to trigger the animations when leaderboard loads
+  useEffect(() => {
+    if (userLeaderboard.length >= 3 && activeTab === 'leaderboard') {
+      // Animate in order: 2nd, 1st, 3rd (center-out effect)
+      const animationOrder = [1, 0, 2]; // indices for 2nd, 1st, 3rd place
+      
+      animationOrder.forEach((index, i) => {
+        const anim = podiumAnimations[index];
+        anim.translateY.value = withDelay(
+          i * 200, // 200ms delay between each
+          withSpring(0, { damping: 15, stiffness: 200 })
+        );
+        anim.opacity.value = withDelay(
+          i * 200,
+          withTiming(1, { duration: 600 })
+        );
+        anim.scale.value = withDelay(
+          i * 200,
+          withSpring(1, { damping: 12, stiffness: 150 })
+        );
+      });
+    }
+  }, [userLeaderboard, activeTab]);
+
+  // Create animated styles for podium
+  const podiumStyles = podiumAnimations.map((anim) =>
+    useAnimatedStyle(() => ({
+      transform: [
+        { translateY: anim.translateY.value },
+        { scale: anim.scale.value }
+      ],
+      opacity: anim.opacity.value,
+    }))
+  );
+
+  const listItemAnimation = useSharedValue(0);
+
+  useEffect(() => {
+    if (activeTab === 'leaderboard' && userLeaderboard.length > 3) {
+      listItemAnimation.value = withDelay(
+        800, // After podium animations
+        withTiming(1, { duration: 500 })
+      );
+    }
+  }, [activeTab, userLeaderboard]);
+
+  const listItemStyle = useAnimatedStyle(() => ({
+    opacity: listItemAnimation.value,
+    transform: [
+      { 
+        translateY: interpolate(
+          listItemAnimation.value,
+          [0, 1],
+          [30, 0]
+        )
+      }
+    ],
+  }));
+
   const bounce = useSharedValue(60);
   const opacity = useSharedValue(0);
   const crownRotate = useSharedValue(0);
@@ -406,15 +568,15 @@ const getPodiumGradient = (position: number) => {
     case 3: 
       return ['#CD7F32', '#B8860B', '#A0522D'];
     default:
-      return ['transparent', 'transparent'];
+      return ['#6d6d6d','#000000'];
   }
 };
 
-const renderPodiumUser = (user: Profile, position: number) => {
+const renderPodiumUser = (user: Profile, position: number, animationStyle: any) => {
   const gradientColors = getPodiumGradient(position);
   
   return (
-    <View key={user.id} style={styles.podiumContainer}>
+    <Animated.View key={user.id} style={[styles.podiumContainer, animationStyle]}>
       <LinearGradient
         colors={
           gradientColors.length >= 2
@@ -425,16 +587,19 @@ const renderPodiumUser = (user: Profile, position: number) => {
         end={{ x: 1, y: 1 }}
         style={[styles.podiumBackground, { marginTop: getTopMargin(position)}]}
       >
+        {/* Add sparkles only for 1st place */}
+        {position === 1 && <SparklesAnimation />}
+        
         <TouchableOpacity onPress={() => router.push(`/profile/${user.id}`)} style={styles.podiumContent}>
           <Avatar showButton={false} url={user.avatar_url} size={50} />
           <Text style={styles.podiumUsername}>{user.username}</Text>
-          <Text style={styles.podiumScore}>{user.influence_score}</Text>
+          <Text style={styles.podiumScore}>{user.influence_score?.toString() || '0'}</Text>
           <View style={styles.positionBadge}>
             <Text style={styles.positionText}>{position}</Text>
           </View>
         </TouchableOpacity>
       </LinearGradient>
-    </View>
+    </Animated.View>
   );
 };
 const getTopMargin = (position: number) => {
@@ -568,28 +733,35 @@ const getTopMargin = (position: number) => {
             {/* Podium for top 3 users */}
             {userLeaderboard.length >= 3 && (
               <View style={{ flexDirection: 'row', justifyContent: 'space-around', marginBottom: 30 }}>
-                {renderPodiumUser(userLeaderboard[1], 2)}
-                {renderPodiumUser(userLeaderboard[0], 1)}
-                {renderPodiumUser(userLeaderboard[2], 3)}
+                {renderPodiumUser(userLeaderboard[1], 2, podiumStyles[1])}
+                {renderPodiumUser(userLeaderboard[0], 1, podiumStyles[0])}
+                {renderPodiumUser(userLeaderboard[2], 3, podiumStyles[2])}
               </View>
             )}
-
             {/* Rest of the leaderboard */}
-            <FlatList 
-              data={userLeaderboard.slice(3)}
-              scrollEnabled={false}
-              renderItem={(item) => (
-                <View style={[{...styles.leaderBoardUser, backgroundColor: colors.card}]}>
-                  <View style={{flexDirection: 'row', alignItems: 'center', gap: 16}}>
-                    <Text style={{color:'gray', fontSize: 24}}>{item.index + 4}</Text>
-                    <UserComponent user={item.item} avatarSize={32} usernameFontSize={24} />
-                  </View>
-                  <Text style={{color: colors.text, fontSize: 16}}>{item.item.influence_score}</Text>
-                </View>
-              )}
-              contentContainerStyle={{gap: 8}}
-            />
+            <Animated.View style={listItemStyle}>
+              <FlatList 
+                data={userLeaderboard.slice(3)}
+                scrollEnabled={false}
+                renderItem={(item) => (
+                  <LinearGradient 
+                    colors={['rgba(137, 0, 185, 0.2)', 'rgba(236, 72, 153, 0.05)', 'transparent']}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 1 }}
+                    style={[styles.leaderBoardUser, { backgroundColor: 'transparent' }]}
+                  >
+                    <View style={{flexDirection: 'row', alignItems: 'center', gap: 16}}>
+                      <Text style={{color:'gray', fontSize: 24}}>{item.index + 4}</Text>
+                      <UserComponent user={item.item} avatarSize={32} usernameFontSize={24} />
+                    </View>
+                    <Text style={{color: colors.text, fontSize: 16}}>{item.item.influence_score?.toString() || '0'}</Text>
+                  </LinearGradient>
+                )}
+                contentContainerStyle={{gap: 8}}
+              />
+            </Animated.View>
           </View>
+          
         )}
           
         </ScrollView>

@@ -285,11 +285,11 @@ export default function TabOneScreen() {
 
   return (
     <>
-    <View style={{ flex: 1, backgroundColor: 'black' }}>
+    <View style={{ flex: 1, backgroundColor: 'transparent' }}>
       <View style={styles.container}>
         <ScrollView
           ref={scrollRef}
-          contentContainerStyle={{paddingTop: 0, paddingBottom: 120, alignItems: 'center' }}
+          contentContainerStyle={{paddingTop: 110, paddingBottom: 120, alignItems: 'center' }}
           showsVerticalScrollIndicator={false}
           refreshControl={
             <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
@@ -373,7 +373,7 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
   },
   container: {
-    marginTop: 105,
+    // marginTop: 110,
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
