@@ -229,7 +229,7 @@ export default function TabOneScreen() {
       const { data, error } = await supabase
         .from('profiles')
         .select('onboarding_completed')
-        .eq('id', session?.user?.id)
+        .eq('id', session?.user?.id ?? '')
         .single();
 
       if (error) throw error;

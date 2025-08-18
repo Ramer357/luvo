@@ -86,11 +86,11 @@ const AnimatedTab = ({
         <Animated.View style={[
           {
             height: 3,
-            backgroundColor: '#c93bfc',
+            backgroundColor: '#ffffffff',
             borderRadius: 2,
             marginTop: 4,
-            shadowColor: '#c93bfc',
-            shadowOffset: { width: 0, height: 2 },
+            shadowColor: '#ffffffff',
+            shadowOffset: { width: 0, height: 1},
             shadowOpacity: 0.6,
             shadowRadius: 4,
           },
