@@ -227,7 +227,7 @@ const StatCard = ({
 
   useEffect(() => {
     pulseOpacity.value = withRepeat(
-      withTiming(0.3, { duration: 2000 }),
+      withTiming(0.3, { duration: 1000 }),
       -1,
       true
     );

@@ -1,4 +1,4 @@
-import { ActivityIndicator, StyleSheet, Dimensions, Image, FlatList, ScrollView, TouchableOpacity, TouchableWithoutFeedback, Animated, Easing, RefreshControl, Modal } from 'react-native';
+import { ActivityIndicator, StyleSheet, Dimensions, Image, FlatList, ScrollView, TouchableOpacity, TouchableWithoutFeedback, Animated as RNAnimated, Easing, RefreshControl, Modal, Pressable } from 'react-native';
 import EditScreenInfo from '@/components/EditScreenInfo';
 import { Text, View } from '@/components/Themed';
 import { Button } from 'react-native-elements';
@@ -21,7 +21,9 @@ import Colors from '@/constants/Colors';
 import UserComponent from '@/components/UserComponent';
 import { Tables } from '@/types/types';
 import { LinearGradient } from 'expo-linear-gradient';
-
+import { useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
+import Animated from 'react-native-reanimated';
+import useVoteTheme, { useGetVotes } from '@/api/theme_votes';
 type Profile = Tables<'profiles'>;
 type PostType = Tables<"posts">
 type PostWithProfile = PostType & {profiles: Profile};
@@ -37,15 +39,80 @@ export default function WeeklyTheme() {
   const [upvotedPosts, setUpvotedPosts] = useState<{ [key: string]: boolean }>({});
   const [downvotedPosts, setDownvotedPosts] = useState<{ [key: string]: boolean }>({});
   // const [savedPosts, setSavedPosts] = useState<{ [key: string]: boolean }>({});
+  const [hasVoted, setHasVoted] = useState<boolean>(false);
+  const [votingModalVisible, setVotingModalVisible] = useState<boolean>(false);
+  const [selectedTheme, setSelectedTheme] = useState<string>();
+  const [currentVotes, setCurrentVotes] = useState<{[key: string]: number}>({});
   const [updatePending, setUpdatePending] = useState(false);
-  const scaleAnim = useRef(new Animated.Value(0)).current;
-  const opacityAnim = useRef(new Animated.Value(0)).current;
+  const scaleAnim = useRef(new RNAnimated.Value(0)).current;
+  const opacityAnim = useRef(new RNAnimated.Value(0)).current;
   const { mutate: savePost } = useSavePost();
   const { mutate: unsavePost } = useUnSavePost();
   const { data: savedPosts, error } = useGetSaved();
   const [refreshing, setRefreshing] = useState(false);
   const [leaderboardVisible, setLeaderboardVisible] = useState(false);
   const lastThemeRef = useRef(getCurrentTheme()[0]);
+
+
+
+  const themeAnimations = Array.from({length: 5}, (_, i) => 
+    ({
+      translateY: useSharedValue(40),
+      opacity: useSharedValue(0),
+      scale: useSharedValue(0.8),
+    })
+  );
+  const triggerThemeAnimations = () => {
+    themeAnimations.forEach((anim, i) => {
+      // Reset to initial state
+      anim.translateY.value = 40;
+      anim.opacity.value = 0;
+      anim.scale.value = 0.8;
+
+      // Animate with stagger
+      anim.translateY.value = withDelay(
+        i * 120, // Slightly faster
+        withSpring(0, { damping: 15, stiffness: 200 })
+      );
+      anim.opacity.value = withDelay(
+        i * 120,
+        withTiming(1, { duration: 500 })
+      );
+      anim.scale.value = withDelay(
+        i * 120,
+        withSpring(1, { damping: 12, stiffness: 400 })
+      );
+    });
+  };
+
+  useEffect(() => {
+    if (votingModalVisible) {
+      // Small delay to ensure modal is fully visible
+      setTimeout(triggerThemeAnimations, 100);
+    }
+  }, [votingModalVisible]);
+
+  const themeStyles = themeAnimations.map((anim) =>
+    useAnimatedStyle(() => ({
+      transform: [
+        { translateY: anim.translateY.value },
+        { scale: anim.scale.value }
+      ],
+      opacity: anim.opacity.value,
+    }))
+  );
+
+  const nextWeekThemes = [
+  { id: 'streetwear', name: 'Streetwear', emoji: '🔥' },
+  { id: 'vintage', name: 'Vintage Vibes', emoji: '✨' },
+  { id: 'business', name: 'Business Casual', emoji: '💼' },
+  { id: 'party', name: 'Party Ready', emoji: '🎉' },
+  { id: 'minimalist', name: 'Minimalist', emoji: '🤍' },
+];
+  const {mutate: voteTheme, error: voteError} = useVoteTheme();
+  nextWeekThemes.forEach((theme) => {
+    const {data: voteCount} = useGetVotes(theme.id);
+  })
 
   useEffect(() => {
     const channel = supabase
@@ -105,14 +172,14 @@ export default function WeeklyTheme() {
     scaleAnim.setValue(0);
     opacityAnim.setValue(1);
 
-    Animated.parallel([
-      Animated.timing(scaleAnim, {
+    RNAnimated.parallel([
+      RNAnimated.timing(scaleAnim, {
         toValue: 1,
         duration: 300,
         easing: Easing.out(Easing.ease),
         useNativeDriver: true,
       }),
-      Animated.timing(opacityAnim, {
+      RNAnimated.timing(opacityAnim, {
         toValue: 0,
         duration: 700,
         delay: 200,
@@ -121,40 +188,30 @@ export default function WeeklyTheme() {
     ]).start();
   };
 
-  const handleUpvote = async (postId: string, currentCount: number | null) => {
-    if (updatePending) return;
-
-    const alreadyUpvoted = upvotedPosts[postId];
-    const safeCount = currentCount ?? 0;
-    const newCount = alreadyUpvoted ? Math.max(safeCount - 1, 0) : safeCount + 1;
-
-    const updatedUpvotedPosts = { ...upvotedPosts, [postId]: !alreadyUpvoted };
-    setUpvotedPosts(updatedUpvotedPosts);
-    await AsyncStorage.setItem('upvotedPosts', JSON.stringify(updatedUpvotedPosts));
-
-    setPosts(prev =>
-      prev.map(post =>
-        post.id === postId ? { ...post, upVote: newCount } : post
-      )
-    );
-
-    setUpdatePending(true);
-    const { error } = await supabase
-      .from('posts')
-      .update({ upVote: newCount })
-      .eq('id', postId);
-    setUpdatePending(false);
-
-    if (error) {
-      setUpvotedPosts(prev => ({ ...prev, [postId]: alreadyUpvoted }));
-      setPosts(prev =>
-        prev.map(post =>
-          post.id === postId ? { ...post, upVote: safeCount } : post
-        )
-      );
-      await AsyncStorage.setItem('upvotedPosts', JSON.stringify({ ...upvotedPosts, [postId]: alreadyUpvoted }));
+  const handleVote = () => {
+    if(!selectedTheme || !session?.user.id) return;
+    voteTheme({theme_id: selectedTheme});
+    if(!voteError){
+      setHasVoted(true);
+      setCurrentVotes(prev => ({
+        ...prev,
+        [selectedTheme]: (prev[selectedTheme] || 0) + 1
+      }));
+      setVotingModalVisible(false);
+      Toast.show({
+        type: 'success',
+        text1: 'Vote submitted!',
+        text2: 'Thanks for helping choose next week\'s theme 🎉'
+      });
+    } else {
+      Toast.show({
+        type: 'error',
+        text1: 'Failed to submit vote',
+        text2: 'Please try again later'
+      });
     }
-  };
+
+  } 
 
   const leaderboard = useMemo(() => {
     const userMap: { [userId: string]: {profile: Profile, score: number } } = {};
@@ -508,31 +565,136 @@ export default function WeeklyTheme() {
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
         }
       >
-      <View style={styles.themeContainer}>
-          <LinearGradient
-            colors={[Colors.light.tint, 'rgba(0, 102, 204, 0.4)' ]}
-            end ={{x: 0.2, y: 2}}
-            style={{...StyleSheet.absoluteFillObject, borderRadius: 20}}
+        <Pressable style={styles.themeContainer} onPress={() => setLeaderboardVisible(true)}>
+            <LinearGradient
+              colors={[Colors.light.tint, 'rgba(0, 102, 204, 0.4)' ]}
+              end ={{x: 0.2, y: 2}}
+              style={{...StyleSheet.absoluteFillObject, borderRadius: 20}}
+            />
+          <View style={styles.themeHeader}>
+            <View style={styles.themeWeek}>
+              <Feather name='calendar' color={'white'} size={18} style={{marginRight: 12, fontWeight: '600'}} />
+              <Text style={{fontSize: 16, fontWeight: '600'}}>Week {getCurrentTheme()[1]}</Text>
+            </View>
+            <View style={{backgroundColor: 'transparent', flexDirection: 'row', justifyContent: 'center', alignItems: "center", height: 24, alignSelf: 'center'}}>
+              <Ionicons name='trophy-outline' color={'yellow'} size={18} style={{marginRight: 8}} />
+              <Text style={{fontSize: 16, fontWeight: '500'}}>OOTW</Text>
+            </View>
+          </View>
+          <View style={styles.themeTitle}>
+            <Text style={{fontSize: 24, fontWeight: '500', marginTop: 16}}>Theme: {getCurrentTheme()[0]}</Text>
+            <Text style={{marginTop: 16, fontSize: 15}}>Share your best {getCurrentTheme()[0]} outfits and compete for outfit of the week!</Text>
+          </View>
+          <View style={styles.currentWinner}>
+            <UserComponent user={leaderboard[0].profile } avatarSize={40} usernameFontSize={24} weeklyTheme likes={leaderboard[0].score} />
+            <Ionicons name='trophy-outline' color={'yellow'} size={24} style={{marginRight: 8}} />
+          </View>
+
+          <LinearGradient 
+            colors={[Colors.light.tint, 'red']}
+            end={{x: 0.5, y: 0.2}}
           />
-        <View style={styles.themeHeader}>
-          <View style={styles.themeWeek}>
-            <Feather name='calendar' color={'white'} size={18} style={{marginRight: 12, fontWeight: '600'}} />
-            <Text style={{fontSize: 16, fontWeight: '600'}}>Week {getCurrentTheme()[1]}</Text>
+          <Pressable style={styles.voteButton}
+            onPress={(e) => {
+              e.stopPropagation();
+              setVotingModalVisible(true);
+            }}
+            disabled={hasVoted}
+          >
+            <LinearGradient
+              colors={hasVoted ? ['#4CAF50', '#45a049'] : ['#FF6B6B', '#FF5252']}
+              style={{...StyleSheet.absoluteFillObject, borderRadius: 8}}
+            />
+            <View style={styles.voteButtonContent}>
+              <Ionicons name='heart' size={20} color={'white'} style={{marginRight: 8}} />
+              <Text style={styles.voteButtonText}>{hasVoted ? 'Thank you for voting!' : 'Vote for the next theme!'}</Text>
+            </View>
+          </Pressable>
+        </Pressable>
+
+        <Modal
+          visible={votingModalVisible}
+          animationType="slide"
+          transparent
+          onRequestClose={() => setVotingModalVisible(false)}
+        >
+
+          <View style={styles.modalOverlay}>
+            <BlurView intensity={20} tint="dark" style={StyleSheet.absoluteFillObject} />
+            <View style={styles.votingModalContainer}>
+              <LinearGradient
+                colors={['rgba(137, 0, 185, 0.2)', 'rgba(0, 0, 0, 0.8)']}
+                style={styles.votingModalGradient}
+              >
+                <View style={styles.votingHeader}>
+                  <Text style={styles.votingTitle}>🗳️ Vote for Next Week's Theme</Text>
+                  <Text style={styles.votingSubtitle}>Help decide what theme comes next!</Text>
+                </View>
+
+                <ScrollView style={styles.themesContainer} showsVerticalScrollIndicator={false}>
+                  {nextWeekThemes.map((theme,i) => (
+                    <Animated.View key={theme.id}
+                      style={themeStyles[i]}
+                    >
+                      <Pressable
+                        key={theme.id}
+                        style={[
+                          styles.themeOption,
+                          selectedTheme === theme.id && styles.selectedThemeOption
+                        ]}
+                        onPress={() => {
+                          if(selectedTheme === theme.id) setSelectedTheme('')
+                          else setSelectedTheme(theme.id);
+                        }}
+                      >
+                        <View style={styles.themeOptionContent}>
+                          <Text style={styles.themeEmoji}>{theme.emoji}</Text>
+                          <View style={styles.themeInfo}>
+                            <Text style={styles.themeName}>{theme.name}</Text>
+                            <Text style={styles.voteCount}>{currentVotes[theme.id] || 0} votes</Text>
+                          </View>
+                          {selectedTheme === theme.id && (
+                            <Ionicons name="checkmark-circle" size={24} color="#4CAF50" />
+                          )}
+                        </View>
+                      </Pressable>
+                    </Animated.View>
+                  ))}
+                </ScrollView>
+
+                <View style={styles.votingActions}>
+                  <Pressable
+                    style={[styles.actionButton, styles.cancelButton]}
+                    onPress={() => {
+                      setVotingModalVisible(false)
+                      setSelectedTheme('');
+                    }}
+                  >
+                    <Text style={styles.cancelButtonText}>Cancel</Text>
+                  </Pressable>
+                  
+                  <Pressable
+                    style={[
+                      styles.actionButton, 
+                      styles.submitButton,
+                      !selectedTheme && styles.disabledButton
+                    ]}
+                    onPress={handleVote}
+                    disabled={!selectedTheme}
+                  >
+                    <LinearGradient
+                      colors={selectedTheme ? [Colors.light.tint, '#FF6B6B'] : ['#666', '#555']}
+                      style={styles.submitButtonGradient}
+                    >
+                      <Text style={styles.submitButtonText}>Submit Vote</Text>
+                    </LinearGradient>
+                  </Pressable>
+                </View>
+              </LinearGradient>
+            </View>
           </View>
-          <View style={{backgroundColor: 'transparent', flexDirection: 'row', justifyContent: 'center', alignItems: "center", height: 24, alignSelf: 'center'}}>
-            <Ionicons name='trophy-outline' color={'yellow'} size={18} style={{marginRight: 8}} />
-            <Text style={{fontSize: 16, fontWeight: '500'}}>OOTW</Text>
-          </View>
-        </View>
-        <View style={styles.themeTitle}>
-          <Text style={{fontSize: 24, fontWeight: '500', marginTop: 16}}>Theme: {getCurrentTheme()[0]}</Text>
-          <Text style={{marginTop: 16, fontSize: 15}}>Share your best {getCurrentTheme()[0]} outfits and compete for outfit of the week!</Text>
-        </View>
-        <View style={styles.currentWinner}>
-          <UserComponent user={leaderboard[0].profile } avatarSize={40} usernameFontSize={24} weeklyTheme likes={leaderboard[0].score} />
-          <Ionicons name='trophy-outline' color={'yellow'} size={24} style={{marginRight: 8}} />
-        </View>
-      </View>
+        </Modal>
+
         {posts.map((post) => (
           <Post key={post.id} post={post} avatarSize={56} usernameFontSize={24}  />
           // <View key={post.id?.toString() ?? Math.random().toString()} style={styles.card}>
@@ -629,7 +791,7 @@ const styles = StyleSheet.create({
   themeContainer:{
     backgroundColor: Colors.light.tint,
     width: '90%',
-    aspectRatio: 1.35,
+    aspectRatio: 1.1,
     borderRadius: 20,
     padding: 24,
   },
@@ -738,15 +900,158 @@ const styles = StyleSheet.create({
     marginRight: 20,
   },
   voteButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 25,
+    marginTop: 16,
+    width: '100%',
+    aspectRatio: 6,
+    borderRadius: 8,
     justifyContent: 'center',
     alignItems: 'center',
+    overflow: 'hidden'
   },
-  voteCount: {
-    fontSize: 20,
+  voteButtonContent: {
+    backgroundColor: 'transparent',
+    flexDirection: 'row',
+    alignItems: 'center'
+  },
+  voteButtonText:{
+    color: 'white',
+    fontWeight: '500',
+    fontSize: 16,
+    shadowOpacity: 0.5,
+    shadowRadius: 1,
+    shadowOffset: {width: 1, height: 0.1}
+  },
+modalOverlay: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+  },
+  
+  votingModalContainer: {
+    width: '90%',
+    maxHeight: '80%',
+    borderRadius: 24,
+    overflow: 'hidden',
+  },
+  
+  votingModalGradient: {
+    padding: 24,
+  },
+  
+  votingHeader: {
+    alignItems: 'center',
+    marginBottom: 24,
+    backgroundColor: 'transparent'
+  },
+  
+  votingTitle: {
+    color: 'white',
+    fontSize: 22,
     fontWeight: 'bold',
-    marginHorizontal: 8,
+    textAlign: 'center',
+    marginBottom: 8,
+  },
+  
+  votingSubtitle: {
+    color: 'rgba(255, 255, 255, 0.8)',
+    fontSize: 16,
+    textAlign: 'center',
+  },
+  
+  themesContainer: {
+    maxHeight: 300,
+    marginBottom: 24,
+  },
+  
+  themeOption: {
+    // backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    borderRadius: 16,
+    marginBottom: 12,
+    borderWidth: 2,
+    borderColor: 'transparent',
+  },
+  
+  selectedThemeOption: {
+    borderColor: '#4CAF50',
+    backgroundColor: 'rgba(76, 175, 80, 0.2)',
+  },
+  
+  themeOptionContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 16,
+    borderRadius: 16,
+  },
+  
+  themeEmoji: {
+    fontSize: 32,
+    marginRight: 16,
+  },
+  
+  themeInfo: {
+    flex: 1,
+  },
+  
+  themeName: {
+    color: 'white',
+    fontSize: 18,
+    fontWeight: '600',
+    marginBottom: 4,
+  },
+  
+  voteCount: {
+    color: 'rgba(255, 255, 255, 0.7)',
+    fontSize: 14,
+  },
+  
+  votingActions: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  
+  actionButton: {
+    flex: 1,
+    borderRadius: 16,
+    overflow: 'hidden',
+  },
+  
+  cancelButton: {
+    backgroundColor: 'rgba(255,0,0,0.3)',
+    height: 50,
+    paddingVertical: 16,
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
+  
+  cancelButtonText: {
+    color: 'white',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  
+  submitButton: {
+    alignItems: 'center',
+    flex: 1,
+    overflow: 'hidden',
+    borderRadius: 16,
+  },
+  
+  submitButtonGradient: {
+    paddingVertical: 16,
+    paddingHorizontal: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    width: '100%',
+  },
+  
+  submitButtonText: {
+    color: 'white',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  
+  disabledButton: {
+    opacity: 0.5,
   },
 });
