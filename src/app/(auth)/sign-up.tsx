@@ -260,7 +260,7 @@ const SignUp = () => {
   };
 
   return (
-    <ScrollView>
+    <ScrollView showsVerticalScrollIndicator={false}>
     <SafeAreaView style={styles.container}>
       <Stack.Screen options={{ headerShown: false }} />
 

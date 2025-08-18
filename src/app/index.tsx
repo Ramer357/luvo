@@ -15,7 +15,7 @@ const index = () => {
         return <Redirect href={'/(user)'} />
     }
     const getStarted = () => {
-        router.push('/(auth)/sign-in');
+        router.push('/(auth)/intro');
     }
     return (
         <ImageBackground
@@ -26,7 +26,7 @@ const index = () => {
             <View style={{ flex: 1 }}>
                 <View style={{ justifyContent: 'space-around', padding: 10, flexDirection: 'row', bottom: -700 }}>
                     <TouchableOpacity style={{ backgroundColor: "black", alignItems: "center", justifyContent: "center", height: 60, width: 350, borderRadius: 30,shadowColor: "black",shadowOffset: { width: 0, height: 7 },shadowOpacity: 0.55,elevation: 2 }} onPress={getStarted}>
-                        <Text style={{ fontWeight: '500', fontSize: 20, color: 'white' }}>Get Started</Text>
+                        <Text style={{ fontWeight: '500', fontSize: 20, color: 'white' }}>Let's go!</Text>
                     </TouchableOpacity>
                 </View>
             </View>

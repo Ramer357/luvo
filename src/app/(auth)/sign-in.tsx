@@ -35,6 +35,7 @@ const SignIn = () => {
     const [emailFocused, setEmailFocused] = useState<boolean>(false);
     const [passwordFocused, setPasswordFocused] = useState<boolean>(false);
     const [errors, setErrors] = useState<{ email?: string, password?: string }>({});
+    const shineAnimation = useRef(new Animated.Value(0)).current;
 
     const router = useRouter();
 
@@ -111,6 +112,19 @@ const SignIn = () => {
                 animation();
             }, delay);
         };
+
+        const createShineAnimation = () => {
+            Animated.loop(
+                Animated.timing(shineAnimation, {
+                    toValue: 1,
+                    duration: 3000,
+                    easing: Easing.linear,
+                    useNativeDriver: false, // We need this false for border colors
+                })
+            ).start();
+        };
+
+        createShineAnimation();
 
         // Start all floating animations with different delays, ranges, and durations
         createSmoothFloatingAnimation(float1, 0, 20, 4000);      // 4 second cycle
@@ -226,344 +240,344 @@ const SignIn = () => {
     return (
         <SafeAreaView style={styles.container}>
             <Stack.Screen options={{ headerShown: false }} />
-            
+
             <ScrollView showsVerticalScrollIndicator={false}>
-            {/* Enhanced Background with Multiple Layers */}
-            <View style={styles.floatingElements}>
-                <Animated.View
-                    style={[
-                        styles.floatingShape,
-                        styles.shape1,
-                        {
-                            transform: [
-                                { translateY: float1 },
-                                {
-                                    rotate: rotate1.interpolate({
-                                        inputRange: [0, 1],
-                                        outputRange: ['0deg', '360deg'],
-                                    })
-                                }
-                            ]
-                        }
-                    ]}
-                />
-                <Animated.View
-                    style={[
-                        styles.floatingShape,
-                        styles.shape2,
-                        {
-                            transform: [
-                                { translateX: float2 },
-                                {
-                                    translateY: float2.interpolate({
-                                        inputRange: [-15, 15],
-                                        outputRange: [10, -10],
-                                    })
-                                }
-                            ]
-                        }
-                    ]}
-                />
-                <Animated.View
-                    style={[
-                        styles.floatingShape,
-                        styles.shape3,
-                        {
-                            transform: [
-                                { translateY: float3 },
-                                {
-                                    rotate: rotate2.interpolate({
-                                        inputRange: [0, 1],
-                                        outputRange: ['360deg', '0deg'],
-                                    })
-                                }
-                            ]
-                        }
-                    ]}
-                />
-                <Animated.View
-                    style={[
-                        styles.floatingShape,
-                        styles.shape4,
-                        {
-                            transform: [
-                                {
-                                    translateX: float4.interpolate({
-                                        inputRange: [-18, 18],
-                                        outputRange: [-10, 10],
-                                    })
-                                },
-                                { translateY: float4 }
-                            ]
-                        }
-                    ]}
-                />
+                {/* Enhanced Background with Multiple Layers */}
+                <View style={styles.floatingElements}>
+                    <Animated.View
+                        style={[
+                            styles.floatingShape,
+                            styles.shape1,
+                            {
+                                transform: [
+                                    { translateY: float1 },
+                                    {
+                                        rotate: rotate1.interpolate({
+                                            inputRange: [0, 1],
+                                            outputRange: ['0deg', '360deg'],
+                                        })
+                                    }
+                                ]
+                            }
+                        ]}
+                    />
+                    <Animated.View
+                        style={[
+                            styles.floatingShape,
+                            styles.shape2,
+                            {
+                                transform: [
+                                    { translateX: float2 },
+                                    {
+                                        translateY: float2.interpolate({
+                                            inputRange: [-15, 15],
+                                            outputRange: [10, -10],
+                                        })
+                                    }
+                                ]
+                            }
+                        ]}
+                    />
+                    <Animated.View
+                        style={[
+                            styles.floatingShape,
+                            styles.shape3,
+                            {
+                                transform: [
+                                    { translateY: float3 },
+                                    {
+                                        rotate: rotate2.interpolate({
+                                            inputRange: [0, 1],
+                                            outputRange: ['360deg', '0deg'],
+                                        })
+                                    }
+                                ]
+                            }
+                        ]}
+                    />
+                    <Animated.View
+                        style={[
+                            styles.floatingShape,
+                            styles.shape4,
+                            {
+                                transform: [
+                                    {
+                                        translateX: float4.interpolate({
+                                            inputRange: [-18, 18],
+                                            outputRange: [-10, 10],
+                                        })
+                                    },
+                                    { translateY: float4 }
+                                ]
+                            }
+                        ]}
+                    />
 
-                {/* Additional smaller floating particles */}
-                <Animated.View
-                    style={[
-                        styles.floatingParticle,
-                        styles.particle1,
-                        {
-                            transform: [
-                                {
-                                    translateY: float1.interpolate({
-                                        inputRange: [-20, 20],
-                                        outputRange: [30, -30],
-                                    })
-                                }
-                            ]
-                        }
-                    ]}
-                />
-                <Animated.View
-                    style={[
-                        styles.floatingParticle,
-                        styles.particle2,
-                        {
-                            transform: [
-                                {
-                                    translateX: float2.interpolate({
-                                        inputRange: [-15, 15],
-                                        outputRange: [20, -20],
-                                    })
-                                }
-                            ]
-                        }
-                    ]}
-                />
-                <Animated.View
-                    style={[
-                        styles.floatingParticle,
-                        styles.particle3,
-                        {
-                            transform: [
-                                {
-                                    translateY: float3.interpolate({
-                                        inputRange: [-25, 25],
-                                        outputRange: [-15, 15],
-                                    })
-                                }
-                            ]
-                        }
-                    ]}
-                />
-            </View>
+                    {/* Additional smaller floating particles */}
+                    <Animated.View
+                        style={[
+                            styles.floatingParticle,
+                            styles.particle1,
+                            {
+                                transform: [
+                                    {
+                                        translateY: float1.interpolate({
+                                            inputRange: [-20, 20],
+                                            outputRange: [30, -30],
+                                        })
+                                    }
+                                ]
+                            }
+                        ]}
+                    />
+                    <Animated.View
+                        style={[
+                            styles.floatingParticle,
+                            styles.particle2,
+                            {
+                                transform: [
+                                    {
+                                        translateX: float2.interpolate({
+                                            inputRange: [-15, 15],
+                                            outputRange: [20, -20],
+                                        })
+                                    }
+                                ]
+                            }
+                        ]}
+                    />
+                    <Animated.View
+                        style={[
+                            styles.floatingParticle,
+                            styles.particle3,
+                            {
+                                transform: [
+                                    {
+                                        translateY: float3.interpolate({
+                                            inputRange: [-25, 25],
+                                            outputRange: [-15, 15],
+                                        })
+                                    }
+                                ]
+                            }
+                        ]}
+                    />
+                </View>
 
-            <KeyboardAvoidingView
-                behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-                style={styles.keyboardContainer}
-            >
-                <Animated.View
-                    style={[
-                        styles.contentContainer,
-                        {
-                            opacity: fadeAnim,
-                            transform: [{ translateY: slideAnim }],
-                        }
-                    ]}
+                <KeyboardAvoidingView
+                    behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+                    style={styles.keyboardContainer}
                 >
-                    {/* Enhanced Header with Fashion Theme */}
-                    <BlurView intensity={25} tint="dark" style={styles.headerContainer}>
-                        <LinearGradient
-                            colors={['rgba(137, 0, 185, 0.4)', 'rgba(179, 71, 209, 0.2)', 'transparent']}
-                            style={styles.headerGradient}
-                        >
-                            {/* Fashion Icon */}
-                            <View style={styles.fashionIconContainer}>
-                                <LinearGradient
-                                    colors={['#8900b9', '#b347d1', '#d17de5']}
-                                    style={styles.fashionIconGradient}
-                                >
-                                    <MaterialIcons name="checkroom" size={48} color="white" />
-                                </LinearGradient>
-                            </View>
-
-                            {/* Welcome Text */}
-                            <Text style={styles.welcomeTitle}>Welcome Back</Text>
-                            <Text style={styles.welcomeSubtitle}>
-                                to the #1 fashion social network
-                            </Text>
-
-                            {/* Decorative Elements */}
-                            <View style={styles.decorativeContainer}>
-                                <View style={styles.decorativeLine} />
-                                <Text style={styles.decorativeText}>OWN IT. WEAR IT SHARE IT.</Text>
-                                <View style={styles.decorativeLine} />
-                            </View>
-                        </LinearGradient>
-                    </BlurView>
-
-                    {/* Rest of your form remains the same */}
-                    <View style={styles.formContainer}>
-                        {/* Email Input */}
-                        <Animated.View
-                            style={[
-                                styles.inputContainer,
-                                emailFocused && styles.inputContainerFocused,
-                                errors.email && styles.inputContainerError,
-                                { transform: [{ translateX: emailShakeAnim }] }
-                            ]}
-                        >
-                            <BlurView intensity={15} tint="light" style={styles.inputBlur}>
-                                <FontAwesome
-                                    name='envelope'
-                                    size={20}
-                                    color={emailFocused ? Colors.light.tint : '#ffffffff'}
-                                    style={styles.inputIcon}
-                                />
-                                <View style={styles.separator} />
-                                <TextInput
-                                    placeholder='Email Address'
-                                    value={email}
-                                    onChangeText={(text) => {
-                                        setEmail(text);
-                                        clearError('email');
-                                    }}
-                                    onFocus={() => {
-                                        setEmailFocused(true);
-                                        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                                    }}
-                                    onBlur={() => setEmailFocused(false)}
-                                    style={styles.textInput}
-                                    placeholderTextColor={'#666'}
-                                    keyboardType="email-address"
-                                    autoCapitalize="none"
-                                    autoCorrect={false}
-                                    returnKeyType="next"
-                                />
-                                {email.trim() && (
-                                    <TouchableOpacity
-                                        onPress={() => setEmail('')}
-                                        style={styles.clearButton}
+                    <Animated.View
+                        style={[
+                            styles.contentContainer,
+                            {
+                                opacity: fadeAnim,
+                                transform: [{ translateY: slideAnim }],
+                            }
+                        ]}
+                    >
+                        {/* Enhanced Header with Fashion Theme */}
+                        <BlurView intensity={25} tint="dark" style={styles.headerContainer}>
+                            <LinearGradient
+                                colors={['rgba(137, 0, 185, 0.4)', 'rgba(179, 71, 209, 0.2)', 'transparent']}
+                                style={styles.headerGradient}
+                            >
+                                {/* Fashion Icon */}
+                                <View style={styles.fashionIconContainer}>
+                                    <LinearGradient
+                                        colors={['#8900b9', '#b347d1', '#d17de5']}
+                                        style={styles.fashionIconGradient}
                                     >
-                                        <Ionicons name="close-circle" size={20} color="#ffffffff" />
-                                    </TouchableOpacity>
-                                )}
-                            </BlurView>
-                        </Animated.View>
+                                        <MaterialIcons name="checkroom" size={48} color="white" />
+                                    </LinearGradient>
+                                </View>
 
-                        {errors.email && (
-                            <Animated.View style={styles.errorContainer}>
-                                <MaterialIcons name="error-outline" size={16} color="#ff4444" />
-                                <Text style={styles.errorText}>{errors.email}</Text>
+                                {/* Welcome Text */}
+                                <Text style={styles.welcomeTitle}>Welcome Back</Text>
+                                <Text style={styles.welcomeSubtitle}>
+                                    to the #1 fashion social network
+                                </Text>
+
+                                {/* Decorative Elements */}
+                                <View style={styles.decorativeContainer}>
+                                    <View style={styles.decorativeLine} />
+                                    <Text style={styles.decorativeText}>OWN IT. WEAR IT SHARE IT.</Text>
+                                    <View style={styles.decorativeLine} />
+                                </View>
+                            </LinearGradient>
+                        </BlurView>
+
+                        {/* Rest of your form remains the same */}
+                        <View style={styles.formContainer}>
+                            {/* Email Input */}
+                            <Animated.View
+                                style={[
+                                    styles.inputContainer,
+                                    emailFocused && styles.inputContainerFocused,
+                                    errors.email && styles.inputContainerError,
+                                    { transform: [{ translateX: emailShakeAnim }] }
+                                ]}
+                            >
+                                <BlurView intensity={15} tint="light" style={styles.inputBlur}>
+                                    <FontAwesome
+                                        name='envelope'
+                                        size={20}
+                                        color={emailFocused ? Colors.light.tint : '#ffffffff'}
+                                        style={styles.inputIcon}
+                                    />
+                                    <View style={styles.separator} />
+                                    <TextInput
+                                        placeholder='Email Address'
+                                        value={email}
+                                        onChangeText={(text) => {
+                                            setEmail(text);
+                                            clearError('email');
+                                        }}
+                                        onFocus={() => {
+                                            setEmailFocused(true);
+                                            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                                        }}
+                                        onBlur={() => setEmailFocused(false)}
+                                        style={styles.textInput}
+                                        placeholderTextColor={'#666'}
+                                        keyboardType="email-address"
+                                        autoCapitalize="none"
+                                        autoCorrect={false}
+                                        returnKeyType="next"
+                                    />
+                                    {email.trim() && (
+                                        <TouchableOpacity
+                                            onPress={() => setEmail('')}
+                                            style={styles.clearButton}
+                                        >
+                                            <Ionicons name="close-circle" size={20} color="#ffffffff" />
+                                        </TouchableOpacity>
+                                    )}
+                                </BlurView>
                             </Animated.View>
-                        )}
 
-                        {/* Password Input */}
-                        <Animated.View
-                            style={[
-                                styles.inputContainer,
-                                passwordFocused && styles.inputContainerFocused,
-                                errors.password && styles.inputContainerError,
-                                { transform: [{ translateX: passwordShakeAnim }] }
-                            ]}
-                        >
-                            <BlurView intensity={15} tint="light" style={styles.inputBlur}>
-                                <FontAwesome
-                                    name='lock'
-                                    size={22}
-                                    color={passwordFocused ? Colors.light.tint : '#ffffffff'}
-                                    style={styles.inputIcon}
-                                />
-                                <View style={styles.separator} />
-                                <TextInput
-                                    placeholder='Password'
-                                    value={password}
-                                    secureTextEntry={!passShown}
-                                    onChangeText={(text) => {
-                                        setPassword(text);
-                                        clearError('password');
-                                    }}
-                                    onFocus={() => {
-                                        setPasswordFocused(true);
-                                        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                                    }}
-                                    onBlur={() => setPasswordFocused(false)}
-                                    style={styles.textInput}
-                                    placeholderTextColor={'#666'}
-                                    returnKeyType="done"
-                                    onSubmitEditing={handleLogIn}
-                                />
-                                <TouchableOpacity
-                                    onPress={togglePasswordVisibility}
-                                    style={styles.eyeButton}
-                                >
-                                    <Entypo
-                                        name={passShown ? 'eye' : 'eye-with-line'}
+                            {errors.email && (
+                                <Animated.View style={styles.errorContainer}>
+                                    <MaterialIcons name="error-outline" size={16} color="#ff4444" />
+                                    <Text style={styles.errorText}>{errors.email}</Text>
+                                </Animated.View>
+                            )}
+
+                            {/* Password Input */}
+                            <Animated.View
+                                style={[
+                                    styles.inputContainer,
+                                    passwordFocused && styles.inputContainerFocused,
+                                    errors.password && styles.inputContainerError,
+                                    { transform: [{ translateX: passwordShakeAnim }] }
+                                ]}
+                            >
+                                <BlurView intensity={15} tint="light" style={styles.inputBlur}>
+                                    <FontAwesome
+                                        name='lock'
                                         size={22}
                                         color={passwordFocused ? Colors.light.tint : '#ffffffff'}
+                                        style={styles.inputIcon}
                                     />
-                                </TouchableOpacity>
-                            </BlurView>
-                        </Animated.View>
-
-                        {errors.password && (
-                            <Animated.View style={styles.errorContainer}>
-                                <MaterialIcons name="error-outline" size={16} color="#ff4444" />
-                                <Text style={styles.errorText}>{errors.password}</Text>
+                                    <View style={styles.separator} />
+                                    <TextInput
+                                        placeholder='Password'
+                                        value={password}
+                                        secureTextEntry={!passShown}
+                                        onChangeText={(text) => {
+                                            setPassword(text);
+                                            clearError('password');
+                                        }}
+                                        onFocus={() => {
+                                            setPasswordFocused(true);
+                                            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                                        }}
+                                        onBlur={() => setPasswordFocused(false)}
+                                        style={styles.textInput}
+                                        placeholderTextColor={'#666'}
+                                        returnKeyType="done"
+                                        onSubmitEditing={handleLogIn}
+                                    />
+                                    <TouchableOpacity
+                                        onPress={togglePasswordVisibility}
+                                        style={styles.eyeButton}
+                                    >
+                                        <Entypo
+                                            name={passShown ? 'eye' : 'eye-with-line'}
+                                            size={22}
+                                            color={passwordFocused ? Colors.light.tint : '#ffffffff'}
+                                        />
+                                    </TouchableOpacity>
+                                </BlurView>
                             </Animated.View>
-                        )}
 
-                        {/* Forgot Password */}
-                        <TouchableOpacity style={styles.forgotPasswordContainer}>
-                            <Text style={styles.forgotPasswordText}>Forgot Password?</Text>
-                        </TouchableOpacity>
-                    </View>
+                            {errors.password && (
+                                <Animated.View style={styles.errorContainer}>
+                                    <MaterialIcons name="error-outline" size={16} color="#ff4444" />
+                                    <Text style={styles.errorText}>{errors.password}</Text>
+                                </Animated.View>
+                            )}
 
-                    {/* Buttons */}
-                    <View style={styles.buttonSection}>
-                        {/* Sign In Button */}
-                        <TouchableOpacity
-                            onPress={handleLogIn}
-                            style={[styles.signInButton, loading && styles.signInButtonDisabled]}
-                            disabled={loading}
-                        >
-                            <LinearGradient
-                                colors={loading ? ['#999', '#777'] : [Colors.light.tint, '#b347d1']}
-                                style={styles.buttonGradient}
-                                start={{ x: 0, y: 0 }}
-                                end={{ x: 1, y: 1 }}
-                            >
-                                {loading ? (
-                                    <View style={styles.loadingContainer}>
-                                        <ActivityIndicator size="small" color="white" />
-                                        <Text style={styles.loadingText}>Signing In...</Text>
-                                    </View>
-                                ) : (
-                                    <Text style={styles.signInButtonText}>Sign In</Text>
-                                )}
-                            </LinearGradient>
-                        </TouchableOpacity>
-
-                        {/* Divider */}
-                        <View style={styles.dividerContainer}>
-                            <View style={styles.divider} />
-                            <Text style={styles.dividerText}>OR</Text>
-                            <View style={styles.divider} />
+                            {/* Forgot Password */}
+                            <TouchableOpacity style={styles.forgotPasswordContainer}>
+                                <Text style={styles.forgotPasswordText}>Forgot Password?</Text>
+                            </TouchableOpacity>
                         </View>
 
-                        {/* Google Sign-In Button */}
-                        <GoogleSignInButton
-                            onSuccess={() => {
-                                router.replace('/(user)');
-                            }}
-                        />
+                        {/* Buttons */}
+                        <View style={styles.buttonSection}>
+                            {/* Sign In Button */}
+                            <TouchableOpacity
+                                onPress={handleLogIn}
+                                style={[styles.signInButton, loading && styles.signInButtonDisabled]}
+                                disabled={loading}
+                            >
+                                <LinearGradient
+                                    colors={loading ? ['#999', '#777'] : [Colors.light.tint, '#b347d1']}
+                                    style={styles.buttonGradient}
+                                    start={{ x: 0, y: 0 }}
+                                    end={{ x: 1, y: 1 }}
+                                >
+                                    {loading ? (
+                                        <View style={styles.loadingContainer}>
+                                            <ActivityIndicator size="small" color="white" />
+                                            <Text style={styles.loadingText}>Signing In...</Text>
+                                        </View>
+                                    ) : (
+                                        <Text style={styles.signInButtonText}>Sign In</Text>
+                                    )}
+                                </LinearGradient>
+                            </TouchableOpacity>
 
-                        {/* Create Account Button */}
-                        <TouchableOpacity
-                            onPress={createNewAcc}
-                            style={styles.createAccountButton}
-                        >
-                            <BlurView intensity={15} tint="dark" style={styles.createAccountBlur}>
-                                <Text style={styles.createAccountText}>
-                                    Don't have an account? <Text style={styles.createAccountHighlight}>Sign Up</Text>
-                                </Text>
-                            </BlurView>
-                        </TouchableOpacity>
-                    </View>
-                </Animated.View>
-            </KeyboardAvoidingView>
+                            {/* Divider */}
+                            <View style={styles.dividerContainer}>
+                                <View style={styles.divider} />
+                                <Text style={styles.dividerText}>OR</Text>
+                                <View style={styles.divider} />
+                            </View>
+
+                            {/* Google Sign-In Button */}
+                            <GoogleSignInButton
+                                onSuccess={() => {
+                                    router.replace('/(user)');
+                                }}
+                            />
+
+                            {/* Create Account Button */}
+                            <TouchableOpacity
+                                onPress={createNewAcc}
+                                style={styles.createAccountButton}
+                            >
+                                <BlurView intensity={15} tint="dark" style={styles.createAccountBlur}>
+                                    <Text style={styles.createAccountText}>
+                                        Don't have an account? <Text style={styles.createAccountHighlight}>Sign Up</Text>
+                                    </Text>
+                                </BlurView>
+                            </TouchableOpacity>
+                        </View>
+                    </Animated.View>
+                </KeyboardAvoidingView>
             </ScrollView>
         </SafeAreaView>
     );
