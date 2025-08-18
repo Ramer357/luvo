@@ -525,7 +525,7 @@ export default function WeeklyTheme() {
           </View>
         </View>
         <View style={styles.themeTitle}>
-          <Text style={{fontSize: 24, fontWeight: '500', marginTop: 16}}>{getCurrentTheme()[0]}</Text>
+          <Text style={{fontSize: 24, fontWeight: '500', marginTop: 16}}>Theme: {getCurrentTheme()[0]}</Text>
           <Text style={{marginTop: 16, fontSize: 15}}>Share your best {getCurrentTheme()[0]} outfits and compete for outfit of the week!</Text>
         </View>
         <View style={styles.currentWinner}>
