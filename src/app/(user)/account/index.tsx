@@ -39,94 +39,27 @@ export default function TabTwoScreen() {
 
   // Fashion-themed animated background
   const FashionBackground = () => {
-    // Fashion elements: hangers, dress silhouettes, jewelry, accessories
-    const fashionElements = Array.from({ length: 15 }, (_, i) => ({
+    const particles = Array.from({ length: 12 }, (_, i) => ({
       id: i,
       left: Math.random() * width,
-      top: Math.random() * height,
-      size: Math.random() * 30 + 20,
-      animatedValue: new Animated.Value(0),
-      animatedOpacity: new Animated.Value(Math.random() * 0.2 + 0.1),
-      animatedRotation: new Animated.Value(0),
-      type: ['hanger', 'dress', 'jewelry', 'bow', 'heart'][Math.floor(Math.random() * 5)],
-      color: ['#8900b9', '#EC4899', '#8B5CF6', '#F59E0B', '#EF4444'][Math.floor(Math.random() * 5)],
-      duration: Math.random() * 5000 + 8000,
-      delay: Math.random() * 3000,
-    }));
-
-    // Floating fashion runway lines
-    const runwayLines = Array.from({ length: 6 }, (_, i) => ({
-      id: i,
-      animatedValue: new Animated.Value(0),
-      delay: i * 500,
-      width: Math.random() * 100 + 50,
+      top: Math.random() * 800,
+      size: Math.random() * 3 + 2,
+      animatedOpacity: new Animated.Value(Math.random() * 0.5 + 0.3),
+      color: ['#8900b9', '#EC4899', '#8B5CF6'][Math.floor(Math.random() * 3)],
     }));
 
     React.useEffect(() => {
-      // Animate fashion elements
-      fashionElements.forEach((element) => {
-        // Float animation
-        const floatAnimation = Animated.loop(
+      particles.forEach((particle) => {
+        // Simple flashing animation
+        const flashAnimation = Animated.loop(
           Animated.sequence([
-            Animated.timing(element.animatedValue, {
-              toValue: 1,
-              duration: element.duration,
+            Animated.timing(particle.animatedOpacity, {
+              toValue: 0.8,
+              duration: 2000,
               useNativeDriver: true,
             }),
-            Animated.timing(element.animatedValue, {
-              toValue: 0,
-              duration: element.duration,
-              useNativeDriver: true,
-            }),
-          ]),
-          { iterations: -1 }
-        );
-
-        // Opacity pulse
-        const opacityAnimation = Animated.loop(
-          Animated.sequence([
-            Animated.timing(element.animatedOpacity, {
-              toValue: 0.4,
-              duration: 4000,
-              useNativeDriver: true,
-            }),
-            Animated.timing(element.animatedOpacity, {
-              toValue: 0.1,
-              duration: 4000,
-              useNativeDriver: true,
-            }),
-          ]),
-          { iterations: -1 }
-        );
-
-        // Rotation animation
-        const rotateAnimation = Animated.loop(
-          Animated.timing(element.animatedRotation, {
-            toValue: 1,
-            duration: 15000,
-            useNativeDriver: true,
-          }),
-          { iterations: -1 }
-        );
-
-        setTimeout(() => {
-          floatAnimation.start();
-          opacityAnimation.start();
-          rotateAnimation.start();
-        }, element.delay);
-      });
-
-      // Animate runway lines
-      runwayLines.forEach((line) => {
-        const lineAnimation = Animated.loop(
-          Animated.sequence([
-            Animated.timing(line.animatedValue, {
-              toValue: 1,
-              duration: 8000,
-              useNativeDriver: true,
-            }),
-            Animated.timing(line.animatedValue, {
-              toValue: 0,
+            Animated.timing(particle.animatedOpacity, {
+              toValue: 0.2,
               duration: 2000,
               useNativeDriver: true,
             }),
@@ -134,174 +67,32 @@ export default function TabTwoScreen() {
           { iterations: -1 }
         );
 
-        setTimeout(() => lineAnimation.start(), line.delay);
+        setTimeout(() => {
+          flashAnimation.start();
+        }, Math.random() * 3000);
       });
     }, []);
 
-    // Fashion element renderer
-    const renderFashionElement = (element: {
-      id: number;
-      left: number;
-      top: number;
-      size: number;
-      animatedValue: Animated.Value;
-      animatedOpacity: Animated.Value;
-      animatedRotation: Animated.Value;
-      type: string;
-      color: string;
-      duration: number;
-      delay: number;
-    }) => {
-      let elementContent;
-
-      switch (element.type) {
-        case 'hanger':
-          elementContent = '🧥';
-          break;
-        case 'dress':
-          elementContent = '👗';
-          break;
-        case 'jewelry':
-          elementContent = '💎';
-          break;
-        case 'bow':
-          elementContent = '🎀';
-          break;
-        case 'heart':
-          elementContent = '💕';
-          break;
-        default:
-          elementContent = '✨';
-      }
-
-      return (
-        <Animated.View
-          key={element.id}
-          style={{
-            position: 'absolute',
-            left: element.left,
-            top: element.top,
-            width: element.size,
-            height: element.size,
-            opacity: element.animatedOpacity,
-            transform: [
-              {
-                translateY: element.animatedValue.interpolate({
-                  inputRange: [0, 1],
-                  outputRange: [0, -50],
-                }),
-              },
-              {
-                translateX: element.animatedValue.interpolate({
-                  inputRange: [0, 0.5, 1],
-                  outputRange: [0, 20, -10],
-                }),
-              },
-              {
-                rotate: element.animatedRotation.interpolate({
-                  inputRange: [0, 1],
-                  outputRange: ['0deg', '360deg'],
-                }),
-              },
-              {
-                scale: element.animatedValue.interpolate({
-                  inputRange: [0, 0.5, 1],
-                  outputRange: [1, 1.2, 1],
-                }),
-              },
-            ],
-          }}
-        >
-          <Text style={{ fontSize: element.size * 0.6, textAlign: 'center' }}>
-            {elementContent}
-          </Text>
-        </Animated.View>
-      );
-    };
-
     return (
       <View style={StyleSheet.absoluteFill}>
-        {/* Runway lines */}
-        {runwayLines.map((line) => (
+        {particles.map((particle) => (
           <Animated.View
-            key={`line-${line.id}`}
+            key={particle.id}
             style={{
               position: 'absolute',
-              left: '20%',
-              right: '20%',
-              top: `${20 + line.id * 12}%`,
-              height: 2,
-              backgroundColor: '#8900b9',
-              opacity: line.animatedValue.interpolate({
-                inputRange: [0, 0.5, 1],
-                outputRange: [0, 0.3, 0],
-              }),
-              transform: [
-                {
-                  scaleX: line.animatedValue.interpolate({
-                    inputRange: [0, 1],
-                    outputRange: [0, 1],
-                  }),
-                },
-              ],
+              left: particle.left,
+              top: particle.top,
+              width: particle.size,
+              height: particle.size,
+              backgroundColor: particle.color,
+              borderRadius: particle.size / 2,
+              opacity: particle.animatedOpacity,
             }}
           />
         ))}
-
-        {/* Fashion elements */}
-        {fashionElements.map(renderFashionElement)}
-
-        {/* Subtle sparkle overlay */}
-        <View style={{
-          position: 'absolute',
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          backgroundColor: 'transparent',
-        }}>
-          {Array.from({ length: 8 }).map((_, i) => (
-            <Animated.View
-              key={`sparkle-${i}`}
-              style={{
-                position: 'absolute',
-                left: `${Math.random() * 100}%`,
-                top: `${Math.random() * 100}%`,
-                width: 3,
-                height: 3,
-                backgroundColor: '#EC4899',
-                borderRadius: 1.5,
-                opacity: 0.6,
-                transform: [
-                  {
-                    scale: new Animated.Value(0),
-                  },
-                ],
-              }}
-            />
-          ))}
-        </View>
-
-        {/* Fashion runway gradient lines */}
-        {/* Replace with expo-linear-gradient for gradient background */}
-        {/* Install expo-linear-gradient if not already: expo install expo-linear-gradient */}
-        <Animated.View style={{
-          position: 'absolute',
-          bottom: 0,
-          left: 0,
-          right: 0,
-          height: 100,
-          opacity: 0.3,
-        }}>
-          <LinearGradient
-            colors={['rgba(137, 0, 185, 0.1)', 'rgba(236, 72, 153, 0.1)']}
-            start={[0, 0]}
-            end={[1, 1]}
-            style={StyleSheet.absoluteFill}
-          />
-        </Animated.View>
       </View>
     );
+
   };
 
   useEffect(() => {
@@ -358,14 +149,14 @@ export default function TabTwoScreen() {
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
     await queryClient.invalidateQueries({ queryKey: ['posts', session?.user.id] });
-    const {data: postsData, error} = await supabase
-    .from('posts')
-    .select('likes_count')
-    .eq('user_id', session?.user.id ?? '');
-    setTotalLikes(Array.isArray(postsData) ? 
-        postsData.reduce((sum, posts) => sum + (posts.likes_count ?? 0), 0)
-        : 0
-  )
+    const { data: postsData, error } = await supabase
+      .from('posts')
+      .select('likes_count')
+      .eq('user_id', session?.user.id ?? '');
+    setTotalLikes(Array.isArray(postsData) ?
+      postsData.reduce((sum, posts) => sum + (posts.likes_count ?? 0), 0)
+      : 0
+    )
     setRefreshing(false);
   }, [queryClient, session?.user.id]);
 
@@ -523,7 +314,7 @@ export default function TabTwoScreen() {
 
         const { error } = await supabase
           .from('profiles')
-          .update({influence_score: influenceScore})
+          .update({ influence_score: influenceScore })
           .eq('id', session.user.id);
 
         if (error) {
@@ -640,7 +431,7 @@ export default function TabTwoScreen() {
   const NotificationButton = () => {
 
     React.useEffect(() => {
-     
+
     }, [unreadNotifications]);
 
     return (
@@ -792,6 +583,14 @@ export default function TabTwoScreen() {
                     </TouchableOpacity>
 
                     <TouchableOpacity
+                      onPress={() => router.push('/(auth)/intro')}
+                    >
+                      <View>
+                        <Text style={styles.buttonText}>Intro</Text>
+                      </View>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
                       onPress={() => router.push('/(user)/account/close-friends')}
                       style={styles.closeFriendsButton}
                     >
@@ -825,13 +624,13 @@ export default function TabTwoScreen() {
 
             {/* Posts Header */}
             <View style={styles.postsHeader}>
-              <Text style={styles.postsHeaderText}>Your Outfits ✨</Text>
+              <Text style={styles.postsHeaderText}>Your Outfits</Text>
               <Text style={styles.postsSubtext}>Tap to view details</Text>
             </View>
           </View>
         }
       />
-      <Text style={{marginBottom:110}}></Text>
+      <Text style={{ marginBottom: 110 }}></Text>
     </View>
   );
 }

@@ -30,3 +30,11 @@ AppState.addEventListener('change', (state) => {
     supabase.auth.stopAutoRefresh()
   }
 })
+
+supabase.auth.onAuthStateChange(async (event, session) => {
+  if (event === 'SIGNED_IN') {
+    // Ensure fresh token
+    await supabase.auth.refreshSession();
+  }
+});
+

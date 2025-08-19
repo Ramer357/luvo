@@ -34,44 +34,44 @@ const introSteps: IntroStep[] = [
     {
         id: 'welcome',
         title: 'Discover new styles',
-        subtitle: 'Inspire from people like you',
-        description: 'Check out the most fresh fits on the feed',
+        subtitle: 'Get inspired by people like you',
+        description: 'Fresh drops. Daily inspo. All on your feed.',
         icon: '',
         gradient: ['#667eea', '#764ba2'],
         accentColor: '#ffffffff',
     },
     {
         id: 'ai-power',
-        title: 'Intelligence',
-        subtitle: 'Powered by Advanced AI',
-        description: 'Our neural networks learn your unique style preferences to curate outfits you\'ll love.',
+        title: 'Shop straight from the post',
+        subtitle: 'Get the links in one tap',
+        description: 'No more endless searching for that dress you saw on tiktok. Buy the pieces you love instantly',
         icon: 'brain',
         gradient: ['#f093fb', '#f5576c'],
         accentColor: '#ffffffff',
     },
     {
         id: 'personalization',
-        title: 'Personal',
-        subtitle: 'Uniquely Yours',
-        description: 'Every recommendation is crafted specifically for your taste, lifestyle, and body type.',
+        title: "What's on the Star?",
+        subtitle: 'Travis got it. Now you can too.',
+        description: "Tap in to see the exact fits celebs are flexing and cop them fast.",
         icon: 'person-circle',
         gradient: ['#4facfe', '#00f2fe'],
         accentColor: '#ffffffff',
     },
     {
         id: 'wardrobe',
-        title: 'Wardrobe',
-        subtitle: 'Your Digital Closet',
-        description: 'Build your virtual wardrobe and get smart suggestions for every occasion.',
+        title: 'Your Wardrobe',
+        subtitle: 'Your digital closet',
+        description: 'Build a virtual wardrobe and get smart outfit suggestions for any occasion',
         icon: 'shirt',
         gradient: ['#43e97b', '#38f9d7'],
         accentColor: '#ffffffff',
     },
     {
         id: 'shopping',
-        title: 'Smart Shopping',
-        subtitle: 'Find. Compare. Save.',
-        description: 'Discover the best deals across retailers with price comparisons and alerts.',
+        title: 'Sales Alert',
+        subtitle: 'Stay ahead of the deals',
+        description: "Get notified when your favorite brands go on sale plus see what's trending",
         icon: 'bag',
         gradient: ['#fa709a', '#fee140'],
         accentColor: '#ffffffff',
@@ -82,7 +82,7 @@ export const nextButton: PresetConfig = {
     cornerRadius: 50,
     outlineWidth: 0,
     borderColor: 'rgba(138, 43, 226, 1)',
-    backgroundColor: '#000',
+    backgroundColor: '#000000ff',
     animationSpeed: -0.1,
     randomness: 0,
     borderSpeedMultiplier: 1,
@@ -152,6 +152,101 @@ export const nextButton: PresetConfig = {
     ],
 };
 
+const SpinningTextCircle = () => {
+    const spinAnim = useRef(new Animated.Value(0)).current;
+    const glowAnim = useRef(new Animated.Value(0)).current;
+    const text = "OWN IT • WEAR IT • SHARE IT • ";
+
+    useEffect(() => {
+        // Spinning animation
+        Animated.loop(
+            Animated.timing(spinAnim, {
+                toValue: 1,
+                duration: 25000, // Slower rotation
+                useNativeDriver: true,
+            })
+        ).start();
+
+        // Pulsing glow animation
+        Animated.loop(
+            Animated.sequence([
+                Animated.timing(glowAnim, {
+                    toValue: 1,
+                    duration: 2000,
+                    useNativeDriver: true,
+                }),
+                Animated.timing(glowAnim, {
+                    toValue: 0,
+                    duration: 2000,
+                    useNativeDriver: true,
+                }),
+            ])
+        ).start();
+    }, []);
+
+    const radius = 130;
+    const fontSize = 13;
+    const letters = text.split('');
+
+    return (
+        <Animated.View
+            style={[
+                styles.textCircleContainer,
+                {
+                    opacity: glowAnim.interpolate({
+                        inputRange: [0, 1],
+                        outputRange: [0.6, 1],
+                    }),
+                    transform: [
+                        {
+                            rotate: spinAnim.interpolate({
+                                inputRange: [0, 1],
+                                outputRange: ['0deg', '360deg'],
+                            }),
+                        },
+                        {
+                            scale: glowAnim.interpolate({
+                                inputRange: [0, 1],
+                                outputRange: [1, 1.05],
+                            }),
+                        },
+                    ],
+                },
+            ]}
+        >
+            {letters.map((letter, index) => {
+                const angle = (index * 360) / letters.length;
+                const radian = (angle * Math.PI) / 180;
+                const x = radius * Math.cos(radian - Math.PI / 2);
+                const y = radius * Math.sin(radian - Math.PI / 2);
+
+                return (
+                    <Animated.Text
+                        key={index}
+                        style={[
+                            styles.circleText,
+                            {
+                                position: 'absolute',
+                                left: x + radius,
+                                top: y + radius,
+                                transform: [{ rotate: `${angle}deg` }],
+                                fontSize: fontSize,
+                                opacity: glowAnim.interpolate({
+                                    inputRange: [0, 1],
+                                    outputRange: [0.7, 1],
+                                }),
+                            },
+                        ]}
+                    >
+                        {letter}
+                    </Animated.Text>
+                );
+            })}
+        </Animated.View>
+    );
+};
+
+
 const Intro = () => {
     const [currentStep, setCurrentStep] = useState(0);
     const [isReady, setIsReady] = useState(false);
@@ -173,6 +268,29 @@ const Intro = () => {
     const meteorite4Anim = useRef(new Animated.Value(0)).current;
     const meteorite5Anim = useRef(new Animated.Value(0)).current;
     const meteorite6Anim = useRef(new Animated.Value(0)).current;
+
+    const fashion1Anim = useRef(new Animated.Value(0)).current;
+    const fashion2Anim = useRef(new Animated.Value(0)).current;
+
+    const startFashionImageAnimations = () => {
+        // Both images start at the same time (1 second after intro) with slower animation
+        setTimeout(() => {
+            // Fashion1 - Slow fade animation
+            Animated.timing(fashion1Anim, {
+                toValue: 1,
+                duration: 3000, // Slower - 3 seconds instead of bounce sequence
+                useNativeDriver: true,
+            }).start();
+
+            // Fashion2 - Same timing, slow fade animation
+            Animated.timing(fashion2Anim, {
+                toValue: 1,
+                duration: 3000, // Slower - 3 seconds instead of bounce sequence
+                useNativeDriver: true,
+            }).start();
+        }, 1000); // Sooner - 1 second instead of 2 seconds
+    };
+
 
     const handleGetStarted = async () => {
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -214,12 +332,12 @@ const Intro = () => {
 
     const startMeteoriteAnimations = () => {
         const meteoriteAnimations = [
-            { anim: meteorite1Anim, duration: 5000, delay: 0 },
-            { anim: meteorite2Anim, duration: 4500, delay: 500 },
-            { anim: meteorite3Anim, duration: 5500, delay: 1000 },
-            { anim: meteorite4Anim, duration: 4800, delay: 1500 },
-            { anim: meteorite5Anim, duration: 5200, delay: 2000 },
-            { anim: meteorite6Anim, duration: 4000, delay: 2500 },
+            { anim: meteorite1Anim, duration: 8400, delay: 0 },
+            { anim: meteorite2Anim, duration: 7900, delay: 500 },
+            { anim: meteorite3Anim, duration: 8900, delay: 1000 },
+            { anim: meteorite4Anim, duration: 8200, delay: 1500 },
+            { anim: meteorite5Anim, duration: 8600, delay: 2000 },
+            { anim: meteorite6Anim, duration: 7400, delay: 2500 },
         ];
 
         meteoriteAnimations.forEach(({ anim, duration, delay }) => {
@@ -236,7 +354,7 @@ const Intro = () => {
                             useNativeDriver: true,
                         }),
                         // Much shorter pause before restart (500ms instead of 2000ms)
-                        Animated.delay(500),
+                        Animated.delay(10),
                     ])
                 ).start();
             }, delay);
@@ -324,6 +442,7 @@ const Intro = () => {
         ]).start(() => {
             setIsReady(true);
             startStepAnimation();
+            startFashionImageAnimations();
         });
 
         startMeteoriteAnimations();
@@ -353,7 +472,7 @@ const Intro = () => {
                 ]}
             >
                 <LinearGradient
-                    colors={['#1a0826', '#8900b9', '#000000']}
+                    colors={['#1a0826', '#4d0069ff', '#000000']}
                     locations={[0, 0.6, 1]}
                     style={StyleSheet.absoluteFill}
                 />
@@ -366,7 +485,7 @@ const Intro = () => {
                 style={[
                     styles.meteoriteContainer,
                     {
-                        top: '10%',
+                        top: '1%',
                         opacity: meteorite1Anim.interpolate({
                             inputRange: [0, 0.3, 0.7, 1],
                             outputRange: [1, 0.7, 0.3, 0],
@@ -381,10 +500,10 @@ const Intro = () => {
                             {
                                 translateY: meteorite1Anim.interpolate({
                                     inputRange: [0, 1],
-                                    outputRange: [-20, height * 0.5],
+                                    outputRange: [-20, height * 1],
                                 }),
                             },
-                            { rotate: '-45deg' },
+                            { rotate: '-60deg' },
                         ],
                     },
                 ]}
@@ -408,7 +527,7 @@ const Intro = () => {
                 style={[
                     styles.meteoriteContainer,
                     {
-                        top: '25%',
+                        top: '8%',
                         opacity: meteorite2Anim.interpolate({
                             inputRange: [0, 0.3, 0.7, 1],
                             outputRange: [1, 0.7, 0.3, 0],
@@ -423,10 +542,10 @@ const Intro = () => {
                             {
                                 translateY: meteorite2Anim.interpolate({
                                     inputRange: [0, 1],
-                                    outputRange: [-15, height * 0.4],
+                                    outputRange: [-15, height * 1.2],
                                 }),
                             },
-                            { rotate: '-45deg' },
+                            { rotate: '-60deg' },
                         ],
                     },
                 ]}
@@ -450,7 +569,7 @@ const Intro = () => {
                 style={[
                     styles.meteoriteContainer,
                     {
-                        top: '40%',
+                        top: '3%',
                         opacity: meteorite3Anim.interpolate({
                             inputRange: [0, 0.3, 0.7, 1],
                             outputRange: [1, 0.7, 0.3, 0],
@@ -465,10 +584,10 @@ const Intro = () => {
                             {
                                 translateY: meteorite3Anim.interpolate({
                                     inputRange: [0, 1],
-                                    outputRange: [-25, height * 0.6],
+                                    outputRange: [-25, height * 1.2],
                                 }),
                             },
-                            { rotate: '-45deg' },
+                            { rotate: '-60deg' },
                         ],
                     },
                 ]}
@@ -492,7 +611,7 @@ const Intro = () => {
                 style={[
                     styles.meteoriteContainer,
                     {
-                        top: '15%',
+                        top: '6%',
                         opacity: meteorite4Anim.interpolate({
                             inputRange: [0, 0.3, 0.7, 1],
                             outputRange: [1, 0.7, 0.3, 0],
@@ -507,10 +626,10 @@ const Intro = () => {
                             {
                                 translateY: meteorite4Anim.interpolate({
                                     inputRange: [0, 1],
-                                    outputRange: [-10, height * 0.45],
+                                    outputRange: [-10, height * 1],
                                 }),
                             },
-                            { rotate: '-45deg' },
+                            { rotate: '-60deg' },
                         ],
                     },
                 ]}
@@ -534,7 +653,7 @@ const Intro = () => {
                 style={[
                     styles.meteoriteContainer,
                     {
-                        top: '55%',
+                        top: '4%',
                         opacity: meteorite5Anim.interpolate({
                             inputRange: [0, 0.3, 0.7, 1],
                             outputRange: [1, 0.7, 0.3, 0],
@@ -549,10 +668,10 @@ const Intro = () => {
                             {
                                 translateY: meteorite5Anim.interpolate({
                                     inputRange: [0, 1],
-                                    outputRange: [-30, height * 0.4],
+                                    outputRange: [-30, height * 1.2],
                                 }),
                             },
-                            { rotate: '-45deg' },
+                            { rotate: '-60deg' },
                         ],
                     },
                 ]}
@@ -576,7 +695,7 @@ const Intro = () => {
                 style={[
                     styles.meteoriteContainer,
                     {
-                        top: '30%',
+                        top: '7%',
                         opacity: meteorite6Anim.interpolate({
                             inputRange: [0, 0.3, 0.7, 1],
                             outputRange: [1, 0.7, 0.3, 0],
@@ -591,10 +710,10 @@ const Intro = () => {
                             {
                                 translateY: meteorite6Anim.interpolate({
                                     inputRange: [0, 1],
-                                    outputRange: [-18, height * 0.5],
+                                    outputRange: [-18, height * 1.2],
                                 }),
                             },
-                            { rotate: '-45deg' },
+                            { rotate: '-60deg' },
                         ],
                     },
                 ]}
@@ -612,6 +731,49 @@ const Intro = () => {
                     style={[styles.meteoriteTail, styles.meteoriteTailTiny]}
                 />
             </Animated.View>
+
+            {/* Meteorite 7 - Tiny */}
+            <Animated.View
+                style={[
+                    styles.meteoriteContainer,
+                    {
+                        top: '3%',
+                        opacity: meteorite4Anim.interpolate({
+                            inputRange: [0, 0.3, 0.7, 1],
+                            outputRange: [1, 0.7, 0.3, 0],
+                        }),
+                        transform: [
+                            {
+                                translateX: meteorite4Anim.interpolate({
+                                    inputRange: [0, 1],
+                                    outputRange: [width + 50, -110],
+                                }),
+                            },
+                            {
+                                translateY: meteorite4Anim.interpolate({
+                                    inputRange: [0, 1],
+                                    outputRange: [-10, height * 1],
+                                }),
+                            },
+                            { rotate: '-60deg' },
+                        ],
+                    },
+                ]}
+            >
+                <View style={[styles.meteoriteHead, styles.meteoriteHeadTiny]}>
+                    <LinearGradient
+                        colors={['#ffffff', '#f5f5dc']}
+                        style={[styles.meteoriteCore, styles.meteoriteCoreT]}
+                    />
+                </View>
+                <LinearGradient
+                    colors={['rgba(255, 255, 255, 0.6)', 'rgba(221, 160, 221, 0.4)', 'transparent']}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 0 }}
+                    style={[styles.meteoriteTail, styles.meteoriteTailTiny]}
+                />
+            </Animated.View>
+
 
 
             <SafeAreaView style={styles.safeArea}>
@@ -652,6 +814,40 @@ const Intro = () => {
                         <Text style={styles.description}>{currentStepData.description}</Text>
                     </View>
                 </Animated.View>
+
+                {/* Fashion Images - Only show on first step */}
+                {currentStep === 0 && (
+                    <>
+                        {/* Fashion Image 1 */}
+                        {/* Fashion Image 1 - Inclined to 135 degrees */}
+                        <Animated.Image
+                            source={require('@assets/images/Fashion1.jpg')}
+                            style={[
+                                styles.fashionImage1,
+                                {
+                                    opacity: fashion1Anim.interpolate({
+                                        inputRange: [0, 0.6, 1],
+                                        outputRange: [0, 0.7, 1],
+                                    }),
+                                }
+                            ]}
+                        />
+
+                        {/* Fashion Image 2 - Inclined to 45 degrees */}
+                        <Animated.Image
+                            source={require('@assets/images/Fashion2.jpg')}
+                            style={[
+                                styles.fashionImage2,
+                                {
+                                    opacity: fashion1Anim.interpolate({
+                                        inputRange: [0, 0.6, 1],
+                                        outputRange: [0, 0.7, 1],
+                                    }),
+                                }
+                            ]}
+                        />
+                    </>
+                )}
 
                 {/* Progress Indicator */}
                 <View style={styles.progressContainer}>
@@ -753,11 +949,14 @@ const styles = StyleSheet.create({
         fontWeight: '800',
         color: 'white',
         textAlign: 'center',
-        marginBottom: 15,
+        marginBottom: 20,
         letterSpacing: -1,
+        shadowColor: 'black',
+        shadowOpacity: 0.5,
+        shadowOffset: { width: 0, height: 2 },
     },
     subtitle: {
-        fontSize: 24,
+        fontSize: 20,
         fontWeight: '600',
         color: 'rgba(255, 255, 255, 0.9)',
         textAlign: 'center',
@@ -771,7 +970,7 @@ const styles = StyleSheet.create({
         textAlign: 'center',
         lineHeight: 26,
         maxWidth: 320,
-        marginBottom: 50
+        marginBottom: 30
     },
     progressContainer: {
         position: 'absolute',
@@ -784,7 +983,7 @@ const styles = StyleSheet.create({
         width: '100%',
         height: 4,
         backgroundColor: 'rgba(255, 255, 255, 0.3)',
-        borderRadius: 2,
+        borderRadius: 30,
         marginBottom: 20,
         overflow: 'hidden',
     },
@@ -841,7 +1040,7 @@ const styles = StyleSheet.create({
         position: 'absolute',
         flexDirection: 'row',
         alignItems: 'center',
-        zIndex: 1,
+        zIndex: 0,
     },
     meteoriteHead: {
         position: 'relative',
@@ -880,6 +1079,62 @@ const styles = StyleSheet.create({
     meteoriteTailSmall: {
         width: 50,
         height: 2,
+    },
+    circleText: {
+        color: 'rgba(255, 255, 255, 0.8)',
+        fontWeight: '800',
+        letterSpacing: 1.5,
+        textShadowColor: 'rgba(137, 0, 185, 0.8)',
+        textShadowOffset: { width: 0, height: 0 },
+        textShadowRadius: 12,
+    },
+    textCircleContainer: {
+        width: 260,
+        height: 260,
+        position: 'relative',
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: 'transparent',
+    },
+    circleWrapper: {
+        position: 'absolute',
+        top: '15%',
+        alignItems: 'center',
+        justifyContent: 'center',
+        width: 280,
+        height: 280,
+        zIndex: 2,
+        backgroundColor: 'transparent',
+    },
+    fashionImage1: {
+        position: 'absolute',
+        width: 140,
+        height: 200,
+        borderRadius: 35,
+        top: '23%',
+        right: '7%',
+        zIndex: -20,
+        shadowColor: '#000000ff',
+        shadowOffset: { width: 0, height: 10 },
+        shadowOpacity: 0.4,
+        shadowRadius: 20,
+        elevation: 10,
+        transform: [{ rotate: '13deg' }],
+    },
+    fashionImage2: {
+        position: 'absolute',
+        width: 140,
+        height: 200,
+        borderRadius: 35,
+        top: '23%',
+        left: '7%',
+        zIndex: -20,
+        shadowColor: '#000000ff',
+        shadowOffset: { width: 0, height: 10 },
+        shadowOpacity: 0.4,
+        shadowRadius: 20,
+        elevation: 10,
+        transform: [{ rotate: '-13deg' }],
     },
 });
 

@@ -1,4 +1,5 @@
 import { ActivityIndicator, StyleSheet, Dimensions, Image, FlatList, ScrollView, TouchableOpacity, TouchableWithoutFeedback, Animated, Easing, RefreshControl, Modal, Pressable, TextInput, Alert } from 'react-native';
+import NetInfo from '@react-native-community/netinfo';
 import EditScreenInfo from '@/components/EditScreenInfo';
 import { Text, View } from '@/components/Themed';
 import { Button } from 'react-native-elements';
@@ -67,6 +68,31 @@ export default function TabOneScreen() {
   const scrollRef = useRef<ScrollView>(null);
   const { showHeartAnimation, setShowHeartAnimation } = useHeartAnimation();
   const bottomSheetRef = useRef<BottomSheet>(null);
+
+  async function diagnoseSupabaseAuth() {
+    try {
+      // 1. Check Network Connection
+      const netInfo = await NetInfo.fetch();
+      console.log('Network Connected:', netInfo.isConnected);
+
+      // 2. Verify Supabase Credentials
+      console.log('Supabase URL:', process.env.EXPO_PUBLIC_SUPABASE_URL);
+      console.log('Anon Key Present:', !!process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY);
+
+      // 3. Test Authentication
+      const { data, error } = await supabase.auth.getUser();
+      if (error) console.error('User Retrieval Error:', error);
+
+      // 4. Check Stored Session
+      const { data: sessionData } = await supabase.auth.getSession();
+      console.log('Session Exists:', !!sessionData.session);
+
+    } catch (err) {
+      console.error('Supabase Diagnosis Failed:', err);
+    }
+  }
+
+  diagnoseSupabaseAuth();
 
   const { mutate: reportPost } = useReportPost();
 
@@ -182,17 +208,81 @@ export default function TabOneScreen() {
     return array;
   }
 
-  const fetchPosts = async () => {
-    const { data, error } = await supabase
-      .from('posts')
-      .select('*, profiles(username, avatar_url, id)')
-      .order('created_at', { ascending: false });
+  async function checkTokenValidity() {
+  try {
+    const { data: { session }, error } = await supabase.auth.getSession();
+    
+    if (error) {
+      console.error('Session Error:', error);
+      return;
+    }
 
-    if (!error) {
-      setPosts(data || []);
-      setLoading(false);
+    if (session) {
+      console.log('Token Expiration:', session.expires_at);
+      console.log('Current Timestamp:', Date.now());
+      
+      // Manual token refresh if close to expiration
+      if (session.expires_at && session.expires_at < Date.now() + (5 * 60 * 1000)) {
+        console.log('Token near expiration, attempting refresh');
+        const { data, error } = await supabase.auth.refreshSession();
+        if (error) {
+          console.error('Token Refresh Failed:', error);
+        }
+      }
     } else {
-      console.log('Error fetching posts:', error);
+      console.log('No active session');
+    }
+  } catch (err) {
+    console.error('Token Validation Error:', err);
+  }
+}
+
+  const fetchPosts = async () => {
+    try {
+      console.log('🔄 Starting fetchPosts...');
+      console.log('User ID:', session?.user?.id);
+
+      setLoading(true);
+
+      const { data, error } = await supabase
+        .from('posts')
+        .select('*, profiles(username, avatar_url, id)')
+        .order('created_at', { ascending: false });
+
+      console.log('📊 Supabase Response:');
+      console.log('Data:', data);
+      console.log('Error:', error);
+      console.log('Data length:', data?.length || 0);
+
+      if (error) {
+        console.error('❌ Supabase error:', {
+          message: error.message,
+          details: error.details,
+          hint: error.hint,
+          code: error.code
+        });
+
+        Alert.alert('Database Error', `Failed to fetch posts: ${error.message}`);
+        setLoading(false);
+        return;
+      }
+
+      if (data) {
+        console.log('✅ Posts fetched successfully:', data.length);
+        if (data.length > 0) {
+          console.log('Sample post:', data[0]);
+        }
+        setPosts(data);
+      } else {
+        console.log('⚠️ No data returned');
+        setPosts([]);
+      }
+
+      setLoading(false);
+    } catch (err) {
+      console.error('💥 Unexpected error:', err);
+      Alert.alert('Error', `Something went wrong: ${err}`);
+      setLoading(false);
     }
   };
 
@@ -315,16 +405,16 @@ export default function TabOneScreen() {
 
   return (
     <>
-    <View style={{ flex: 1, backgroundColor: 'transparent' }}>
-      <View style={styles.container}>
-        <ScrollView
-          ref={scrollRef}
-          contentContainerStyle={{paddingTop: 110, paddingBottom: 120, alignItems: 'center' }}
-          showsVerticalScrollIndicator={false}
-          refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
-          }
-        >
+      <View style={{ flex: 1, backgroundColor: 'transparent' }}>
+        <View style={styles.container}>
+          <ScrollView
+            ref={scrollRef}
+            contentContainerStyle={{ paddingTop: 110, paddingBottom: 120, alignItems: 'center' }}
+            showsVerticalScrollIndicator={false}
+            refreshControl={
+              <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+            }
+          >
 
             {posts.map((post: PostWithProfile) => {
               if (!post.is_close_friends)

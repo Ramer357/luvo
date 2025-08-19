@@ -26,7 +26,7 @@ import { Icon } from 'react-native-elements';
 // Animated Tab Icon Component
 const AnimatedTabIcon = ({ focused, icon, badge = 0 } : {focused: boolean, icon: React.ReactNode, badge: number}) => {
   const scale = useSharedValue(focused ? 1 : 0.85);
-  const translateY = useSharedValue(focused ? -8 : 0);
+  const translateY = useSharedValue(focused ? -3 : 0);
   const glowOpacity = useSharedValue(focused ? 1 : 0);
   const badgeScale = useSharedValue(badge > 0 ? 1 : 0);
 

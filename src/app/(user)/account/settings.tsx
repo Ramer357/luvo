@@ -34,6 +34,7 @@ import * as Haptics from 'expo-haptics';
 import * as Notifications from 'expo-notifications';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React from 'react';
+import NetInfo from '@react-native-community/netinfo';
 
 const { width, height } = Dimensions.get('window');
 
@@ -465,7 +466,7 @@ export default function Settings() {
           </View>
 
           {/* Style Notifications */}
-          
+
 
           {/* Info Section */}
           <View style={[styles.notificationSection, { marginBottom: 40 }]}>
