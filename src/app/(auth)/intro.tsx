@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { BlurView } from 'expo-blur';
-import { Ionicons, MaterialIcons } from '@expo/vector-icons';
+import { AntDesign, Ionicons, MaterialIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
@@ -51,8 +51,8 @@ const introSteps: IntroStep[] = [
     },
     {
         id: 'personalization',
-        title: "What's on the Star?",
-        subtitle: 'Travis got it. Now you can too.',
+        title: "Follow the stars",
+        subtitle: 'From celeb feeds straight to your closet.',
         description: "Tap in to see the exact fits celebs are flexing and cop them fast.",
         icon: 'person-circle',
         gradient: ['#4facfe', '#00f2fe'],
@@ -794,6 +794,161 @@ const Intro = () => {
                     </TouchableOpacity>
                 </Animated.View>
 
+                {/* Shopping bag icon */}
+                {currentStep === 1 && (
+                    <Animated.View
+                        style={[
+                            styles.iconContainer,
+                            {
+                                opacity: iconScaleAnim,
+                                transform: [
+                                    { scale: iconScaleAnim },
+                                    {
+                                        rotate: iconRotateAnim.interpolate({
+                                            inputRange: [0, 1],
+                                            outputRange: ['0deg', '360deg'],
+                                        })
+                                    },
+                                ],
+                            },
+                        ]}
+                    >
+                        <MaterialIcons name='shopping-bag' color={'white'} size={150} />
+                    </Animated.View>
+                )}
+
+                {/* Stars Images - Step 2 */}
+                {currentStep === 2 && (
+                    <View style={styles.starImagesContainer}>
+                        <Animated.Image
+                            source={require('@assets/images/Travis.jpg')}
+                            style={[
+                                styles.starImage,
+                                styles.starImage1,
+                                {
+                                    opacity: iconScaleAnim,
+                                    transform: [
+                                        { scale: iconScaleAnim },
+                                        {
+                                            rotate: iconRotateAnim.interpolate({
+                                                inputRange: [0, 1],
+                                                outputRange: ['0deg', '5deg'],
+                                            })
+                                        },
+                                    ],
+                                },
+                            ]}
+                        />
+
+                        <Animated.Image
+                            source={require('@assets/images/aerozen.jpg')}
+                            style={[
+                                styles.starImage,
+                                styles.starImage2,
+                                {
+                                    opacity: iconScaleAnim,
+                                    transform: [
+                                        { scale: iconScaleAnim },
+                                        {
+                                            rotate: iconRotateAnim.interpolate({
+                                                inputRange: [0, 1],
+                                                outputRange: ['0deg', '8deg'],
+                                            })
+                                        },
+                                    ],
+                                },
+                            ]}
+                        />
+
+                        <Animated.Image
+                            source={require('@assets/images/LilBaby.jpg')}
+                            style={[
+                                styles.starImage,
+                                styles.starImage3,
+                                {
+                                    opacity: iconScaleAnim,
+                                    transform: [
+                                        { scale: iconScaleAnim },
+                                        {
+                                            rotate: iconRotateAnim.interpolate({
+                                                inputRange: [0, 1],
+                                                outputRange: ['0deg', '-5deg'],
+                                            })
+                                        },
+                                    ],
+                                },
+                            ]}
+                        />
+
+                        <Animated.Image
+                            source={require('@assets/images/oscar.jpg')}
+                            style={[
+                                styles.starImage,
+                                styles.starImage4,
+                                {
+                                    opacity: iconScaleAnim,
+                                    transform: [
+                                        { scale: iconScaleAnim },
+                                        {
+                                            rotate: iconRotateAnim.interpolate({
+                                                inputRange: [0, 1],
+                                                outputRange: ['0deg', '8deg'],
+                                            })
+                                        },
+                                    ],
+                                },
+                            ]}
+                        />
+                    </View>
+                )}
+
+                {currentStep === 3 && (
+                    <Animated.View
+                        style={[
+                            styles.iconContainer,
+                            {
+                                top: 130,
+                                opacity: iconScaleAnim,
+                                transform: [
+                                    { scale: iconScaleAnim },
+                                    {
+                                        rotate: iconRotateAnim.interpolate({
+                                            inputRange: [0, 1],
+                                            outputRange: ['0deg', '10deg'],
+                                        })
+                                    },
+                                ],
+                            },
+                        ]}
+                    >
+                        <MaterialIcons name='checkroom' color={'white'} size={200} />
+                    </Animated.View>
+                )}
+
+                {currentStep === 4 && (
+                    <Animated.View
+                        style={[
+                            styles.iconContainer,
+                            {
+                                top: 160,
+                                opacity: iconScaleAnim,
+                                transform: [
+                                    { scale: iconScaleAnim },
+                                    {
+                                        rotate: iconRotateAnim.interpolate({
+                                            inputRange: [0, 1],
+                                            outputRange: ['0deg', '15deg'],
+                                        })
+                                    },
+                                ],
+                            },
+                        ]}
+                    >
+                        <MaterialIcons name='discount' color={'white'} size={150}/> 
+                    </Animated.View>
+                )}
+
+
                 {/* Main Content */}
                 <Animated.View
                     style={[
@@ -814,6 +969,7 @@ const Intro = () => {
                         <Text style={styles.description}>{currentStepData.description}</Text>
                     </View>
                 </Animated.View>
+
 
                 {/* Fashion Images - Only show on first step */}
                 {currentStep === 0 && (
@@ -839,7 +995,7 @@ const Intro = () => {
                             style={[
                                 styles.fashionImage2,
                                 {
-                                    opacity: fashion1Anim.interpolate({
+                                    opacity: fashion2Anim.interpolate({
                                         inputRange: [0, 0.6, 1],
                                         outputRange: [0, 0.7, 1],
                                     }),
@@ -1135,6 +1291,59 @@ const styles = StyleSheet.create({
         shadowRadius: 20,
         elevation: 10,
         transform: [{ rotate: '-13deg' }],
+    },
+    iconContainer: {
+        alignItems: 'center',
+        justifyContent: 'center',
+        top: 100,
+        shadowColor: '#8900b9',
+        shadowOffset: { width: 0, height: 10 },
+        shadowOpacity: 0.4,
+        shadowRadius: 20,
+        elevation: 10,
+    },
+    starImagesContainer: {
+        position: 'absolute',
+        top: '20%',
+        alignItems: 'center',
+        justifyContent: 'center',
+        width: '100%',
+        height: 120,
+        zIndex: 5,
+    },
+    starImage: {
+        position: 'absolute',
+        width: 100,
+        height: 100,
+        borderRadius: 50,
+        borderWidth: 2,
+        borderColor: 'rgba(255, 255, 255, 1)',
+        shadowColor: '#ffffffff',
+        shadowOffset: { width: 10, height: 10 },
+        shadowOpacity: 1,
+        shadowRadius: 20,
+        elevation: 15,
+    },
+    starImage1: {
+        left: '10%',
+        zIndex: 3,
+        transform: [{ rotate: '5deg' }],
+    },
+    starImage2: {
+        left: '40%',
+        marginLeft: -50, // Half of width to center
+        zIndex: 5, // Highest z-index (on top)
+        transform: [{ rotate: '-3deg' }],
+    },
+    starImage3: {
+        right: '30%',
+        zIndex: 2,
+        transform: [{ rotate: '8deg' }],
+    },
+    starImage4: {
+        right: '12%',
+        zIndex: 20,
+        transform: [{ rotate: '8deg' }],
     },
 });
 
