@@ -1,5 +1,5 @@
-import { View, Text, ActivityIndicator, TouchableOpacity, Animated, StyleSheet, Dimensions } from 'react-native';
-import React, { useRef } from 'react';
+import { View, Text, ActivityIndicator, TouchableOpacity, StyleSheet, Dimensions, Image } from 'react-native';
+import React, { useRef, useEffect, useState } from 'react';
 import { Redirect, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -8,10 +8,33 @@ import AnimatedGlow, { PresetConfig } from 'react-native-animated-glow';
 import * as Haptics from 'expo-haptics';
 import 'react-native-url-polyfill/auto';
 import { useAuth } from '@/providers/AuthProvider';
+import { Accelerometer } from 'expo-sensors';
+import { Animated as RNAnimated } from 'react-native';
+import Animated, {
+    useAnimatedStyle,
+    useSharedValue,
+    runOnUI,
+    withSpring,
+} from 'react-native-reanimated';
 
 const { width, height } = Dimensions.get('window');
 
-// Use your nextButton preset config
+// Shared values for all emoji positions (for collision detection)
+const emojiPositions: Array<{
+    x: any;
+    y: any;
+    velocityX: any;
+    velocityY: any;
+    rotation: any;
+    scale: any;
+}> = [];
+
+// Physics Emoji Component
+type PhysicsEmojiProps = {
+    source: any;
+    index: number;
+};
+
 export const nextButton: PresetConfig = {
     cornerRadius: 50,
     outlineWidth: 0,
@@ -86,21 +109,160 @@ export const nextButton: PresetConfig = {
     ],
 };
 
-// Spinning Text Circle Component
+const PhysicsEmoji = ({ source, index }: PhysicsEmojiProps) => {
+    const x = useSharedValue(50 + (index * 80) % (width - 200)); 
+    const y = useSharedValue(50 + (index * 100) % (height - 300)); 
+    const velocityX = useSharedValue((Math.random() - 0.5) * 25); 
+    const velocityY = useSharedValue((Math.random() - 0.5) * 25); 
+    const rotation = useSharedValue(0);
+    const scale = useSharedValue(0.6 + Math.random() * 0.4);
+
+    const gravityX = useSharedValue(0);
+    const gravityY = useSharedValue(0.2);
+
+    // Store this emoji's position in the global array
+    useEffect(() => {
+        emojiPositions[index] = {
+            x,
+            y,
+            velocityX,
+            velocityY,
+            rotation,
+            scale,
+        };
+    }, []);
+
+    useEffect(() => {
+        const subscription = Accelerometer.addListener(({ x: gx, y: gy }) => {
+            runOnUI(() => {
+                gravityX.value = gx * 0.3;
+                gravityY.value = -gy * 0.3;
+            })();
+        });
+
+        Accelerometer.setUpdateInterval(16);
+        return () => subscription.remove();
+    }, []);
+
+    useEffect(() => {
+        const updatePhysics = () => {
+            'worklet';
+
+            // Apply gravity
+            velocityX.value += gravityX.value;
+            velocityY.value += gravityY.value;
+
+            // Apply damping
+            velocityX.value *= 0.998;
+            velocityY.value *= 0.998;
+
+            // Limit maximum velocity
+            const maxVelocity = 15;
+            velocityX.value = Math.max(-maxVelocity, Math.min(maxVelocity, velocityX.value));
+            velocityY.value = Math.max(-maxVelocity, Math.min(maxVelocity, velocityY.value));
+
+            // REMOVE COLLISION LOGIC
+
+            // Update position
+            x.value += velocityX.value;
+            y.value += velocityY.value;
+
+            // Wall collisions with proper size
+            const emojiSize = 80;
+            if (x.value <= 0) {
+                x.value = 1;
+                velocityX.value = Math.abs(velocityX.value) * 0.8;
+            } else if (x.value >= width - emojiSize) {
+                x.value = width - emojiSize - 1;
+                velocityX.value = -Math.abs(velocityX.value) * 0.8;
+            }
+
+            if (y.value <= 0) {
+                y.value = 1;
+                velocityY.value = Math.abs(velocityY.value) * 0.8;
+            } else if (y.value >= height - emojiSize) {
+                y.value = height - emojiSize - 1;
+                velocityY.value = -Math.abs(velocityY.value) * 0.8;
+            }
+
+            // Rotation
+            rotation.value += (Math.abs(velocityX.value) + Math.abs(velocityY.value)) * 0.15;
+        };
+
+        const interval = setInterval(() => {
+            runOnUI(updatePhysics)();
+        }, 16);
+
+        return () => clearInterval(interval);
+    }, []);
+
+    const animatedStyle = useAnimatedStyle(() => {
+        return {
+            transform: [
+                { translateX: x.value },
+                { translateY: y.value },
+                { rotate: `${rotation.value}deg` },
+                { scale: scale.value },
+            ],
+        };
+    });
+
+    return (
+        <Animated.View style={[styles.physicsEmoji, animatedStyle]}>
+            <Image
+                source={source}
+                style={styles.emojiImage}
+                resizeMode="contain"
+            />
+        </Animated.View>
+    );
+};
+
+
+// Enhanced Floating Emojis with Physics
+const FloatingEmojis = React.memo(() => {
+    const emojis = [
+        { id: 1, source: require('@assets/images/emoji1.png') },
+        { id: 2, source: require('@assets/images/emoji2.png') },
+        { id: 3, source: require('@assets/images/emoji3.png') },
+        { id: 4, source: require('@assets/images/emoji4.png') },
+        { id: 5, source: require('@assets/images/emoji5.png') },
+        { id: 6, source: require('@assets/images/emoji6.png') },
+        { id: 7, source: require('@assets/images/emoji7.png') },
+        { id: 8, source: require('@assets/images/emoji8.png') },
+        { id: 9, source: require('@assets/images/emoji9.png') },
+        { id: 10, source: require('@assets/images/emoji10.png') },
+        { id: 11, source: require('@assets/images/emoji11.png') },
+        { id: 12, source: require('@assets/images/emoji12.png') },
+    ];
+
+    return (
+        <View style={StyleSheet.absoluteFill} pointerEvents="none">
+            {emojis.map((emoji, index) => (
+                <PhysicsEmoji
+                    key={emoji.id}
+                    source={emoji.source}
+                    index={index}
+                />
+            ))}
+        </View>
+    );
+});
+
+// Keep all your other components the same (SpinningTextCircle, EyeOpeningTransition, index, styles)...
 const SpinningTextCircle = React.memo(() => {
-    const spinAnim = useRef(new Animated.Value(0)).current;
+    const spinAnim = useRef(new RNAnimated.Value(0)).current;
     const text = "OWN IT • WEAR IT • SHARE IT • ";
 
     React.useEffect(() => {
-        // Create a continuous rotation without reset
         const createRotationLoop = () => {
-            return Animated.loop(
-                Animated.timing(spinAnim, {
+            return RNAnimated.loop(
+                RNAnimated.timing(spinAnim, {
                     toValue: 1,
                     duration: 8000,
                     useNativeDriver: true,
                 }),
-                { iterations: -1, resetBeforeIteration: false } // This is key!
+                { iterations: -1, resetBeforeIteration: false }
             );
         };
 
@@ -116,7 +278,7 @@ const SpinningTextCircle = React.memo(() => {
     const letters = text.split('');
 
     return (
-        <Animated.View
+        <RNAnimated.View
             style={[
                 styles.textCircleContainer,
                 {
@@ -138,7 +300,7 @@ const SpinningTextCircle = React.memo(() => {
                 const y = radius * Math.sin(radian - Math.PI / 2);
 
                 return (
-                    <Animated.Text
+                    <RNAnimated.Text
                         key={index}
                         style={[
                             styles.circleText,
@@ -152,30 +314,28 @@ const SpinningTextCircle = React.memo(() => {
                         ]}
                     >
                         {letter}
-                    </Animated.Text>
+                    </RNAnimated.Text>
                 );
             })}
-        </Animated.View>
+        </RNAnimated.View>
     );
 });
 
-// Eye Opening Transition Component
 const EyeOpeningTransition = ({ onComplete }: { onComplete: () => void }) => {
-    const scaleAnim = useRef(new Animated.Value(1)).current;
-    const opacityAnim = useRef(new Animated.Value(1)).current;
+    const scaleAnim = useRef(new RNAnimated.Value(1)).current;
+    const opacityAnim = useRef(new RNAnimated.Value(1)).current;
 
     React.useEffect(() => {
-        // Eye opening animation
-        Animated.sequence([
-            Animated.delay(300), // Brief pause before opening
-            Animated.parallel([
-                Animated.timing(scaleAnim, {
-                    toValue: 20, // Scale up to reveal content
+        RNAnimated.sequence([
+            RNAnimated.delay(300),
+            RNAnimated.parallel([
+                RNAnimated.timing(scaleAnim, {
+                    toValue: 20,
                     duration: 1200,
                     useNativeDriver: true,
                 }),
-                Animated.timing(opacityAnim, {
-                    toValue: 0, // Fade out the black overlay
+                RNAnimated.timing(opacityAnim, {
+                    toValue: 0,
                     duration: 1200,
                     useNativeDriver: true,
                 }),
@@ -186,7 +346,7 @@ const EyeOpeningTransition = ({ onComplete }: { onComplete: () => void }) => {
     }, []);
 
     return (
-        <Animated.View
+        <RNAnimated.View
             style={[
                 styles.eyeOverlay,
                 {
@@ -204,29 +364,29 @@ const EyeOpeningTransition = ({ onComplete }: { onComplete: () => void }) => {
             ]}
         >
             <View style={styles.eyeCenter} />
-        </Animated.View>
+        </RNAnimated.View>
     );
 };
 
 const index = () => {
     const router = useRouter();
     const { profile, loading, isAdmin, session } = useAuth();
-    const scaleAnim = useRef(new Animated.Value(1)).current;
-    const slideAnim = useRef(new Animated.Value(0)).current;
-    const fadeAnim = useRef(new Animated.Value(0)).current;
+    const scaleAnim = useRef(new RNAnimated.Value(1)).current;
+    const slideAnim = useRef(new RNAnimated.Value(0)).current;
+    const fadeAnim = useRef(new RNAnimated.Value(0)).current;
     const [showTransition, setShowTransition] = React.useState(true);
 
     React.useEffect(() => {
         if (!showTransition) {
             // Initial fade in after transition
-            Animated.timing(fadeAnim, {
+            RNAnimated.timing(fadeAnim, {
                 toValue: 1,
                 duration: 800,
                 useNativeDriver: true,
             }).start();
 
             // Slide up animation for the button
-            Animated.timing(slideAnim, {
+            RNAnimated.timing(slideAnim, {
                 toValue: 1,
                 duration: 1000,
                 delay: 1000,
@@ -244,14 +404,14 @@ const index = () => {
 
     const handlePressIn = () => {
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-        Animated.spring(scaleAnim, {
+        RNAnimated.spring(scaleAnim, {
             toValue: 0.95,
             useNativeDriver: true,
         }).start();
     };
 
     const handlePressOut = () => {
-        Animated.spring(scaleAnim, {
+        RNAnimated.spring(scaleAnim, {
             toValue: 1,
             useNativeDriver: true,
         }).start();
@@ -275,9 +435,12 @@ const index = () => {
                 style={StyleSheet.absoluteFill}
             />
 
+            {/* Floating Emojis Background */}
+            <FloatingEmojis />
+
             <View style={styles.content}>
                 {/* Spinning Text Circle */}
-                <Animated.View
+                <RNAnimated.View
                     style={[
                         styles.circleWrapper,
                         {
@@ -286,10 +449,10 @@ const index = () => {
                     ]}
                 >
                     <SpinningTextCircle />
-                </Animated.View>
+                </RNAnimated.View>
 
                 <View style={styles.buttonContainer}>
-                    <Animated.View
+                    <RNAnimated.View
                         style={{
                             transform: [
                                 { scale: scaleAnim },
@@ -320,7 +483,7 @@ const index = () => {
                                             Let's Go!
                                         </Text>
 
-                                        <Animated.View
+                                        <RNAnimated.View
                                             style={{
                                                 transform: [
                                                     {
@@ -333,12 +496,12 @@ const index = () => {
                                             }}
                                         >
                                             <Ionicons name="arrow-forward" size={24} color="white" />
-                                        </Animated.View>
+                                        </RNAnimated.View>
                                     </LinearGradient>
                                 </BlurView>
                             </TouchableOpacity>
                         </AnimatedGlow>
-                    </Animated.View>
+                    </RNAnimated.View>
                 </View>
             </View>
 
@@ -360,6 +523,10 @@ const styles = StyleSheet.create({
         justifyContent: 'center',
         alignItems: 'center',
     },
+    floatingEmoji: {
+        position: 'absolute',
+        zIndex: 1,
+    },
     circleWrapper: {
         position: 'absolute',
         top: '30%',
@@ -367,7 +534,7 @@ const styles = StyleSheet.create({
         justifyContent: 'center',
         width: 280,
         height: 280,
-        zIndex: 2,
+        zIndex: 10,
         backgroundColor: 'transparent',
     },
     textCircleContainer: {
@@ -392,6 +559,7 @@ const styles = StyleSheet.create({
         left: 20,
         right: 20,
         alignItems: 'center',
+        zIndex: 20,
     },
     button: {
         borderRadius: 35,
@@ -433,6 +601,14 @@ const styles = StyleSheet.create({
         width: 1,
         height: 1,
         backgroundColor: 'transparent',
+    },
+    physicsEmoji: {
+        position: 'absolute',
+        zIndex: 1,
+    },
+    emojiImage: {
+        width: 80,
+        height: 80,
     },
 });
 
