@@ -51,6 +51,12 @@ const containerSize = 120;
 const itemSize = 36;
 const margin = 12;
 
+function formatCount(n: number): string {
+  if (n < 1000) return n.toString();
+  if (n < 1_000_000) return (n / 1000).toFixed(n % 1000 === 0 ? 0 : 1) + 'K';
+  return (n / 1_000_000).toFixed(n % 1_000_000 === 0 ? 0 : 1) + 'M';
+}
+
 // Skeleton Loader Component
 const PostSkeleton = () => {
   const shimmerAnimation = React.useRef(new RNAnimated.Value(0)).current;
@@ -1100,7 +1106,7 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false, onRe
                   </View>
 
                 </TouchableOpacity>
-                <Text style={styles.iconLabel}>{likeCount}</Text>
+                <Text style={styles.iconLabel}>{formatCount(likeCount)}</Text>
               </View>
               <TouchableOpacity onPress={() => handleSave(post)} style={styles.saveButton}>
                 <MaterialIcons
@@ -1341,6 +1347,8 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontSize: 14,
     marginTop: 2,
+    shadowColor:'black',
+    shadowOpacity:0.6
   },
   bottomContainer: {
     position: 'absolute',

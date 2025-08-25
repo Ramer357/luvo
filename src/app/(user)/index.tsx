@@ -389,7 +389,7 @@ export default function TabOneScreen() {
   if (loading) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator size="large" color="#8900b9" />
+        <ActivityIndicator size="large" color="#ffffffff" />
       </View>
     );
   }

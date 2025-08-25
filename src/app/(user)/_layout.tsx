@@ -35,11 +35,10 @@ const AnimatedTabIcon = ({ focused, icon, badge = 0 } : {focused: boolean, icon:
       damping: 15,
       stiffness: 200,
     });
-    translateY.value = withSpring(focused ? -8 : 0, {
+    translateY.value = withSpring(focused ? -3 : 0, {
       damping: 20,
       stiffness: 300,
     });
-    glowOpacity.value = withTiming(focused ? 1 : 0, { duration: 300 });
     badgeScale.value = withSpring(badge > 0 ? 1 : 0, {
       damping: 15,
       stiffness: 200,
@@ -53,19 +52,12 @@ const AnimatedTabIcon = ({ focused, icon, badge = 0 } : {focused: boolean, icon:
     ],
   }));
 
-  const animatedGlowStyle = useAnimatedStyle(() => ({
-    opacity: glowOpacity.value,
-    transform: [{ scale: interpolate(glowOpacity.value, [0, 1], [0.8, 1]) }],
-  }));
-
   const animatedBadgeStyle = useAnimatedStyle(() => ({
     transform: [{ scale: badgeScale.value }],
   }));
 
   return (
     <View style={styles.iconContainer}>
-      {/* Glow effect */}
-      <Animated.View style={[styles.glowEffect, animatedGlowStyle]} />
       
       {/* Icon */}
       <Animated.View style={animatedIconStyle}>
@@ -109,7 +101,7 @@ const CenterButton = ({ focused, onPress } : {focused: boolean, onPress: () => v
     <Pressable onPress={handlePress} style={styles.centerButtonContainer}>
       <Animated.View style={[styles.centerButton, animatedStyle]}>
         <LinearGradient
-          colors={['#8900b9', '#c93bfc', '#e052fc']}
+          colors={['#4d0069', '#c93bfc', '#e052fc']}
           style={styles.centerButtonGradient}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
@@ -320,7 +312,7 @@ const styles = StyleSheet.create({
   },
   glowEffect: {
     position: 'absolute',
-    bottom: 10,
+    bottom: 5,
     width: 50,
     height: 50,
     borderRadius: 25,
@@ -345,7 +337,7 @@ const styles = StyleSheet.create({
     borderRadius: 32,
     overflow: 'hidden',
     elevation: 12,
-    shadowColor: '#8900b9',
+    shadowColor: '#4d0069',
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.4,
     shadowRadius: 12,

@@ -214,6 +214,19 @@ const SpinningTextCircle = () => {
                 },
             ]}
         >
+
+            <Animated.Image
+                source={require('@assets/images/L.png')}
+                style={{
+                    position: 'absolute',
+                    left: radius - 50,
+                    top: radius - 50,
+                    width: 100,
+                    height: 100,
+                    borderRadius: 50,
+                    zIndex: 10,
+                }}
+            />
             {letters.map((letter, index) => {
                 const angle = (index * 360) / letters.length;
                 const radian = (angle * Math.PI) / 180;
@@ -273,7 +286,6 @@ const Intro = () => {
     const fashion2Anim = useRef(new Animated.Value(0)).current;
 
     const startFashionImageAnimations = () => {
-        // Both images start at the same time (1 second after intro) with slower animation
         setTimeout(() => {
             // Fashion1 - Slow fade animation
             Animated.timing(fashion1Anim, {
@@ -288,7 +300,7 @@ const Intro = () => {
                 duration: 3000, // Slower - 3 seconds instead of bounce sequence
                 useNativeDriver: true,
             }).start();
-        }, 1000); // Sooner - 1 second instead of 2 seconds
+        }, 100); // Sooner - 1 second instead of 2 seconds
     };
 
 
@@ -944,7 +956,7 @@ const Intro = () => {
                             },
                         ]}
                     >
-                        <MaterialIcons name='discount' color={'white'} size={150}/> 
+                        <MaterialIcons name='discount' color={'white'} size={150} />
                     </Animated.View>
                 )}
 

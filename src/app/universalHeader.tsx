@@ -70,7 +70,7 @@ const AnimatedTab = ({
         <Animated.Text style={[
           {
             color: 'white',
-            fontSize: 20,
+            fontSize: 25,
             fontWeight: '600',
             textAlign: 'center',
             textShadowColor: 'rgba(0, 0, 0, 0.3)',
@@ -101,56 +101,6 @@ const AnimatedTab = ({
   );
 };
 
-// Floating particles background
-const FloatingParticle = ({ index } : {index: number}) => {
-  const translateY = useSharedValue(0);
-  const translateX = useSharedValue(0);
-  const opacity = useSharedValue(0.3);
-
-  useEffect(() => {
-    const animateParticle = () => {
-      translateY.value = withTiming(
-        -50 + Math.random() * 100,
-        { duration: 3000 + Math.random() * 2000 }
-      );
-      translateX.value = withTiming(
-        -20 + Math.random() * 40,
-        { duration: 4000 + Math.random() * 2000 }
-      );
-      opacity.value = withTiming(
-        0.2 + Math.random() * 0.3,
-        { duration: 2000 }
-      );
-    };
-
-    animateParticle();
-    const interval = setInterval(animateParticle, 5000);
-    return () => clearInterval(interval);
-  }, []);
-
-  const animatedStyle = useAnimatedStyle(() => ({
-    transform: [
-      { translateY: translateY.value },
-      { translateX: translateX.value }
-    ],
-    opacity: opacity.value,
-  }));
-
-  return (
-    <Animated.View style={[
-      {
-        position: 'absolute',
-        left: `${20 + index * 15}%`,
-        top: `${30 + index * 10}%`,
-        width: 4,
-        height: 4,
-        borderRadius: 2,
-        backgroundColor: '#c93bfc',
-      },
-      animatedStyle
-    ]} />
-  );
-};
 
 export default function UniversalHeader() {
     const router = useRouter();
@@ -182,49 +132,19 @@ export default function UniversalHeader() {
             paddingTop: 50, 
             paddingHorizontal: 16,
             position: 'absolute',
+            backgroundColor:'transparent',
             top: 0,
             left: 0,
             zIndex: 10,
             overflow: 'hidden',
             
         }}>
-            {/* Animated Background */}
-            <Animated.View style={[
-                {
-                    position: 'absolute',
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                },
-                headerBackgroundStyle
-            ]}>
-                <LinearGradient
-                    colors={[
-                        'rgba(137, 0, 185, 0.3)',
-                        'rgba(201, 59, 252, 0.2)',
-                        'transparent'
-                    ]}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 1 }}
-                    style={{
-                        flex: 1,
-                        borderBottomLeftRadius: 20,
-                        borderBottomRightRadius: 20,
-                    }}
-                />
-                
-                {/* Floating particles */}
-                {Array.from({ length: 8 }, (_, i) => (
-                    <FloatingParticle key={i} index={i} />
-                ))}
-            </Animated.View>
-
             <BlurView 
-                intensity={50} 
+                intensity={0} 
                 tint="dark" 
                 style={{
                     position: 'absolute',
+                    backgroundColor:'transparent',
                     top: 0,
                     left: 0,
                     right: 0,
@@ -246,7 +166,7 @@ export default function UniversalHeader() {
                     justifyContent: 'center',
                     flexGrow: 1,
                 }}
-                style={{ flex: 1 }}
+                style={{ flex: 1, backgroundColor: 'transparent' }}
             >
                 {tabs.map((tab, index) => (
                     <AnimatedTab
@@ -258,21 +178,6 @@ export default function UniversalHeader() {
                     />
                 ))}
             </Animated.ScrollView>
-
-            {/* Bottom border glow */}
-            <View style={{
-                position: 'absolute',
-                bottom: 0,
-                left: 0,
-                right: 0,
-                height: 2,
-                backgroundColor: '#c93bfc',
-                opacity: 0.2,
-                shadowColor: '#c93bfc',
-                shadowOffset: { width: 0, height: 2 },
-                shadowOpacity: 0.6,
-                shadowRadius: 8,
-            }} />
         </View>
     );
 }

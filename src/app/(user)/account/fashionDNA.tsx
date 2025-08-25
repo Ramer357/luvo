@@ -321,15 +321,10 @@ export default function FashionDNA() {
                         headerTitleStyle: { color: 'white' }
                     }}
                 />
-                <LinearGradient
-                    colors={['#8900b9', '#EC4899']}
-                    style={styles.loadingContainer}
-                >
-                    <ActivityIndicator size="large" color="white" />
-                    <Text style={styles.loadingText}>
-                        🧬 Analyzing your fashion DNA...
-                    </Text>
-                </LinearGradient>
+                <Text style={styles.loadingText}>
+                    🧬 Analyzing your fashion DNA...
+                </Text>
+                <ActivityIndicator size="large" color="white" />
             </View>
         );
     }
@@ -602,11 +597,12 @@ const styles = StyleSheet.create({
         marginVertical: 50,
     },
     loadingText: {
-        marginTop: 20,
+        marginTop: 100,
         fontSize: 18,
         color: 'white',
         fontWeight: '600',
         textAlign: 'center',
+        marginBottom:30
     },
     emptyCard: {
         padding: 40,
