@@ -13,7 +13,7 @@ import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as MediaLibrary from 'expo-media-library';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialIcons, Ionicons, AntDesign } from '@expo/vector-icons';
-import { router } from 'expo-router';
+import { router, useNavigation } from 'expo-router';
 import { CameraType, FlashMode } from 'expo-camera';
 import { useIsFocused } from '@react-navigation/native';
 import * as FileSystem from 'expo-file-system';
@@ -42,6 +42,15 @@ export default function TakePhoto() {
   const toggleCameraType = () => {
     setCameraType((prev) => (prev === 'back' ? 'front' : 'back'));
   };
+  const navigation = useNavigation();
+
+  useEffect(() => {
+    navigation.setOptions({ tabBarStyle: { display: 'none' } });
+    return () => {
+      navigation.setOptions({ tabBarStyle: { display: 'flex' } });
+    };
+  }, []);
+
 
   useEffect(() => {
     const fetchUser = async () => {
@@ -50,6 +59,7 @@ export default function TakePhoto() {
     };
     fetchUser();
   }, []);
+  
 
   // Remove filePath here, use userId where needed
 

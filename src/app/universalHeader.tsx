@@ -140,7 +140,7 @@ export default function UniversalHeader() {
             
         }}>
             <BlurView 
-                intensity={0} 
+                intensity={20} 
                 tint="dark" 
                 style={{
                     position: 'absolute',

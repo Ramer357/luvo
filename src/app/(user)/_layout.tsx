@@ -2,10 +2,10 @@ import React, { useCallback, useEffect, useState } from 'react';
 import FontAwesome from '@expo/vector-icons/FontAwesome';
 import { Link, Stack, Tabs, useFocusEffect } from 'expo-router';
 import { StyleSheet, View, Text, Pressable, Image } from 'react-native';
-import Animated, { 
-  useSharedValue, 
-  useAnimatedStyle, 
-  withSpring, 
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withSpring,
   withTiming,
   interpolateColor,
   interpolate,
@@ -24,7 +24,7 @@ import { useNotificationCount } from '@/providers/NotificationCountContext';
 import { Icon } from 'react-native-elements';
 
 // Animated Tab Icon Component
-const AnimatedTabIcon = ({ focused, icon, badge = 0 } : {focused: boolean, icon: React.ReactNode, badge: number}) => {
+const AnimatedTabIcon = ({ focused, icon, badge = 0 }: { focused: boolean, icon: React.ReactNode, badge: number }) => {
   const scale = useSharedValue(focused ? 1 : 0.85);
   const translateY = useSharedValue(focused ? -3 : 0);
   const glowOpacity = useSharedValue(focused ? 1 : 0);
@@ -58,12 +58,12 @@ const AnimatedTabIcon = ({ focused, icon, badge = 0 } : {focused: boolean, icon:
 
   return (
     <View style={styles.iconContainer}>
-      
+
       {/* Icon */}
       <Animated.View style={animatedIconStyle}>
         {icon}
       </Animated.View>
-      
+
       {/* Badge */}
       {badge > 0 && (
         <Animated.View style={[styles.modernBadge, animatedBadgeStyle]}>
@@ -77,7 +77,7 @@ const AnimatedTabIcon = ({ focused, icon, badge = 0 } : {focused: boolean, icon:
 };
 
 // Center Button Component
-const CenterButton = ({ focused, onPress } : {focused: boolean, onPress: () => void}) => {
+const CenterButton = ({ focused, onPress }: { focused: boolean, onPress: () => void }) => {
   const scale = useSharedValue(1);
   const rotate = useSharedValue(0);
 
@@ -100,21 +100,14 @@ const CenterButton = ({ focused, onPress } : {focused: boolean, onPress: () => v
   return (
     <Pressable onPress={handlePress} style={styles.centerButtonContainer}>
       <Animated.View style={[styles.centerButton, animatedStyle]}>
-        <LinearGradient
-          colors={['#4d0069', '#c93bfc', '#e052fc']}
-          style={styles.centerButtonGradient}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-        >
-          <Entypo name="plus" color="#fff" size={32} />
-        </LinearGradient>
+        <Entypo name="plus" color="#fff" size={32} />
       </Animated.View>
     </Pressable>
   );
 };
 
 // Custom Tab Bar Component
-const CustomTabBar = ({ state, descriptors, navigation } : {state: any, descriptors: any, navigation: any}) => {
+const CustomTabBar = ({ state, descriptors, navigation }: { state: any, descriptors: any, navigation: any }) => {
   const { unreadCount } = useNotificationCount();
 
   return (
@@ -128,9 +121,9 @@ const CustomTabBar = ({ state, descriptors, navigation } : {state: any, descript
           ]}
           style={StyleSheet.absoluteFillObject}
         />
-        
+
         <View style={styles.tabBarContent}>
-          {state.routes.map((route:any, index:any) => {
+          {state.routes.map((route: any, index: any) => {
             const { options } = descriptors[route.key];
             const isFocused = state.index === index;
 
@@ -149,19 +142,19 @@ const CustomTabBar = ({ state, descriptors, navigation } : {state: any, descript
             // Tab icons configuration
             const getTabIcon = () => {
               switch (route.name) {
-              case 'index':
-                return (
-                  <MaterialCommunityIcons
-                    name={isFocused ? "home" : "home-outline"}
-                    color={isFocused ? '#fff' : Colors.light.tint}
-                    size={40}
-                  />
-                );
+                case 'index':
+                  return (
+                    <MaterialCommunityIcons
+                      name={isFocused ? "home" : "home-outline"}
+                      color={isFocused ? '#fff' : Colors.light.tint}
+                      size={40}
+                    />
+                  );
                 case 'userlist':
                   return (
-                    <FontAwesome5 
-                      name="search" 
-                      color={isFocused ? '#fff' : Colors.light.tint} 
+                    <FontAwesome5
+                      name="search"
+                      color={isFocused ? '#fff' : Colors.light.tint}
                       size={isFocused ? 32 : 32}
 
                     />
@@ -170,9 +163,9 @@ const CustomTabBar = ({ state, descriptors, navigation } : {state: any, descript
                   return <CenterButton focused={isFocused} onPress={onPress} />;
                 case 'wardrobe':
                   return (
-                    <MaterialCommunityIcons 
-                      name="wardrobe" 
-                      color={isFocused ? '#fff' : Colors.light.tint} 
+                    <MaterialCommunityIcons
+                      name="wardrobe"
+                      color={isFocused ? '#fff' : Colors.light.tint}
                       size={isFocused ? 32 : 32}
                     />
                   );
@@ -212,7 +205,7 @@ const CustomTabBar = ({ state, descriptors, navigation } : {state: any, descript
                 <AnimatedTabIcon
                   focused={isFocused}
                   icon={getTabIcon()}
-                  badge={route.name === 'account' ? unreadCount : 0}/>
+                  badge={route.name === 'account' ? unreadCount : 0} />
               </Pressable>
             );
           })}
@@ -229,19 +222,20 @@ export default function TabLayout() {
   const showHeader = pathname === '/' || pathname === '/weeklyTheme' || pathname === '/snatchCircle';
   const { session } = useAuth();
   const { unreadCount } = useNotificationCount();
+  const hideTabBar = pathname === '/takePhoto';
 
   return (
     <>
       {showHeader && <UniversalHeader />}
       <Tabs
-        tabBar={(props) => <CustomTabBar {...props} />}
+        tabBar={props => hideTabBar ? null : <CustomTabBar {...props} />}
         screenOptions={{
           headerShown: false,
         }}
       >
         <Tabs.Screen name="index" />
         <Tabs.Screen name="userlist" />
-        <Tabs.Screen 
+        <Tabs.Screen
           name="takePhoto"
           options={{
             tabBarStyle: { display: 'none' },
@@ -279,9 +273,9 @@ export default function TabLayout() {
 const styles = StyleSheet.create({
   tabBarContainer: {
     position: 'absolute',
-    bottom: 30,
-    left: 20,
-    right: 20,
+    bottom: 0,
+    left: 0,
+    right: 0,
     height: 75,
     borderRadius: 40,
     overflow: 'hidden',
@@ -331,21 +325,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  centerButton: {
-    width: 65,
-    height: 65,
-    borderRadius: 32,
-    overflow: 'hidden',
-    elevation: 12,
-    shadowColor: '#4d0069',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.4,
-    shadowRadius: 12,
-  },
-  centerButtonGradient: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
+  centerButton:{
+
   },
   modernBadge: {
     position: 'absolute',
