@@ -408,7 +408,7 @@ const SignUp = () => {
               {/* Fashion Icon */}
               <View style={styles.fashionIconContainer}>
                 <LinearGradient
-                  colors={['#8900b9', '#b347d1', '#d17de5']}
+                  colors={['#4d0069','#4d0069']}
                   style={styles.fashionIconGradient}
                 >
                   <MaterialIcons name="person-add" size={48} color="white" />
@@ -418,7 +418,7 @@ const SignUp = () => {
               {/* Welcome Text */}
               <Text style={styles.welcomeTitle}>Join us!</Text>
               <Text style={styles.welcomeSubtitle}>
-                Create your fashion profile today!
+                Join the #1 fashion social network today!
               </Text>
 
               {/* Decorative Elements */}
@@ -851,7 +851,7 @@ const styles = StyleSheet.create({
     marginBottom: 20,
     borderRadius: 35,
     overflow: 'hidden',
-    shadowColor: '#8900b9',
+    shadowColor: '#4d0069',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.4,
     shadowRadius: 15,
@@ -907,7 +907,7 @@ const styles = StyleSheet.create({
   shape1: {
     width: 200,
     height: 200,
-    backgroundColor: '#8900b9',
+    backgroundColor: '#4d0069',
     top: '10%',
     right: '-15%',
   },
@@ -928,7 +928,7 @@ const styles = StyleSheet.create({
   shape4: {
     width: 80,
     height: 80,
-    backgroundColor: '#8900b9',
+    backgroundColor: '#4d0069',
     bottom: '40%',
     left: '10%',
   },
@@ -947,7 +947,7 @@ const styles = StyleSheet.create({
   particle2: {
     width: 30,
     height: 30,
-    backgroundColor: '#8900b9',
+    backgroundColor: '#4d0069',
     top: '60%',
     right: '25%',
   },

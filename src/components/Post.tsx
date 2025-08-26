@@ -51,6 +51,12 @@ const containerSize = 120;
 const itemSize = 36;
 const margin = 12;
 
+function formatCount(n: number): string {
+  if (n < 1000) return n.toString();
+  if (n < 1_000_000) return (n / 1000).toFixed(n % 1000 === 0 ? 0 : 1) + 'K';
+  return (n / 1_000_000).toFixed(n % 1_000_000 === 0 ? 0 : 1) + 'M';
+}
+
 // Skeleton Loader Component
 const PostSkeleton = () => {
   const shimmerAnimation = React.useRef(new RNAnimated.Value(0)).current;
@@ -215,6 +221,10 @@ const IndividualReaction = ({
   const scale = useSharedValue(1);
   const opacity = useSharedValue(0);
 
+  // Add missing shared values for translation
+  const translateX = useSharedValue(0);
+  const translateY = useSharedValue(0);
+
   useEffect(() => {
     // Entry animation - immediate appearance
     opacity.value = withSpring(1, { duration: 300 });
@@ -252,42 +262,26 @@ const IndividualReaction = ({
   }, []);
 
   // Enhanced pinch gesture for removal
-  const pinchGesture = Gesture.Pinch()
-    .onUpdate((e) => {
-      'worklet';
-      scale.value = e.scale;
+  const isZooming = useSharedValue(false);
 
-      // Fade out as the user pinches smaller
-      if (e.scale < 0.8) {
-        opacity.value = 0.5 + (e.scale * 0.5); // Gradually fade as pinching
-      } else {
-        opacity.value = 1;
-      }
-    })
-    .onEnd((e) => {
-      'worklet';
-      if (e.scale < 0.6) { // Reduced threshold for easier removal
-        // If pinched small enough, fade out and remove
-        opacity.value = withTiming(0, { duration: 200 });
-        scale.value = withTiming(0, { duration: 200 }, (finished) => {
-          if (finished) {
-            // Call remove function after animation
-            runOnJS(onRemove)();
-          }
-        });
-        runOnJS(Haptics.impactAsync)(Haptics.ImpactFeedbackStyle.Medium);
-      } else {
-        // Return to normal size and opacity
-        scale.value = withSpring(1, { duration: 300 });
-        opacity.value = withSpring(1, { duration: 300 });
-      }
-    });
+  const pinchGesture = Gesture.Pinch()
+  .onUpdate((e) => {
+    scale.value = Math.max(1, Math.min(e.scale, 4)); // Clamp scale between 1 and 4
+    isZooming.value = true;
+  })
+  .onEnd(() => {
+    // Always animate back to normal when pinch ends
+    scale.value = withTiming(1, { duration: 200 });
+    translateX.value = withTiming(0, { duration: 200 });
+    translateY.value = withTiming(0, { duration: 200 });
+    isZooming.value = false;
+  });
 
   const animatedStyle = useAnimatedStyle(() => {
     return {
       transform: [
-        { translateY: floatY.value },
-        { translateX: floatX.value },
+        { translateY: floatY.value + translateY.value },
+        { translateX: floatX.value + translateX.value },
         { scale: scale.value },
       ],
       opacity: opacity.value,
@@ -328,6 +322,8 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false, onRe
   const [showMenu, setShowMenu] = useState<boolean>(false);
   const [reportModal, setReportModal] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState(true);
+  const translateX = useSharedValue(0);
+  const translateY = useSharedValue(0);
 
   const { mutate: savePost } = useSavePost();
   const { mutate: unsavePost } = useUnSavePost();
@@ -490,17 +486,39 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false, onRe
 
   const pinchGesture = Gesture.Pinch()
     .onUpdate((e) => {
-      scale.value = e.scale;
+      scale.value = Math.max(1, Math.min(e.scale, 4)); // Clamp scale between 1 and 4
       isZooming.value = true;
     })
     .onEnd(() => {
-      scale.value = withTiming(1, { duration: 200 });
-      isZooming.value = false;
+      if (scale.value < 1.01) {
+        scale.value = withTiming(1, { duration: 200 });
+        translateX.value = withTiming(0, { duration: 200 });
+        translateY.value = withTiming(0, { duration: 200 });
+        isZooming.value = false;
+      }
     });
 
+  // Pan gesture for moving
+  const panGesture = Gesture.Pan()
+    .onUpdate((e) => {
+      if (scale.value > 1.01) {
+        translateX.value = e.translationX;
+        translateY.value = e.translationY;
+      }
+    })
+    .onEnd(() => {
+      // Optional: Add bounds checking here
+    });
+
+  // Combine gestures
+  const composedGesture = Gesture.Simultaneous(pinchGesture, panGesture);
   const animatedImageStyle = useAnimatedStyle(() => {
     return {
-      transform: [{ scale: scale.value }],
+      transform: [
+        { scale: scale.value },
+        { translateX: translateX.value },
+        { translateY: translateY.value },
+      ],
       position: isZooming.value ? 'absolute' : 'relative',
       zIndex: isZooming.value ? 999 : 0,
       top: isZooming.value ? 0 : undefined,
@@ -993,7 +1011,7 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false, onRe
         }}
       >
         <View style={styles.imageWrapper}>
-          <GestureDetector gesture={pinchGesture}>
+          <GestureDetector gesture={composedGesture}>
             <Animated.View style={{ flex: 1 }}>
               <Animated.Image
                 source={{ uri: photoUri }}
@@ -1100,7 +1118,7 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false, onRe
                   </View>
 
                 </TouchableOpacity>
-                <Text style={styles.iconLabel}>{likeCount}</Text>
+                <Text style={styles.iconLabel}>{formatCount(likeCount)}</Text>
               </View>
               <TouchableOpacity onPress={() => handleSave(post)} style={styles.saveButton}>
                 <MaterialIcons
@@ -1341,6 +1359,9 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontSize: 14,
     marginTop: 2,
+    shadowColor: 'black',
+    shadowOpacity: 1,
+    shadowOffset: { width: 0, height: 0 },
   },
   bottomContainer: {
     position: 'absolute',
