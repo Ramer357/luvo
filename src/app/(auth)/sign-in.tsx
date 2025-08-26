@@ -497,7 +497,7 @@ const SignIn = () => {
                                         style={styles.textInput}
                                         placeholderTextColor={'#666'}
                                         returnKeyType="done"
-                                        onSubmitEditing={handleLogIn}
+                                        // onSubmitEditing={handleLogIn}
                                     />
                                     <TouchableOpacity
                                         onPress={togglePasswordVisibility}

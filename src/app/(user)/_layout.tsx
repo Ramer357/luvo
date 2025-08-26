@@ -1,13 +1,11 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import FontAwesome from '@expo/vector-icons/FontAwesome';
-import { Link, Stack, Tabs, useFocusEffect } from 'expo-router';
-import { StyleSheet, View, Text, Pressable, Image } from 'react-native';
+import React, { useEffect } from 'react';
+import { Tabs } from 'expo-router';
+import { StyleSheet, View, Text, Pressable } from 'react-native';
 import Animated, { 
   useSharedValue, 
   useAnimatedStyle, 
   withSpring, 
   withTiming,
-  interpolateColor,
   interpolate,
   withSequence
 } from 'react-native-reanimated';
@@ -21,7 +19,6 @@ import UniversalHeader from '../universalHeader';
 import { useAuth } from '@/providers/AuthProvider';
 import { NotificationService } from '@/api/notificationAPI';
 import { useNotificationCount } from '@/providers/NotificationCountContext';
-import { Icon } from 'react-native-elements';
 
 // Animated Tab Icon Component
 const AnimatedTabIcon = ({ focused, icon, badge = 0 } : {focused: boolean, icon: React.ReactNode, badge: number}) => {
@@ -235,6 +232,7 @@ export default function TabLayout() {
   const { usePathname } = require('expo-router');
   const pathname = usePathname();
   const showHeader = pathname === '/' || pathname === '/weeklyTheme' || pathname === '/snatchCircle';
+  const showTabBar = pathname !== '/takePhoto';
   const { session } = useAuth();
   const { unreadCount } = useNotificationCount();
 
@@ -242,7 +240,7 @@ export default function TabLayout() {
     <>
       {showHeader && <UniversalHeader />}
       <Tabs
-        tabBar={(props) => <CustomTabBar {...props} />}
+        tabBar={(props) => showTabBar ? <CustomTabBar {...props} /> : null}
         screenOptions={{
           headerShown: false,
         }}

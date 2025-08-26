@@ -623,7 +623,6 @@ const SignUp = () => {
                   style={styles.textInput}
                   placeholderTextColor={'#666'}
                   returnKeyType="done"
-                  onSubmitEditing={handleSignUp}
                 />
                 <TouchableOpacity
                   onPress={togglePasswordVisibility}
