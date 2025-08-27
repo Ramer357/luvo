@@ -91,8 +91,9 @@ export default function TabOneScreen() {
       console.error('Supabase Diagnosis Failed:', err);
     }
   }
-
-  diagnoseSupabaseAuth();
+  useEffect(() => {
+    diagnoseSupabaseAuth();
+  }, [session]);
 
   const { mutate: reportPost } = useReportPost();
 

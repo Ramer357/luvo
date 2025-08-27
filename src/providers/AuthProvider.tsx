@@ -54,32 +54,6 @@ export default function AuthProvider({ children }: PropsWithChildren) {
         };
 
         initializeAuth();
-
-        // Listen for auth changes
-        const { data: { subscription } } = supabase.auth.onAuthStateChange(
-            async (event, session) => {
-                setSession(session);
-
-                if (event === 'SIGNED_IN' && session) {
-                    // Check onboarding status
-                    const { data: profile } = await supabase
-                        .from('profiles')
-                        .select('onboarding_completed')
-                        .eq('id', session.user.id)
-                        .single();
-
-                    if (profile?.onboarding_completed) {
-                        router.replace('/(user)');
-                    } else {
-                        router.replace('/(auth)/questions');
-                    }
-                } else if (event === 'SIGNED_OUT') {
-                    router.replace('/(auth)/sign-in');
-                }
-            }
-        );
-
-        return () => subscription.unsubscribe();
     }, []);
 
     return (

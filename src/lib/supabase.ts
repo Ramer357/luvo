@@ -1,6 +1,5 @@
 import { AppState } from 'react-native'
 import 'react-native-url-polyfill/auto'
-// import AsyncStorage from '@react-native-async-storage/async-storage'
 import { createClient } from '@supabase/supabase-js'
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Database } from '@/types/database.types';
@@ -18,7 +17,7 @@ export const supabase = createClient<Database>(supabaseUrl, supabaseAnonKey, {
   },
 })
 
-// Tells Supabase Auth to continuously refresh the session automatically
+// Tells Supabase Auth to continuously refresh the `session `automatically
 // if the app is in the foreground. When this is added, you will continue
 // to receive `onAuthStateChange` events with the `TOKEN_REFRESHED` or
 // `SIGNED_OUT` event if the user's session is terminated. This should
@@ -31,10 +30,10 @@ AppState.addEventListener('change', (state) => {
   }
 })
 
-supabase.auth.onAuthStateChange(async (event, session) => {
-  if (event === 'SIGNED_IN') {
-    // Ensure fresh token
-    await supabase.auth.refreshSession();
-  }
-});
+// supabase.auth.onAuthStateChange(async (event, session) => {
+//   if (event === 'SIGNED_IN') {
+//     // Ensure fresh token
+//     await supabase.auth.refreshSession();
+//   }
+// });
 
