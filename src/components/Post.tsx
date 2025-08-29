@@ -3,7 +3,7 @@ import { TouchableOpacity, Text, View, Image, TouchableWithoutFeedback, StyleShe
 import { supabase } from '@/lib/supabase'
 import { Tables } from '@/types/types'
 import * as Haptics from 'expo-haptics';
-import { Entypo, Feather, FontAwesome, Ionicons, MaterialCommunityIcons, MaterialIcons, Octicons } from '@expo/vector-icons';
+import { Entypo, Feather, FontAwesome, FontAwesome5, Ionicons, MaterialCommunityIcons, MaterialIcons, Octicons } from '@expo/vector-icons';
 import Avatar from './Avatar';
 import useSavePost, { useGetSaved, useUnSavePost } from '@/api/saved';
 import { useAuth } from '@/providers/AuthProvider';
@@ -1042,7 +1042,7 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false, onRe
 
           {isSnatchCircle && (
             <BlurView intensity={45} tint="dark" style={styles.circleExclusive}>
-              <Text style={{ fontSize: 12, color: colors.text }}><FontAwesome name='lock' size={12} color={'gold'} />  CIRCLE EXCLUSIVE</Text>
+              <Text style={{ fontSize: 12, color: colors.text }}><FontAwesome5 name="user-friends" size={16} color="white" />  CIRCLE EXCLUSIVE</Text>
             </BlurView>
           )}
           {showHeartAnimation && (
@@ -1399,7 +1399,7 @@ const styles = StyleSheet.create({
   },
   circleExclusive: {
     position: 'absolute',
-    top: 55,
+    marginTop:100,
     left: 8,
     paddingVertical: 8,
     paddingHorizontal: 12,

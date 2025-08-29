@@ -210,79 +210,123 @@ export default function TabOneScreen() {
   }
 
   async function checkTokenValidity() {
-  try {
-    const { data: { session }, error } = await supabase.auth.getSession();
-    
-    if (error) {
-      console.error('Session Error:', error);
-      return;
-    }
+    try {
+      const { data: { session }, error } = await supabase.auth.getSession();
 
-    if (session) {
-      console.log('Token Expiration:', session.expires_at);
-      console.log('Current Timestamp:', Date.now());
-      
-      // Manual token refresh if close to expiration
-      if (session.expires_at && session.expires_at < Date.now() + (5 * 60 * 1000)) {
-        console.log('Token near expiration, attempting refresh');
-        const { data, error } = await supabase.auth.refreshSession();
-        if (error) {
-          console.error('Token Refresh Failed:', error);
-        }
+      if (error) {
+        console.error('Session Error:', error);
+        return;
       }
-    } else {
-      console.log('No active session');
+
+      if (session) {
+        console.log('Token Expiration:', session.expires_at);
+        console.log('Current Timestamp:', Date.now());
+
+        // Manual token refresh if close to expiration
+        if (session.expires_at && session.expires_at < Date.now() + (5 * 60 * 1000)) {
+          console.log('Token near expiration, attempting refresh');
+          const { data, error } = await supabase.auth.refreshSession();
+          if (error) {
+            console.error('Token Refresh Failed:', error);
+          }
+        }
+      } else {
+        console.log('No active session');
+      }
+    } catch (err) {
+      console.error('Token Validation Error:', err);
     }
-  } catch (err) {
-    console.error('Token Validation Error:', err);
   }
-}
 
   const fetchPosts = async () => {
     try {
-      console.log('🔄 Starting fetchPosts...');
-      console.log('User ID:', session?.user?.id);
-
       setLoading(true);
 
-      const { data, error } = await supabase
+      const userId = session?.user?.id;
+
+      // 1. Fetch all posts, most recent first
+      let { data: posts, error } = await supabase
         .from('posts')
         .select('*, profiles(username, avatar_url, id)')
         .order('created_at', { ascending: false });
 
-      console.log('📊 Supabase Response:');
-      console.log('Data:', data);
-      console.log('Error:', error);
-      console.log('Data length:', data?.length || 0);
-
       if (error) {
-        console.error('❌ Supabase error:', {
-          message: error.message,
-          details: error.details,
-          hint: error.hint,
-          code: error.code
-        });
-
-        Alert.alert('Database Error', `Failed to fetch posts: ${error.message}`);
+        console.error('❌ Supabase error:', error);
         setLoading(false);
         return;
       }
 
-      if (data) {
-        console.log('✅ Posts fetched successfully:', data.length);
-        if (data.length > 0) {
-          console.log('Sample post:', data[0]);
-        }
-        setPosts(data);
-      } else {
-        console.log('⚠️ No data returned');
-        setPosts([]);
+      if (!userId) {
+        setPosts(posts || []);
+        setLoading(false);
+        return;
       }
 
+      // 2. Fetch user's liked/saved/reported posts
+      const { data: liked } = await supabase
+        .from('likes')
+        .select('post_id')
+        .eq('user_id', userId);
+
+      const { data: saved } = await supabase
+        .from('saved')
+        .select('post_id')
+        .eq('user_id', userId);
+
+      const { data: reported } = await supabase
+        .from('post-reports')
+        .select('post_id')
+        .eq('user_id', userId);
+
+      // 3. Fetch users the current user follows
+      const { data: following } = await supabase
+        .from('follows')
+        .select('following_id')
+        .eq('follower_id', userId);
+
+      const followedIds = following?.map(f => f.following_id) || [];
+      const interactedPostIds = [
+        ...(liked?.map(l => l.post_id) || []),
+        ...(saved?.map(s => s.post_id) || []),
+        ...(reported?.map(r => r.post_id) || []),
+      ];
+
+      // 4. Fetch close friends user IDs
+      const { data: closeFriends } = await supabase
+        .from('close-friends')
+        .select('user_id')
+        .eq('friend_id', userId);
+
+      const closeFriendUserIds = closeFriends?.map(f => f.user_id) || [];
+
+      // 5. Filter posts from close friends with is_close_friends true
+      const closeFriendsPosts = (posts || []).filter(
+        post =>
+          post.is_close_friends === true &&
+          closeFriendUserIds.includes(post.user_id)
+      );
+
+      // 6. Score posts for boosting
+      const scoredPosts = (posts || []).map(post => {
+        let score = 0;
+        if (!interactedPostIds.includes(post.id)) score += 2; // boost not interacted
+        if (followedIds.includes(post.profiles?.id)) score += 1; // boost followed users
+        if (
+          post.is_close_friends === true &&
+          closeFriendUserIds.includes(post.user_id)
+        )
+          score += 4; // extra boost for close friends
+        score += Math.max(0, 10000 - (Date.now() - new Date(post.created_at).getTime()) / 1000); // boost recent
+        return { ...post, _score: score };
+      });
+
+      // 7. Sort by score (descending), then by recency
+      scoredPosts.sort((a, b) => b._score - a._score);
+
+      setPosts(scoredPosts);
       setLoading(false);
     } catch (err) {
       console.error('💥 Unexpected error:', err);
-      Alert.alert('Error', `Something went wrong: ${err}`);
       setLoading(false);
     }
   };
@@ -417,12 +461,16 @@ export default function TabOneScreen() {
             }
           >
 
-            {posts.map((post: PostWithProfile) => {
-              if (!post.is_close_friends)
-                return (
-                  <Post key={post.id} post={post} avatarSize={46} usernameFontSize={22} onReport={() => handleReportPost(post)} />
-                )
-            })}
+            {posts.map((post: PostWithProfile) => (
+              <Post
+                key={post.id}
+                post={post}
+                avatarSize={46}
+                usernameFontSize={22}
+                onReport={() => handleReportPost(post)}
+                isSnatchCircle={!!post.is_close_friends}
+              />
+            ))}
           </ScrollView>
         </View>
 
