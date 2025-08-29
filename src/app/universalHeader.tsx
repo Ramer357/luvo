@@ -2,10 +2,10 @@ import { View, Text, TouchableOpacity, ScrollView, Dimensions } from 'react-nati
 import { BlurView } from 'expo-blur';
 import { useRouter, usePathname } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
-import Animated, { 
-  useSharedValue, 
-  useAnimatedStyle, 
-  withSpring, 
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withSpring,
   withTiming,
   interpolateColor,
   runOnJS,
@@ -16,16 +16,16 @@ import { useEffect } from 'react';
 const { width } = Dimensions.get('window');
 
 // Animated Tab Component
-const AnimatedTab = ({ 
-    title, 
-    isActive,
-    onPress, 
-    index } : {
-        title: string,
-        isActive: boolean,
-        onPress: () => void,
-        index: number
-    }) => {
+const AnimatedTab = ({
+  title,
+  isActive,
+  onPress,
+  index }: {
+    title: string,
+    isActive: boolean,
+    onPress: () => void,
+    index: number
+  }) => {
   const scale = useSharedValue(isActive ? 1 : 0.9);
   const opacity = useSharedValue(isActive ? 1 : 0.7);
   const indicatorWidth = useSharedValue(isActive ? 1 : 0);
@@ -52,11 +52,11 @@ const AnimatedTab = ({
   }));
 
   return (
-    <TouchableOpacity 
-      onPress={onPress} 
+    <TouchableOpacity
+      onPress={onPress}
       style={{
         marginHorizontal: 8,
-        paddingHorizontal: 16,
+        paddingHorizontal: 3,
         paddingVertical: 8,
       }}
     >
@@ -81,7 +81,7 @@ const AnimatedTab = ({
         ]}>
           {title}
         </Animated.Text>
-        
+
         {/* Active indicator */}
         <Animated.View style={[
           {
@@ -90,7 +90,7 @@ const AnimatedTab = ({
             borderRadius: 2,
             marginTop: 4,
             shadowColor: '#ffffffff',
-            shadowOffset: { width: 0, height: 1},
+            shadowOffset: { width: 0, height: 1 },
             shadowOpacity: 0.6,
             shadowRadius: 4,
           },
@@ -103,81 +103,111 @@ const AnimatedTab = ({
 
 
 export default function UniversalHeader() {
-    const router = useRouter();
-    const pathname = usePathname();
-    const scrollX = useSharedValue(0);
+  const router = useRouter();
+  const pathname = usePathname();
+  const scrollX = useSharedValue(0);
 
-    const isForYou = pathname === '/';
-    const isWeeklyTheme = pathname === '/weeklyTheme';
-    const isCircle = pathname === '/snatchCircle';
+  const isForYou = pathname === '/';
+  const isWeeklyTheme = pathname === '/weeklyTheme';
+  const isCircle = pathname === '/snatchCircle';
 
-    const tabs = [
-        { title: 'For You', route: '/', isActive: isForYou },
-        { title: 'Weekly Theme', route: '/weeklyTheme', isActive: isWeeklyTheme },
-        { title: 'Snatch Circle', route: '/snatchCircle', isActive: isCircle },
-    ];
+  const tabs = [
+    { title: 'For You', route: '/', isActive: isForYou },
+    { title: 'Weekly Theme', route: '/weeklyTheme', isActive: isWeeklyTheme },
+    { title: 'Snatch Circle', route: '/snatchCircle', isActive: isCircle },
+  ];
 
-    const scrollHandler = useAnimatedScrollHandler((event) => {
-        scrollX.value = event.contentOffset.x;
-    });
+  const scrollHandler = useAnimatedScrollHandler((event) => {
+    scrollX.value = event.contentOffset.x;
+  });
 
-    const headerBackgroundStyle = useAnimatedStyle(() => ({
-        transform: [{ translateX: -scrollX.value * 0.1 }],
-    }));
+  const headerBackgroundStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: -scrollX.value * 0.1 }],
+  }));
 
-    return (
-        <View style={{
-            width: '100%',
-            height: 110,
-            paddingTop: 50, 
-            paddingHorizontal: 16,
-            position: 'absolute',
-            backgroundColor:'transparent',
-            top: 0,
-            left: 0,
-            zIndex: 10,
-            overflow: 'hidden',
-            
-        }}>
-            <BlurView 
-                intensity={20} 
-                tint="dark" 
-                style={{
-                    position: 'absolute',
-                    backgroundColor:'transparent',
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    borderBottomLeftRadius: 20,
-                    borderBottomRightRadius: 20,
-                }}
-            />
+  return (
+    <View style={{
+      width: '100%',
+      height: 110,
+      paddingTop: 50,
+      paddingHorizontal: 0,
+      position: 'absolute',
+      backgroundColor: 'transparent',
+      top: 0,
+      left: 0,
+      zIndex: 10,
+      overflow: 'hidden',
 
-            {/* Content */}
-            <Animated.ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                onScroll={scrollHandler}
-                scrollEventThrottle={16}
-                contentContainerStyle={{
-                    alignItems: 'center',
-                    paddingHorizontal: 20,
-                    justifyContent: 'center',
-                    flexGrow: 1,
-                }}
-                style={{ flex: 1, backgroundColor: 'transparent' }}
-            >
-                {tabs.map((tab, index) => (
-                    <AnimatedTab
-                        key={tab.route}
-                        title={tab.title}
-                        isActive={tab.isActive}
-                        onPress={() => router.push(tab.route as any)}
-                        index={index}
-                    />
-                ))}
-            </Animated.ScrollView>
-        </View>
-    );
+    }}>
+      <BlurView
+        intensity={20}
+        tint="dark"
+        style={{
+          position: 'absolute',
+          backgroundColor: 'transparent',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          borderBottomLeftRadius: 20,
+          borderBottomRightRadius: 20,
+        }}
+      />
+
+      {/* Left shadow */}
+      <LinearGradient
+        colors={['rgba(0,0,0,0.7)', 'transparent']}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 0 }}
+        style={{
+          position: 'absolute',
+          left: 0,
+          top: 0,
+          bottom: 0,
+          width: 70,
+          zIndex: 20,
+        }}
+      />
+
+      {/* Right shadow */}
+      <LinearGradient
+        colors={['transparent', 'rgba(0,0,0,0.7)']}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 0 }}
+        style={{
+          position: 'absolute',
+          right: 0,
+          top: 0,
+          bottom: 0,
+          width: 70,
+          zIndex: 20,
+        }}
+      />
+
+      {/* Content */}
+      <Animated.ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        onScroll={scrollHandler}
+        scrollEventThrottle={16}
+        contentContainerStyle={{
+          alignItems: 'center',
+          paddingHorizontal: 20,
+          justifyContent: 'center',
+          flexGrow: 1,
+        }}
+        style={{ flex: 1, backgroundColor: 'transparent' }}
+      >
+        {tabs.map((tab, index) => (
+          <AnimatedTab
+            key={tab.route}
+            title={tab.title}
+            isActive={tab.isActive}
+            onPress={() => router.push(tab.route as any)}
+            index={index}
+          />
+        ))}
+      </Animated.ScrollView>
+    </View>
+  );
 }

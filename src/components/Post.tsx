@@ -221,10 +221,6 @@ const IndividualReaction = ({
   const scale = useSharedValue(1);
   const opacity = useSharedValue(0);
 
-  // Add missing shared values for translation
-  const translateX = useSharedValue(0);
-  const translateY = useSharedValue(0);
-
   useEffect(() => {
     // Entry animation - immediate appearance
     opacity.value = withSpring(1, { duration: 300 });
@@ -262,26 +258,42 @@ const IndividualReaction = ({
   }, []);
 
   // Enhanced pinch gesture for removal
-  const isZooming = useSharedValue(false);
-
   const pinchGesture = Gesture.Pinch()
-  .onUpdate((e) => {
-    scale.value = Math.max(1, Math.min(e.scale, 4)); // Clamp scale between 1 and 4
-    isZooming.value = true;
-  })
-  .onEnd(() => {
-    // Always animate back to normal when pinch ends
-    scale.value = withTiming(1, { duration: 200 });
-    translateX.value = withTiming(0, { duration: 200 });
-    translateY.value = withTiming(0, { duration: 200 });
-    isZooming.value = false;
-  });
+    .onUpdate((e) => {
+      'worklet';
+      scale.value = e.scale;
+
+      // Fade out as the user pinches smaller
+      if (e.scale < 0.8) {
+        opacity.value = 0.5 + (e.scale * 0.5); // Gradually fade as pinching
+      } else {
+        opacity.value = 1;
+      }
+    })
+    .onEnd((e) => {
+      'worklet';
+      if (e.scale < 0.6) { // Reduced threshold for easier removal
+        // If pinched small enough, fade out and remove
+        opacity.value = withTiming(0, { duration: 200 });
+        scale.value = withTiming(0, { duration: 200 }, (finished) => {
+          if (finished) {
+            // Call remove function after animation
+            runOnJS(onRemove)();
+          }
+        });
+        runOnJS(Haptics.impactAsync)(Haptics.ImpactFeedbackStyle.Medium);
+      } else {
+        // Return to normal size and opacity
+        scale.value = withSpring(1, { duration: 300 });
+        opacity.value = withSpring(1, { duration: 300 });
+      }
+    });
 
   const animatedStyle = useAnimatedStyle(() => {
     return {
       transform: [
-        { translateY: floatY.value + translateY.value },
-        { translateX: floatX.value + translateX.value },
+        { translateY: floatY.value },
+        { translateX: floatX.value },
         { scale: scale.value },
       ],
       opacity: opacity.value,
@@ -319,11 +331,8 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false, onRe
 
   const [liked, setLiked] = useState(false);
   const [likeCount, setLikeCount] = useState(0);
-  const [showMenu, setShowMenu] = useState<boolean>(false);
   const [reportModal, setReportModal] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState(true);
-  const translateX = useSharedValue(0);
-  const translateY = useSharedValue(0);
 
   const { mutate: savePost } = useSavePost();
   const { mutate: unsavePost } = useUnSavePost();
@@ -486,39 +495,17 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false, onRe
 
   const pinchGesture = Gesture.Pinch()
     .onUpdate((e) => {
-      scale.value = Math.max(1, Math.min(e.scale, 4)); // Clamp scale between 1 and 4
+      scale.value = e.scale;
       isZooming.value = true;
     })
     .onEnd(() => {
-      if (scale.value < 1.01) {
-        scale.value = withTiming(1, { duration: 200 });
-        translateX.value = withTiming(0, { duration: 200 });
-        translateY.value = withTiming(0, { duration: 200 });
-        isZooming.value = false;
-      }
+      scale.value = withTiming(1, { duration: 200 });
+      isZooming.value = false;
     });
 
-  // Pan gesture for moving
-  const panGesture = Gesture.Pan()
-    .onUpdate((e) => {
-      if (scale.value > 1.01) {
-        translateX.value = e.translationX;
-        translateY.value = e.translationY;
-      }
-    })
-    .onEnd(() => {
-      // Optional: Add bounds checking here
-    });
-
-  // Combine gestures
-  const composedGesture = Gesture.Simultaneous(pinchGesture, panGesture);
   const animatedImageStyle = useAnimatedStyle(() => {
     return {
-      transform: [
-        { scale: scale.value },
-        { translateX: translateX.value },
-        { translateY: translateY.value },
-      ],
+      transform: [{ scale: scale.value }],
       position: isZooming.value ? 'absolute' : 'relative',
       zIndex: isZooming.value ? 999 : 0,
       top: isZooming.value ? 0 : undefined,
@@ -1011,7 +998,7 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false, onRe
         }}
       >
         <View style={styles.imageWrapper}>
-          <GestureDetector gesture={composedGesture}>
+          <GestureDetector gesture={pinchGesture}>
             <Animated.View style={{ flex: 1 }}>
               <Animated.Image
                 source={{ uri: photoUri }}
@@ -1047,17 +1034,9 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false, onRe
               <UserComponent user={post.profiles} avatarSize={avatarSize} usernameFontSize={usernameFontSize} />
             </View>
             <View style={styles.topRight}>
-              <Pressable onPress={() => setShowMenu((prev) => !prev)}>
+              <Pressable onPress={() => onReport()}>
                 <Entypo name='dots-three-horizontal' size={15} color={'white'} />
               </Pressable>
-
-              {showMenu && (
-                <View style={{ backgroundColor: colors.background, padding: 8, borderRadius: 10, }}>
-                  <Pressable onPress={() => { onReport(); setShowMenu(false) }} style={({ pressed }) => [{ backgroundColor: pressed ? colors.cardElement : colors.card, padding: 8, borderRadius: 8 }]} >
-                    <Text style={{ fontSize: 16 }}><Octicons size={16} color={'red'} name='report' /> Report Post</Text>
-                  </Pressable>
-                </View>
-              )}
             </View>
           </BlurView>
 
@@ -1359,9 +1338,6 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontSize: 14,
     marginTop: 2,
-    shadowColor: 'black',
-    shadowOpacity: 1,
-    shadowOffset: { width: 0, height: 0 },
   },
   bottomContainer: {
     position: 'absolute',
