@@ -1,36 +1,55 @@
 import { getCurrentTheme } from "@/constants/weeklyThemes";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/providers/AuthProvider";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 export default function useVoteTheme(){
     const {session} = useAuth();
+    const queryClient = useQueryClient();
     return useMutation({
         mutationFn: async ({theme_id} : {theme_id:string}) => {
-            const {data, error} = await supabase
-            .from('theme_votes')
-            .insert({
-                user_id: session?.user.id ?? '',
-                theme_id,
-                week: Number(getCurrentTheme()[1]) + 1,
+            const {data, error} = await supabase.rpc('increment_vote_count', {
+                themeid: theme_id,
             });
 
-            if(error) return console.error(error.message);
+            if(error) throw new Error(error.message);
             return data;
+        },
+        onSuccess: async (newCount, variables) => {
+            const {data, error} = await supabase.from('profiles')
+            .update({
+                has_voted: true
+            })
+            .eq('id', session?.user.id ?? '');
+            
+            if(error) console.error(error.message);
+            
+            queryClient.invalidateQueries({queryKey: ['profiles','has_voted', session?.user.id]});
+            queryClient.invalidateQueries({queryKey: ['theme_votes', variables.theme_id]});
         }
     })
 }
-export function useGetVotes(theme_id: string){
+export function useGetAllVotes(){
     return useQuery({
-        queryKey: ['theme_votes', theme_id],
+        queryKey: ['theme_votes', 'all'],
         queryFn: async () => {
-            const {count, error} = await supabase
+            const {data, error} = await supabase
             .from('theme_votes')
-            .select('*', {count: 'exact', head: true})
-            .eq('theme_id', theme_id);
+            .select('theme_id, vote_count');
 
-            if(error) return console.error(error.message);
-            return count ?? 0;
-        }
+            if(error) {
+                console.error(error.message);
+                throw new Error(error.message);
+            }
+            
+            // Convert to object for easier access
+            const voteCounts = data?.reduce((acc, item) => {
+                acc[item.theme_id] = item.vote_count;
+                return acc;
+            }, {} as Record<string, number>) || {};
+            
+            return voteCounts;
+        },
+        staleTime: 1000 * 30, // Cache for 30 seconds
     })
 }

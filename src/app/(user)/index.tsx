@@ -10,12 +10,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { supabase } from '@/lib/supabase';
 import { Ionicons, MaterialIcons } from '@expo/vector-icons';
-import post from '../post';
 import useSavePost, { useGetSaved, useUnSavePost } from '@/api/saved';
-import * as Haptics from 'expo-haptics';
 import Post from '@/components/Post';
 import { Tables } from '@/types/types';
-import LottieView from 'lottie-react-native';
 import { useHeartAnimation } from '@/components/useHeartAnimation';
 import { useTheme } from '@react-navigation/native';
 import BottomSheet, { BottomSheetView } from '@gorhom/bottom-sheet';
@@ -103,9 +100,6 @@ export default function TabOneScreen() {
     return `${supabaseUrl}/storage/v1/object/public/avatars/${avatarPath}`;
   };
 
-  const DOUBLE_TAP_DELAY = 300; // milliseconds
-  let lastTap = 0;
-
   const handleReportPost = (post: PostWithProfile) => {
     bottomSheetRef.current?.snapToIndex(0);
     setSelectedPost(post);
@@ -122,44 +116,6 @@ export default function TabOneScreen() {
     bottomSheetRef.current?.close();
     Toast.show({ type: 'success', text1: 'Succesfully reported post!', text2: 'Admins will review your report and will act accordingly' });
   }
-
-  const handleDoubleTapLike = (postId: string, currentLikes: number | null) => {
-    const now = Date.now();
-    if (now - lastTap < DOUBLE_TAP_DELAY) {
-      triggerHeartAnimation(); // show animation
-      handleLike(postId, currentLikes); // like logic
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    }
-    lastTap = now;
-  };
-
-
-  const cards = useMemo(() => {
-    return posts.map((post, index) => ({
-      ...post,
-      uniqueKey: post.id ? `post-${post.id}` : `fallback-${index}`,
-    }));
-  }, [posts]);
-
-  const triggerHeartAnimation = () => {
-    scaleAnim.setValue(0);
-    opacityAnim.setValue(1);
-
-    Animated.parallel([
-      Animated.timing(scaleAnim, {
-        toValue: 1,
-        duration: 300,
-        easing: Easing.out(Easing.ease),
-        useNativeDriver: true,
-      }),
-      Animated.timing(opacityAnim, {
-        toValue: 0,
-        duration: 700,
-        delay: 200,
-        useNativeDriver: true,
-      }),
-    ]).start();
-  };
 
   // function timeSince(dateString: string): string {
   //   if (!dateString) return 'unknown date';
@@ -249,11 +205,6 @@ export default function TabOneScreen() {
         .from('posts')
         .select('*, profiles(username, avatar_url, id)')
         .order('created_at', { ascending: false });
-
-      console.log('📊 Supabase Response:');
-      console.log('Data:', data);
-      console.log('Error:', error);
-      console.log('Data length:', data?.length || 0);
 
       if (error) {
         console.error('❌ Supabase error:', {
@@ -376,15 +327,6 @@ export default function TabOneScreen() {
       );
       await AsyncStorage.setItem('likedPosts', JSON.stringify({ ...likedPosts, [postId]: alreadyLiked }));
     }
-  };
-
-
-  const handleSave = (post: any) => {
-    if (savedPosts?.some((item) => item.post_id === post.id)) {
-      unsavePost({ post_id: post.id });
-    };
-    savePost({ post_id: post.id });
-
   };
 
   if (loading) {

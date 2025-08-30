@@ -1,9 +1,7 @@
 import { StyleSheet, Image, TouchableOpacity, useColorScheme, Alert, Pressable, Modal, Platform, Appearance, ActivityIndicator, FlatList, ScrollView, Dimensions, Animated } from 'react-native';
 import { Text, View } from '@/components/Themed';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '@/providers/AuthProvider';
-import Colors from '@/constants/Colors';
-import { Feather, FontAwesome5, Ionicons, Octicons, MaterialIcons } from '@expo/vector-icons';
+import { FontAwesome5, Ionicons, Octicons, MaterialIcons } from '@expo/vector-icons';
 import { useTheme } from '@react-navigation/native';
 import { useEffect, useMemo, useState, useRef } from 'react';
 import Avatar from '@/components/Avatar';

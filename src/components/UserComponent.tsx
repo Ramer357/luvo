@@ -39,9 +39,7 @@ const UserComponent = ({user, avatarSize, usernameFontSize, weeklyTheme, likes} 
       else router.push(`/profile/${user.id}`);
     };
     return (
-        <Pressable onPress={handlePress} style={({pressed}) => [
-          pressed ? {opacity: 0.5} : {opacity: 1}
-        ]}>
+        <TouchableOpacity onPress={handlePress}>
           <View style={[styles.container, {backgroundColor: 'transparent'}]}>
             {/* <Skeleton width={'100%'} show /> */}
           {avatarLoading && (
@@ -69,8 +67,8 @@ const UserComponent = ({user, avatarSize, usernameFontSize, weeklyTheme, likes} 
               )}
             </View>
           </View>
-        </Pressable>
-  )
+        </TouchableOpacity>  
+      )
 }
 
 const styles = StyleSheet.create({

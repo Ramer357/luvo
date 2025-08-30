@@ -23,37 +23,30 @@ import { Tables } from '@/types/types';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
 import Animated from 'react-native-reanimated';
-import useVoteTheme, { useGetVotes } from '@/api/theme_votes';
+import useVoteTheme, { useGetAllVotes } from '@/api/theme_votes';
+import { useTheme } from '@react-navigation/native';
+import { useGetHasVoted } from '@/api/profiles';
 type Profile = Tables<'profiles'>;
 type PostType = Tables<"posts">
 type PostWithProfile = PostType & {profiles: Profile};
 
 export default function WeeklyTheme() {
-  const router = useRouter();
-  const { session, profile, isAdmin } = useAuth();
+  const {colors} = useTheme();
+  const { session} = useAuth();
   const [posts, setPosts] = useState<PostWithProfile[]>([]);
   const [loading, setLoading] = useState(true);
-  const [swiperKey, setSwiperKey] = useState(0);
-  const supabaseUrl = 'https://dnypqbxkdjvxgnxykhia.supabase.co';
-  const [likedPosts, setLikedPosts] = useState<{ [key: string]: boolean }>({});
-  const [upvotedPosts, setUpvotedPosts] = useState<{ [key: string]: boolean }>({});
-  const [downvotedPosts, setDownvotedPosts] = useState<{ [key: string]: boolean }>({});
-  // const [savedPosts, setSavedPosts] = useState<{ [key: string]: boolean }>({});
   const [hasVoted, setHasVoted] = useState<boolean>(false);
   const [votingModalVisible, setVotingModalVisible] = useState<boolean>(false);
   const [selectedTheme, setSelectedTheme] = useState<string>();
   const [currentVotes, setCurrentVotes] = useState<{[key: string]: number}>({});
-  const [updatePending, setUpdatePending] = useState(false);
-  const scaleAnim = useRef(new RNAnimated.Value(0)).current;
-  const opacityAnim = useRef(new RNAnimated.Value(0)).current;
-  const { mutate: savePost } = useSavePost();
-  const { mutate: unsavePost } = useUnSavePost();
-  const { data: savedPosts, error } = useGetSaved();
   const [refreshing, setRefreshing] = useState(false);
   const [leaderboardVisible, setLeaderboardVisible] = useState(false);
+  const themeMap: {[themeId: string] : {count: number}} = {};
   const lastThemeRef = useRef(getCurrentTheme()[0]);
-
-
+  const {data: hasVotedQuery} = useGetHasVoted();
+  useEffect(() => {
+    setHasVoted(!!hasVotedQuery);
+  }, [])
 
   const themeAnimations = Array.from({length: 5}, (_, i) => 
     ({
@@ -109,109 +102,67 @@ export default function WeeklyTheme() {
   { id: 'party', name: 'Party Ready', emoji: '🎉' },
   { id: 'minimalist', name: 'Minimalist', emoji: '🤍' },
 ];
-  const {mutate: voteTheme, error: voteError} = useVoteTheme();
-  nextWeekThemes.forEach((theme) => {
-    const {data: voteCount} = useGetVotes(theme.id);
-  })
-
   useEffect(() => {
-    const channel = supabase
-      .channel('public:posts')
-      .on(
-        'postgres_changes',
-        {
-          event: 'UPDATE',
-          schema: 'public',
-          table: 'posts',
-        },
-        (payload) => {
-          setPosts(prev =>
-            prev.map(post =>
-              post.id === payload.new.id
-                ? { ...post, upVote: payload.new.upVote, downVote: payload.new.downVote }
-                : post
-            )
-          );
-        }
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, []);
-
-  const getAvatarUrl = (avatarPath: string) => {
-    if (!avatarPath) return 'https://ui-avatars.com/api/?name=User';
-    if (avatarPath.startsWith('http')) return avatarPath;
-    return `${supabaseUrl}/storage/v1/object/public/avatars/${avatarPath}`;
-  };
-
-  const DOUBLE_TAP_DELAY = 300; // milliseconds
-  let lastTap = 0;
-
-  const handleDoubleTapLike = (postId: string, currentLikes: number | null) => {
-    const now = Date.now();
-    if (now - lastTap < DOUBLE_TAP_DELAY) {
-      triggerHeartAnimation(); // show animation
-      handleLike(postId, currentLikes); // like logic
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    const fetchVoteCount = async (themeId: string) => {
+      const {data, error} = await supabase
+      .from('theme_votes')
+      .select('vote_count')
     }
-    lastTap = now;
-  };
+  }, [])
 
+  // useEffect(() => {
+  //   const channel = supabase
+  //     .channel('public:posts')
+  //     .on(
+  //       'postgres_changes',
+  //       {
+  //         event: 'UPDATE',
+  //         schema: 'public',
+  //         table: 'posts',
+  //       },
+  //       (payload) => {
+  //         setPosts(prev =>
+  //           prev.map(post =>
+  //             post.id === payload.new.id
+  //               ? { ...post, upVote: payload.new.upVote, downVote: payload.new.downVote }
+  //               : post
+  //           )
+  //         );
+  //       }
+  //     )
+  //     .subscribe();
 
-  const cards = useMemo(() => {
-    return posts.map((post, index) => ({
-      ...post,
-      uniqueKey: post.id ? `post-${post.id}` : `fallback-${index}`,
-    }));
-  }, [posts]);
+  //   return () => {
+  //     supabase.removeChannel(channel);
+  //   };
+  // }, []);
 
-  const triggerHeartAnimation = () => {
-    scaleAnim.setValue(0);
-    opacityAnim.setValue(1);
+const voteTheme = useVoteTheme();
+const { data: allVotes } = useGetAllVotes();
 
-    RNAnimated.parallel([
-      RNAnimated.timing(scaleAnim, {
-        toValue: 1,
-        duration: 300,
-        easing: Easing.out(Easing.ease),
-        useNativeDriver: true,
-      }),
-      RNAnimated.timing(opacityAnim, {
-        toValue: 0,
-        duration: 700,
-        delay: 200,
-        useNativeDriver: true,
-      }),
-    ]).start();
-  };
+const handleVote = async () => {
+  if (!selectedTheme || hasVoted) return;
 
-  const handleVote = () => {
-    if(!selectedTheme || !session?.user.id) return;
-    voteTheme({theme_id: selectedTheme});
-    if(!voteError){
-      setHasVoted(true);
-      setCurrentVotes(prev => ({
-        ...prev,
-        [selectedTheme]: (prev[selectedTheme] || 0) + 1
-      }));
-      setVotingModalVisible(false);
-      Toast.show({
-        type: 'success',
-        text1: 'Vote submitted!',
-        text2: 'Thanks for helping choose next week\'s theme 🎉'
-      });
-    } else {
-      Toast.show({
-        type: 'error',
-        text1: 'Failed to submit vote',
-        text2: 'Please try again later'
-      });
-    }
+  try {
+    await voteTheme.mutateAsync({ theme_id: selectedTheme });
+    
+    setHasVoted(true);
+    setVotingModalVisible(false);
+    
+    Toast.show({
+      type: 'success',
+      text1: 'Vote submitted!',
+      text2: 'Thanks for helping choose next week\'s theme 🎉'
+    });
+  } catch (error) {
+    Toast.show({
+      type: 'error',
+      text1: 'Failed to submit vote',
+      text2: 'Please try again later'
+    });
+  }
+};
 
-  } 
 
   const leaderboard = useMemo(() => {
     const userMap: { [userId: string]: {profile: Profile, score: number } } = {};
@@ -229,70 +180,6 @@ export default function WeeklyTheme() {
       .sort((a, b) => b.score - a.score)
       .slice(0, 10); // top 10
   }, [posts]);
-
-  const handleDownvote = async (postId: string, currentCount: number | null) => {
-    if (updatePending) return;
-
-    const alreadyDownvoted = downvotedPosts[postId];
-    const safeCount = currentCount ?? 0;
-    const newCount = alreadyDownvoted ? Math.max(safeCount - 1, 0) : safeCount + 1;
-
-    const updatedDownvotedPosts = { ...downvotedPosts, [postId]: !alreadyDownvoted };
-    setDownvotedPosts(updatedDownvotedPosts);
-    await AsyncStorage.setItem('downvotedPosts', JSON.stringify(updatedDownvotedPosts));
-
-    setPosts(prev =>
-      prev.map(post =>
-        post.id === postId ? { ...post, downVote: newCount } : post
-      )
-    );
-
-    setUpdatePending(true);
-    const { error } = await supabase
-      .from('posts')
-      .update({ downVote: newCount })
-      .eq('id', postId);
-    setUpdatePending(false);
-
-    if (error) {
-      setDownvotedPosts(prev => ({ ...prev, [postId]: alreadyDownvoted }));
-      setPosts(prev =>
-        prev.map(post =>
-          post.id === postId ? { ...post, downVote: safeCount } : post
-        )
-      );
-      await AsyncStorage.setItem('downvotedPosts', JSON.stringify({ ...downvotedPosts, [postId]: alreadyDownvoted }));
-    }
-  };
-
-  function timeSince(dateString: string): string {
-    if (!dateString) return 'unknown date';
-
-    const createdAt = new Date(dateString);
-    if (isNaN(createdAt.getTime())) return 'invalid date';
-
-    const now = new Date();
-    const seconds = Math.floor((now.getTime() - createdAt.getTime()) / 1000);
-
-    const intervals = [
-      { label: 'year', seconds: 31536000 },
-      { label: 'month', seconds: 2592000 },
-      { label: 'day', seconds: 86400 },
-      { label: 'hour', seconds: 3600 },
-      { label: 'minute', seconds: 60 },
-      { label: 'second', seconds: 1 },
-    ];
-
-    for (let interval of intervals) {
-      const count = Math.floor(seconds / interval.seconds);
-      if (count >= 1) {
-        const plural = count > 1 ? 's' : '';
-        return `${count} ${interval.label}${plural} ago`;
-      }
-    }
-
-    return 'just now';
-  }
 
   useEffect(() => {
   const checkAndResetWeeklyTheme = async () => {
@@ -319,17 +206,6 @@ export default function WeeklyTheme() {
   const interval = setInterval(checkAndResetWeeklyTheme, 60 * 60 * 1000); // every hour
   return () => clearInterval(interval);
 }, []);
-
-  useEffect(() => {
-    const loadLikedPosts = async () => {
-      const stored = await AsyncStorage.getItem('likedPosts');
-      if (stored) {
-        setLikedPosts(JSON.parse(stored));
-      }
-    };
-
-    loadLikedPosts();
-  }, []);
 
   useEffect(() => {
   const deleteOldPosts = async () => {
@@ -382,64 +258,10 @@ export default function WeeklyTheme() {
       .catch(() => setRefreshing(false));
   }, []);
 
-  const handleLike = async (postId: string, currentCount: number | null) => {
-    if (updatePending) return;
-
-    const alreadyLiked = likedPosts[postId];
-    const safeCount = currentCount ?? 0;
-    const newCount = alreadyLiked ? Math.max(safeCount - 1, 0) : safeCount + 1;
-
-    const updatedLikedPosts = { ...likedPosts, [postId]: !alreadyLiked };
-    setLikedPosts(updatedLikedPosts);
-    await AsyncStorage.setItem('likedPosts', JSON.stringify(updatedLikedPosts));
-
-    setPosts(prev =>
-      prev.map(post =>
-        post.id === postId ? { ...post, likes: newCount } : post
-      )
-    );
-
-    setUpdatePending(true);
-    const { error } = await supabase
-      .from('posts')
-      .update({ likes_count: newCount })
-      .eq('id', postId);
-    setUpdatePending(false);
-
-    if (error) {
-      console.error('Failed to update likes:', error.message);
-      // Revert
-      setLikedPosts(prev => ({ ...prev, [postId]: alreadyLiked }));
-      setPosts(prev =>
-        prev.map(post =>
-          post.id === postId ? { ...post, likes: safeCount } : post
-        )
-      );
-      await AsyncStorage.setItem('likedPosts', JSON.stringify({ ...likedPosts, [postId]: alreadyLiked }));
-    }
-  };
-
-
-  const handleSave = (post: any) => {
-    if (savedPosts?.some((item) => item.post_id === post.id)) {
-      unsavePost({ post_id: post.id });
-    };
-    savePost({ post_id: post.id });
-
-  };
-
   if (loading) {
     return (
       <View style={styles.center}>
         <ActivityIndicator size="large" color="#8900b9" />
-      </View>
-    );
-  }
-
-  if (!posts.length) {
-    return (
-      <View style={styles.center}>
-        <Text style={{ color: 'white' }}>No posts found.</Text>
       </View>
     );
   }
@@ -565,7 +387,8 @@ export default function WeeklyTheme() {
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
         }
       >
-        <Pressable style={styles.themeContainer} onPress={() => setLeaderboardVisible(true)}>
+
+        <Pressable style={posts.length ? styles.themeContainer : [styles.themeContainer, {aspectRatio: 1.4}]} onPress={() => setLeaderboardVisible(true)}>
             <LinearGradient
               colors={[Colors.light.tint, 'rgba(0, 102, 204, 0.4)' ]}
               end ={{x: 0.2, y: 2}}
@@ -582,13 +405,15 @@ export default function WeeklyTheme() {
             </View>
           </View>
           <View style={styles.themeTitle}>
-            <Text style={{fontSize: 24, fontWeight: '500', marginTop: 16}}>Theme: {getCurrentTheme()[0]}</Text>
+            <Text style={{fontSize: 24, fontWeight: '500', marginTop: 16}}>{getCurrentTheme()[0]}</Text>
             <Text style={{marginTop: 16, fontSize: 15}}>Share your best {getCurrentTheme()[0]} outfits and compete for outfit of the week!</Text>
           </View>
-          <View style={styles.currentWinner}>
-            <UserComponent user={leaderboard[0].profile } avatarSize={40} usernameFontSize={24} weeklyTheme likes={leaderboard[0].score} />
-            <Ionicons name='trophy-outline' color={'yellow'} size={24} style={{marginRight: 8}} />
-          </View>
+          {posts.length && (
+            <View style={styles.currentWinner}>
+              <UserComponent user={leaderboard[0].profile } avatarSize={40} usernameFontSize={24} weeklyTheme likes={leaderboard[0].score} />
+              <Ionicons name='trophy-outline' color={'yellow'} size={24} style={{marginRight: 8}} />
+            </View>
+          )}
 
           <LinearGradient 
             colors={[Colors.light.tint, 'red']}
@@ -611,6 +436,16 @@ export default function WeeklyTheme() {
             </View>
           </Pressable>
         </Pressable>
+
+        {!posts.length && (
+          <View style={styles.center}>
+            <Text style={{ color: colors.text, fontSize: 16 }}>No posts found.</Text>
+          </View>
+        )}
+
+        {posts.length && posts.map((post) => (
+          <Post key={post.id} post={post} avatarSize={46} usernameFontSize={22}  />
+        ))}
 
         <Modal
           visible={votingModalVisible}
@@ -651,7 +486,7 @@ export default function WeeklyTheme() {
                           <Text style={styles.themeEmoji}>{theme.emoji}</Text>
                           <View style={styles.themeInfo}>
                             <Text style={styles.themeName}>{theme.name}</Text>
-                            <Text style={styles.voteCount}>{currentVotes[theme.id] || 0} votes</Text>
+                            <Text style={styles.voteCount}>{allVotes?.[theme.id] || 0} votes</Text>
                           </View>
                           {selectedTheme === theme.id && (
                             <Ionicons name="checkmark-circle" size={24} color="#4CAF50" />
@@ -695,75 +530,6 @@ export default function WeeklyTheme() {
           </View>
         </Modal>
 
-        {posts.map((post) => (
-          <Post key={post.id} post={post} avatarSize={56} usernameFontSize={24}  />
-          // <View key={post.id?.toString() ?? Math.random().toString()} style={styles.card}>
-          //   <View style={styles.cardHeader}>
-          //     <Image
-          //       source={{ uri: getAvatarUrl(post.profiles?.avatar_url) }}
-          //       style={styles.avatar}
-          //     />
-          //     <Text style={styles.profileName}>{post.profiles?.username || 'Unknown'}</Text>
-          //   </View>
-          //   <TouchableWithoutFeedback onPress={() => handleDoubleTapLike(post.id, post.likes ?? 0)}>
-          //     <Image
-          //       source={{ uri: post.photo_url }}
-          //       style={styles.image}
-          //       resizeMode="cover"
-          //     />
-          //   </TouchableWithoutFeedback>
-          //   <Text style={styles.bio}>{post.bio}</Text>
-          //   <View style={{
-          //     flexDirection: 'row',
-          //     justifyContent: 'center',
-          //     alignItems: 'center',
-          //     width: '100%',
-          //     height: 30,
-          //     marginVertical: 10,
-          //     backgroundColor: "transparent"
-          //   }}>
-          //     {/* Upvote Button */}
-          //     <TouchableOpacity
-          //       onPress={() => {
-          //         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-          //         handleUpvote(post.id, post.upvotes);
-          //       }}
-          //       style={[styles.voteButton, { backgroundColor: 'green' }]}
-          //     >
-          //       <Ionicons name="arrow-up" size={30} color="#fff" />
-          //     </TouchableOpacity>
-
-          //     <Text style={[styles.voteCount, { color: 'green', marginHorizontal: 8 }]}>
-          //       {post.upVote ?? 0}
-          //     </Text>
-
-          //     {/* Downvote Button */}
-          //     <TouchableOpacity
-          //       onPress={() => {
-          //         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-          //         handleDownvote(post.id, post.downvotes);
-          //       }}
-          //       style={[styles.voteButton, { backgroundColor: 'red', marginLeft: 20 }]}
-          //     >
-          //       <Ionicons name="arrow-down" size={30} color="#fff" />
-          //     </TouchableOpacity>
-
-          //     <Text style={[styles.voteCount, { color: 'red', marginHorizontal: 8 }]}>
-          //       {post.downVote ?? 0}
-          //     </Text>
-
-          //     {/* Save Button */}
-          //     <TouchableOpacity onPress={() => handleSave(post)} style={{ marginLeft: 20 }}>
-          //       <MaterialIcons
-          //         name={savedPosts?.some(item => item.post_id === post.id) ? 'bookmark' : 'bookmark-outline'}
-          //         size={30}
-          //         color={savedPosts?.some(item => item.post_id === post.id) ? '#8900b9' : '#fff'}
-          //       />
-          //     </TouchableOpacity>
-          //   </View>
-          //   <Text style={styles.timeText}>{timeSince(post.created_at)}</Text>
-          // </View>
-        ))}
       </ScrollView>
     </View>
   );
@@ -790,7 +556,7 @@ const styles = StyleSheet.create({
   },
   themeContainer:{
     backgroundColor: Colors.light.tint,
-    width: '90%',
+    width: '95%',
     aspectRatio: 1.1,
     borderRadius: 20,
     padding: 24,
@@ -823,7 +589,7 @@ const styles = StyleSheet.create({
   },
   center: {
     flex: 1,
-    backgroundColor: 'black',
+    backgroundColor: 'transparent',
     justifyContent: 'center',
     alignItems: 'center',
   },

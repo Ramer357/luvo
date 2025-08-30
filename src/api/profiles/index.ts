@@ -62,7 +62,22 @@ export const useGetUsers = () => {
 
             return data;
         },
-        
-        
+    })
+}
+export const useGetHasVoted = () => {
+    const {session} = useAuth();
+    return useQuery({
+        queryKey:['profiles', 'has_voted', session?.user.id],
+        queryFn: async () => {
+            const {data, error} = await supabase
+                .from('profiles')
+                .select('has_voted')
+                .eq('id', session?.user.id ?? '')
+                .single();
+            if(error) throw new Error(error.message);
+
+            return !!data.has_voted;
+        },
+        enabled: !!session?.user.id
     })
 }
