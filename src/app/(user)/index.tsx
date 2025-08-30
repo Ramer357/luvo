@@ -18,6 +18,7 @@ import { useTheme } from '@react-navigation/native';
 import BottomSheet, { BottomSheetView } from '@gorhom/bottom-sheet';
 import useReportPost from '@/api/reports';
 import Toast from 'react-native-toast-message';
+import { useGetIsFriend } from '@/api/close-friends';
 
 
 type PostType = Tables<'posts'>;
@@ -56,14 +57,8 @@ export default function TabOneScreen() {
   const [reportReason, setReportReason] = useState<string>('');
   const [updatePending, setUpdatePending] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  const scaleAnim = useRef(new Animated.Value(0)).current;
-  const opacityAnim = useRef(new Animated.Value(0)).current;
-  const { mutate: savePost } = useSavePost();
-  const { mutate: unsavePost } = useUnSavePost();
-  const { data: savedPosts, error } = useGetSaved();
   const navigation = useNavigation() as BottomTabNavigationProp<any>;
   const scrollRef = useRef<ScrollView>(null);
-  const { showHeartAnimation, setShowHeartAnimation } = useHeartAnimation();
   const bottomSheetRef = useRef<BottomSheet>(null);
 
   async function diagnoseSupabaseAuth() {
@@ -256,14 +251,14 @@ export default function TabOneScreen() {
       const closeFriendUserIds = closeFriends?.map(f => f.user_id) || [];
 
       // 5. Filter posts from close friends with is_close_friends true
-      const closeFriendsPosts = (posts || []).filter(
-        post =>
-          post.is_close_friends === true &&
-          closeFriendUserIds.includes(post.user_id)
-      );
+      const visiblePosts = (posts || []).filter(post => {
+        if(!post.is_close_friends) return true;
+
+        return post.user_id === userId || closeFriendUserIds.includes(post.user_id);
+      })
 
       // 6. Score posts for boosting
-      const scoredPosts = (posts || []).map(post => {
+      const scoredPosts = (visiblePosts || []).map(post => {
         let score = 0;
         if (!interactedPostIds.includes(post.id)) score += 2; // boost not interacted
         if (followedIds.includes(post.profiles?.id)) score += 1; // boost followed users
@@ -272,7 +267,7 @@ export default function TabOneScreen() {
           closeFriendUserIds.includes(post.user_id)
         )
           score += 4; // extra boost for close friends
-        score += Math.max(0, 10000 - (Date.now() - new Date(post.created_at).getTime()) / 1000); // boost recent
+        score += Math.max(0, 10000 - (Date.now() - new Date(post.created_at).getTime()) / 1000); // boost recentposts?.splice(posts?.findIndex((p) => p = post), 2);
         return { ...post, _score: score };
       });
 
@@ -336,47 +331,6 @@ export default function TabOneScreen() {
   if (session && onboardingComplete === false) {
     return <Redirect href="/(auth)/questions" />;
   }
-
-  const handleLike = async (postId: string, currentCount: number | null) => {
-    if (updatePending) return;
-
-    const alreadyLiked = likedPosts[postId];
-    const safeCount = currentCount ?? 0;
-    const newCount = alreadyLiked ? Math.max(safeCount - 1, 0) : safeCount + 1;
-
-    const updatedLikedPosts = { ...likedPosts, [postId]: !alreadyLiked };
-    setLikedPosts(updatedLikedPosts);
-    await AsyncStorage.setItem('likedPosts', JSON.stringify(updatedLikedPosts));
-
-    setPosts(prev =>
-      prev.map(post =>
-        post.id === postId ? { ...post, likes: newCount } : post
-      )
-    );
-
-    if (!alreadyLiked) {
-      setShowHeartAnimation(true);
-    }
-
-    setUpdatePending(true);
-    const { error } = await supabase
-      .from('posts')
-      .update({ likes_count: newCount })
-      .eq('id', postId);
-    setUpdatePending(false);
-
-    if (error) {
-      console.error('Failed to update likes:', error.message);
-      // Revert
-      setLikedPosts(prev => ({ ...prev, [postId]: alreadyLiked }));
-      setPosts(prev =>
-        prev.map(post =>
-          post.id === postId ? { ...post, likes: safeCount } : post
-        )
-      );
-      await AsyncStorage.setItem('likedPosts', JSON.stringify({ ...likedPosts, [postId]: alreadyLiked }));
-    }
-  };
 
   if (loading) {
     return (

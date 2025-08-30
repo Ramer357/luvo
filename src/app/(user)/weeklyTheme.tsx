@@ -1,11 +1,7 @@
-import { ActivityIndicator, StyleSheet, Dimensions, Image, FlatList, ScrollView, TouchableOpacity, TouchableWithoutFeedback, Animated as RNAnimated, Easing, RefreshControl, Modal, Pressable } from 'react-native';
-import EditScreenInfo from '@/components/EditScreenInfo';
+import { ActivityIndicator, StyleSheet, Dimensions, Image, ScrollView, TouchableOpacity, Animated as RNAnimated, Easing, RefreshControl, Modal, Pressable } from 'react-native';
 import { Text, View } from '@/components/Themed';
-import { Button } from 'react-native-elements';
-import { useRouter } from 'expo-router';
 import { useAuth } from '@/providers/AuthProvider';
 import Toast from 'react-native-toast-message';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { supabase } from '@/lib/supabase';
 import { AntDesign, Feather, Ionicons, MaterialIcons, Octicons } from '@expo/vector-icons';
