@@ -534,7 +534,6 @@ const Influence = () => {
   }, [session?.user.id]);
 
   const [scoreLoaded, setScoreLoaded] = useState(false);
-
   useEffect(() => {
     setScoreLoaded(false);
     queryClient.invalidateQueries({ queryKey: ['profiles', session?.user.id] });
@@ -574,7 +573,6 @@ const getPodiumGradient = (position: number) => {
 
 const renderPodiumUser = (user: Profile, position: number, animationStyle: any) => {
   const gradientColors = getPodiumGradient(position);
-  
   return (
     <Animated.View key={user.id} style={[styles.podiumContainer, animationStyle]}>
       <LinearGradient
@@ -602,14 +600,22 @@ const renderPodiumUser = (user: Profile, position: number, animationStyle: any) 
     </Animated.View>
   );
 };
-const getTopMargin = (position: number) => {
-  switch(position){
-    case 1: return 0;
-    case 2: return 24;
-    case 3: return 24;
-    default: return 0;
+
+  const getTopMargin = (position: number) => {
+    switch(position){
+      case 1: return 0;
+      case 2: return 24;
+      case 3: return 24;
+      default: return 0;
+    }
+  };
+
+  function formatCount(n: number): string {
+    if (n < 1000) return n.toString();
+    if (n < 1_000_000) return (n / 1000).toFixed(n % 1000 === 0 ? 0 : 1) + 'K';
+    return (n / 1_000_000).toFixed(n % 1_000_000 === 0 ? 0 : 1) + 'M';
   }
-}
+
   return (
     <>
       <ParticleBackground />
@@ -760,8 +766,33 @@ const getTopMargin = (position: number) => {
                 contentContainerStyle={{gap: 8}}
               />
             </Animated.View>
+            {userLeaderboard.length < 3 && (
+              <View style={{ marginTop: 20 }}>
+                {userLeaderboard.map((user, index) => (
+                  <View 
+                    key={user.id}
+                    style={{
+                      flexDirection: 'row',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      padding: 16,
+                      backgroundColor: 'rgba(255,255,255,0.1)',
+                      marginBottom: 8,
+                      borderRadius: 8,
+                    }}
+                  >
+                    <View style={{flexDirection: 'row', alignItems: 'center', gap: 16}}>
+                      <Text style={{color:index === 0 ? '#FFD700' : index === 1 ? '#C0C0C0' : '#CD7F32', fontSize: 24}}>#{index + 1}</Text>
+                      <UserComponent user={user} avatarSize={32} usernameFontSize={24} />
+                    </View>
+                    <Text style={{color: colors.text, fontSize: 16}}>
+                      {formatCount(user?.influence_score ?? 0)}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            )}
           </View>
-          
         )}
           
         </ScrollView>

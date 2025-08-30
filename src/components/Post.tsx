@@ -1025,7 +1025,8 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false, onRe
   }
 
   return (
-    <Animated.View style={[styles.container, shakeAndShadowStyle]} entering={FadeInUp.delay(100)}>
+  <Animated.View entering={FadeInUp.delay(100)}>
+    <Animated.View style={[styles.container, shakeAndShadowStyle]}>
       <Modal visible={showLikesModal} transparent animationType="fade" onRequestClose={() => setShowLikesModal(false)}>
         <Pressable style={styles.reactionOverlay} onPress={() => setShowLikesModal(false)}>
           <View style={styles.reactionBackdrop}>
@@ -1145,12 +1146,10 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false, onRe
               right: dynamicOffset
             }
           ]}>
-            <View style={styles.topLeft}>
+            <View style={styles.topCardContent}>
               <UserComponent user={post.profiles} avatarSize={avatarSize} usernameFontSize={usernameFontSize} />
-            </View>
-            <View style={styles.topRight}>
               <Pressable onPress={() => onReport()}>
-                <Entypo name='dots-three-horizontal' size={15} color={'white'} />
+                <Octicons name='report' size={24} color={'red'} />
               </Pressable>
             </View>
           </BlurView>
@@ -1216,7 +1215,7 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false, onRe
                         }}
                       />
                     ) : (
-                      <Animated.View style={likeBounceStyle}>
+                      <Animated.View style={[likeBounceStyle, {elevation: 10,shadowOpacity: 0.8,shadowOffset: {width: 0, height: 0}}]}>
                         <MaterialCommunityIcons
                           name="heart"
                           size={32}
@@ -1292,43 +1291,45 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false, onRe
         </View>
       </TouchableWithoutFeedback>
 
-      {/*Reaction Bar*/}
-      {reactionPopupVisible && (
-        <Pressable
-          style={styles.simpleReactionOverlay}
-          onPress={() => {
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-            setReactionPopupVisible(false);
-          }}
-        >
-          <Animated.View
-            style={styles.simpleReactionContainer}
-            entering={FadeInUp.springify().damping(15)}
-            exiting={FadeOutDown.duration(150)}
-            onStartShouldSetResponder={() => true}
-            onTouchEnd={e => e.stopPropagation()}
+        {/*Reaction Bar*/}
+        {reactionPopupVisible && (
+          <Pressable
+            style={styles.simpleReactionOverlay}
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              setReactionPopupVisible(false);
+            }}
           >
-            <BlurView intensity={20} tint="dark" style={styles.simpleReactionBlur}>
-              <View style={styles.simpleReactionsRow}>
-                {REACTIONS.map((r) => (
-                  <TouchableOpacity
-                    key={r.key}
-                    onPress={() => {
-                      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-                      handleReaction(r.key);
-                    }}
-                    style={styles.simpleReactionButton}
-                    activeOpacity={0.7}
-                  >
-                    <Text style={styles.simpleReactionEmoji}>{r.icon}</Text>
-                  </TouchableOpacity>
-                ))}
-              </View>
-            </BlurView>
-          </Animated.View>
-        </Pressable>
-      )}
+            <Animated.View
+              style={styles.simpleReactionContainer}
+              entering={FadeInUp.springify().damping(15)}
+              exiting={FadeOutDown.duration(150)}
+              onStartShouldSetResponder={() => true}
+              onTouchEnd={e => e.stopPropagation()}
+            >
+              <BlurView intensity={20} tint="dark" style={styles.simpleReactionBlur}>
+                <View style={styles.simpleReactionsRow}>
+                  {REACTIONS.map((r) => (
+                    <TouchableOpacity
+                      key={r.key}
+                      onPress={() => {
+                        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+                        handleReaction(r.key);
+                      }}
+                      style={styles.simpleReactionButton}
+                      activeOpacity={0.7}
+                    >
+                      <Text style={styles.simpleReactionEmoji}>{r.icon}</Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              </BlurView>
+            </Animated.View>
+          </Pressable>
+        )}
+      </Animated.View>
     </Animated.View>
+
   );
 }
 
@@ -1425,14 +1426,14 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     height: 75,
   },
-  topLeft: {
+  topCardContent: {
     backgroundColor: 'transparent',
-    position: 'absolute',
-    top: 16,
-    left: 20,
+    position: 'relative',
+    paddingHorizontal: 16,
+    width: '100%',
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    justifyContent: 'space-between',
   },
   bottomRight: {
     position: 'absolute',
@@ -1442,7 +1443,7 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   topRight: {
-    position: 'absolute',
+    position: 'relative',
     top: 33,
     right: 40,
     alignItems: 'flex-end'

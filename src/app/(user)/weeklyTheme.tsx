@@ -422,7 +422,7 @@ const handleVote = async () => {
             disabled={hasVoted}
           >
             <LinearGradient
-              colors={hasVoted ? ['#4CAF50', '#45a049'] : ['#9e00d7ff', '#8300b2ff']}
+              colors={hasVoted ? ['#4CAF50', '#45a049'] : ['#d700d0ff', '#8300b2ff']}
               style={{...StyleSheet.absoluteFillObject, borderRadius: 8}}
             />
             <View style={styles.voteButtonContent}>
