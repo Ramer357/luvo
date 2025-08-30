@@ -63,7 +63,8 @@ export const useGetIsFriend = (userId: string) => {
         queryFn: async () => {
             const {data, error} = await supabase.from('close-friends').select('*')
             .eq('user_id', session?.user.id ?? '')
-            .eq('friend_id', userId).single();
+            .eq('friend_id', userId)
+            .single();
             if(error) throw new Error(error.message);
 
             return data;

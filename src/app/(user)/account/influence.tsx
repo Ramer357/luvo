@@ -679,7 +679,7 @@ const getTopMargin = (position: number) => {
 
               {scoreLoaded ? (
                 <Animated.Text style={[styles.scoreText, animatedTextStyle, { color: colors.text }]}>
-                  {influenceScore}
+                  {influenceScore.toLocaleString()}
                 </Animated.Text>
               ) : (
                 <View style={styles.loadingScore}>
