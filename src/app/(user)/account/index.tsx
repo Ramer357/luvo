@@ -37,64 +37,6 @@ export default function TabTwoScreen() {
   const [unreadNotifications, setUnreadNotifications] = useState(3);
   const [scrollY] = useState(new Animated.Value(0));
 
-  // Fashion-themed animated background
-  const FashionBackground = () => {
-    const particles = Array.from({ length: 12 }, (_, i) => ({
-      id: i,
-      left: Math.random() * width,
-      top: Math.random() * 800,
-      size: Math.random() * 3 + 2,
-      animatedOpacity: new Animated.Value(Math.random() * 0.5 + 0.3),
-      color: ['#8900b9', '#EC4899', '#8B5CF6'][Math.floor(Math.random() * 3)],
-    }));
-
-    React.useEffect(() => {
-      particles.forEach((particle) => {
-        // Simple flashing animation
-        const flashAnimation = Animated.loop(
-          Animated.sequence([
-            Animated.timing(particle.animatedOpacity, {
-              toValue: 0.8,
-              duration: 2000,
-              useNativeDriver: true,
-            }),
-            Animated.timing(particle.animatedOpacity, {
-              toValue: 0.2,
-              duration: 2000,
-              useNativeDriver: true,
-            }),
-          ]),
-          { iterations: -1 }
-        );
-
-        setTimeout(() => {
-          flashAnimation.start();
-        }, Math.random() * 3000);
-      });
-    }, []);
-
-    return (
-      <View style={StyleSheet.absoluteFill}>
-        {particles.map((particle) => (
-          <Animated.View
-            key={particle.id}
-            style={{
-              position: 'absolute',
-              left: particle.left,
-              top: particle.top,
-              width: particle.size,
-              height: particle.size,
-              backgroundColor: particle.color,
-              borderRadius: particle.size / 2,
-              opacity: particle.animatedOpacity,
-            }}
-          />
-        ))}
-      </View>
-    );
-
-  };
-
   useEffect(() => {
     const fetchStats = async () => {
       // Number of posts
@@ -211,6 +153,12 @@ export default function TabTwoScreen() {
   if (!session.user.id) return null;
   const { data: followers } = useGetFollowerListById(session.user.id);
   const { data: following } = useGetFollowingListById(session.user.id);
+
+  function formatCount(n: number): string {
+    if (n < 1000) return n.toString();
+    if (n < 1_000_000) return (n / 1000).toFixed(n % 1000 === 0 ? 0 : 1) + 'K';
+    return (n / 1_000_000).toFixed(n % 1_000_000 === 0 ? 0 : 1) + 'M';
+  }
 
   useEffect(() => {
     const fetchUnreadCount = async () => {
@@ -460,14 +408,13 @@ export default function TabTwoScreen() {
   };
 
   return (
-    <View style={[styles.container, { backgroundColor: 'transparent' }]}>
-      <FashionBackground />
-
+    <View style={[styles.container, { backgroundColor: 'black' }]}>
       <Stack.Screen options={{
         headerShown: true,
         headerTitle: 'Profile',
         headerTitleStyle: { fontSize: 20, color: colors.text },
-        headerStyle: { backgroundColor: colors.background },
+        headerStyle: { backgroundColor: 'black' },
+        headerShadowVisible: false,
         headerLeft: () => (
           <TouchableOpacity
             onPress={() => router.push('/(user)/account/fashionDNA')}
@@ -509,7 +456,7 @@ export default function TabTwoScreen() {
               <View style={styles.postOverlay}>
                 <View style={styles.postStats}>
                   <Ionicons name="heart" size={12} color="#EC4899" />
-                  <Text style={styles.postStatsText}>{post.item.likes_count || 0}</Text>
+                  <Text style={styles.postStatsText}>{formatCount(post.item.likes_count) || 0}</Text>
                 </View>
               </View>
             </TouchableOpacity>
@@ -519,6 +466,10 @@ export default function TabTwoScreen() {
         refreshing={refreshing}
         onRefresh={onRefresh}
         showsVerticalScrollIndicator={false}
+        contentContainerStyle={{
+          paddingBottom: 90,
+          paddingTop: 0,
+        }}
         ListHeaderComponent={
           <View style={styles.headerContainer}>
             {/* Profile Section */}
@@ -583,14 +534,6 @@ export default function TabTwoScreen() {
                     </TouchableOpacity>
 
                     <TouchableOpacity
-                      onPress={() => router.push('/(auth)/intro')}
-                    >
-                      <View>
-                        <Text style={styles.buttonText}>Intro</Text>
-                      </View>
-                    </TouchableOpacity>
-
-                    <TouchableOpacity
                       onPress={() => router.push('/(user)/account/close-friends')}
                       style={styles.closeFriendsButton}
                     >
@@ -617,7 +560,7 @@ export default function TabTwoScreen() {
 
                   <AnimatedStat value={numberOfPosts} label="Posts" delay={300} />
 
-                  <AnimatedStat value={totalLikes} label="Likes" delay={400} />
+                  <AnimatedStat value={formatCount(totalLikes)} label="Likes" delay={400} />
                 </View>
               </View>
             </BlurView>
@@ -630,7 +573,6 @@ export default function TabTwoScreen() {
           </View>
         }
       />
-      <Text style={{ marginBottom: 110 }}></Text>
     </View>
   );
 }
