@@ -423,14 +423,7 @@ const NotificationsCenter = () => {
                                 <TouchableOpacity
                                     onPress={(e) => {
                                         e.stopPropagation();
-                                        Alert.alert(
-                                            'Delete Notification',
-                                            'Are you sure you want to delete this notification?',
-                                            [
-                                                { text: 'Cancel', style: 'cancel' },
-                                                { text: 'Delete', style: 'destructive', onPress: () => deleteNotification(item.id) }
-                                            ]
-                                        );
+                                        deleteNotification(item.id)
                                     }}
                                     style={styles.deleteButton}
                                 >

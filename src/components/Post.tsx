@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
-import { TouchableOpacity, Text, View, Image, TouchableWithoutFeedback, StyleSheet, Dimensions, Pressable, Modal, Animated as RNAnimated } from 'react-native'
+import { TouchableOpacity, Text, View, Image, TouchableWithoutFeedback, StyleSheet, Dimensions, Pressable, Modal, Animated as RNAnimated, ScrollView } from 'react-native'
 import { supabase } from '@/lib/supabase'
 import { Tables } from '@/types/types'
 import * as Haptics from 'expo-haptics';
@@ -18,6 +18,7 @@ import { useHeartAnimation } from './useHeartAnimation';
 import LottieView from 'lottie-react-native';
 import Colors from '@/constants/Colors';
 import { NotificationHelpers, NotificationService } from '@/api/notificationAPI';
+import { router } from 'expo-router';
 
 
 type Post = Tables<'posts'>;
@@ -50,6 +51,8 @@ const REACTIONS = [
 const containerSize = 120;
 const itemSize = 36;
 const margin = 12;
+
+const supabaseUrl = 'https://dnypqbxkdjvxgnxykhia.supabase.co';
 
 function formatCount(n: number): string {
   if (n < 1000) return n.toString();
@@ -300,6 +303,12 @@ const IndividualReaction = ({
     };
   });
 
+  const getAvatarUrl = (avatarPath: string) => {
+    if (!avatarPath) return 'https://ui-avatars.com/api/?name=User';
+    if (avatarPath.startsWith('http')) return avatarPath;
+    return `${supabaseUrl}/storage/v1/object/public/avatars/${avatarPath}`;
+  };
+
   return (
     <GestureDetector gesture={pinchGesture}>
       <Animated.View
@@ -314,7 +323,7 @@ const IndividualReaction = ({
         ]}
       >
         <Image
-          source={{ uri: avatarUrl }}
+          source={{ uri: getAvatarUrl(avatarUrl) }}
           style={styles.reactionAvatar}
           onError={() => console.log('Avatar failed to load:', avatarUrl)}
         />
@@ -328,11 +337,22 @@ const IndividualReaction = ({
 
 const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false, onReport = () => { return; }, onLikeAnimations }: PostProps) => {
   const { session } = useAuth();
+  const getAvatarUrl = (avatarPath: string) => {
+    if (!avatarPath) return 'https://ui-avatars.com/api/?name=User';
+    if (avatarPath.startsWith('http')) return avatarPath;
+    return `${supabaseUrl}/storage/v1/object/public/avatars/${avatarPath}`;
+  };
 
   const [liked, setLiked] = useState(false);
   const [likeCount, setLikeCount] = useState(0);
   const [reportModal, setReportModal] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState(true);
+
+
+  const [showLikesModal, setShowLikesModal] = useState(false);
+  const [showReactionsModal, setShowReactionsModal] = useState(false);
+  const [likesList, setLikesList] = useState<any[]>([]);
+  const [reactionsList, setReactionsList] = useState<any[]>([]);
 
   const { mutate: savePost } = useSavePost();
   const { mutate: unsavePost } = useUnSavePost();
@@ -354,7 +374,6 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false, onRe
   const bounceStyle = useAnimatedStyle(() => ({
     transform: [{ scale: bounce.value }],
   }));
-  const supabaseUrl = 'https://dnypqbxkdjvxgnxykhia.supabase.co';
   const gradients: ReadonlyArray<readonly [string, string]> = [
     ['transparent', 'rgba(107, 0, 113, 0.35)'],
   ];
@@ -515,6 +534,24 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false, onRe
     };
   });
 
+  const fetchLikesList = async () => {
+    const { data, error } = await supabase
+      .from('likes')
+      .select('user_id, profiles(username, avatar_url)')
+      .eq('post_id', post.id);
+
+    if (!error && data) setLikesList(data);
+  };
+
+  const fetchReactionsList = async () => {
+    const { data, error } = await supabase
+      .from('post_reactions')
+      .select('user_id, reaction_key, profiles(username, avatar_url)')
+      .eq('post_id', post.id);
+
+    if (!error && data) setReactionsList(data);
+  };
+
   async function fetchReactions() {
     try {
       const { data, error } = await supabase
@@ -588,8 +625,10 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false, onRe
     };
   }, [post.id]);
 
+  const [showConfetti, setShowConfetti] = useState(false);
+
   const handleReaction = async (reactionKey: string) => {
-    setReactionPopupVisible(false);
+    setTimeout(() => setShowConfetti(false), 1800);
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
 
     const userId = session?.user.id;
@@ -692,6 +731,8 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false, onRe
       // 3. If user has different reaction, update to new one
       if (existingReaction && existingReaction.reaction_key !== reactionKey) {
         console.log(`🔄 Changing reaction from ${existingReaction.reaction_key} to ${reactionKey}`);
+        setReactionPopupVisible(false);
+        setShowConfetti(true);
 
         // Update UI immediately - remove old reaction and add new one
         setReactions(prev => {
@@ -721,6 +762,8 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false, onRe
       // 4. If user has no reaction yet, insert new reaction
       if (!existingReaction) {
         console.log('➕ Adding new reaction...');
+        setReactionPopupVisible(false);
+        setShowConfetti(true);
 
         // Add to UI immediately
         setReactions(prev => [...prev, newReaction]);
@@ -971,12 +1014,6 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false, onRe
     }
   };
 
-  const getAvatarUrl = (avatarPath: string) => {
-    if (!avatarPath) return 'https://ui-avatars.com/api/?name=User';
-    if (avatarPath.startsWith('http')) return avatarPath;
-    return `${supabaseUrl}/storage/v1/object/public/avatars/${avatarPath}`;
-  };
-
   // State for post image error
   const [imageError, setImageError] = useState(false);
   const [avatarError, setAvatarError] = useState(false);
@@ -989,6 +1026,84 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false, onRe
 
   return (
     <Animated.View style={[styles.container, shakeAndShadowStyle]} entering={FadeInUp.delay(100)}>
+      <Modal visible={showLikesModal} transparent animationType="fade" onRequestClose={() => setShowLikesModal(false)}>
+        <Pressable style={styles.reactionOverlay} onPress={() => setShowLikesModal(false)}>
+          <View style={styles.reactionBackdrop}>
+            <BlurView intensity={20} tint="dark" style={styles.reactionPopupContainer}>
+              <Text style={styles.reactionHeaderText}>Liked by</Text>
+              {likesList.length === 0 ? (
+                <Text style={{ color: '#fff', textAlign: 'center', margin: 20 }}>No likes yet</Text>
+              ) : (
+                <ScrollView style={{ maxHeight: 320 }}>
+                  {likesList.map((like, idx) => (
+                    <TouchableOpacity
+                      key={like.user_id}
+                      style={{ flexDirection: 'row', alignItems: 'center', margin: 8 }}
+                      onPress={() => {
+                        router.push(`/profile/${like.user_id}`);
+                        setShowLikesModal(false)
+                      }}
+                    >
+                      <Avatar url={like.profiles?.avatar_url} size={32} showButton={false} />
+                      <Text style={{ color: '#fff', marginLeft: 10 }}>{like.profiles?.username || 'Unknown'}</Text>
+                      <Text style={{ marginLeft: 10 }}>❤️</Text>
+                    </TouchableOpacity>
+                  ))}
+                </ScrollView>
+              )}
+            </BlurView>
+          </View>
+        </Pressable>
+      </Modal>
+
+      <Modal visible={showReactionsModal} transparent animationType="fade" onRequestClose={() => setShowReactionsModal(false)}>
+        <Pressable style={styles.reactionOverlay} onPress={() => setShowReactionsModal(false)}>
+          <View style={styles.reactionBackdrop}>
+            <BlurView intensity={20} tint="dark" style={styles.reactionPopupContainer}>
+              <Text style={styles.reactionHeaderText}>Reactions</Text>
+              {reactionsList.length === 0 ? (
+                <Text style={{ color: '#fff', textAlign: 'center', margin: 20 }}>No reactions yet</Text>
+              ) : (
+                <ScrollView style={{ maxHeight: 320 }}>
+                  {reactionsList.map((reaction, idx) => (
+                    <TouchableOpacity
+                      key={reaction.user_id + reaction.reaction_key}
+                      style={{ flexDirection: 'row', alignItems: 'center', margin: 8 }}
+                      onPress={() => {
+                        router.push(`/profile/${reaction.user_id}`);
+                        setShowReactionsModal(false)
+                      }}
+                    >
+                      <Avatar url={reaction.profiles?.avatar_url} size={32} showButton={false} />
+                      <Text style={{ color: '#fff', marginLeft: 10 }}>{reaction.profiles?.username || 'Unknown'}</Text>
+                      <Text style={{ marginLeft: 10, fontSize: 18 }}>{REACTIONS.find(r => r.key === reaction.reaction_key)?.icon || '❤️'}</Text>
+                    </TouchableOpacity>
+                  ))}
+                </ScrollView>
+              )}
+            </BlurView>
+          </View>
+        </Pressable>
+      </Modal>
+
+      {showConfetti && (
+        <LottieView
+          source={require('@assets/animations/confettiAnimation.json')}
+          autoPlay
+          loop={true}
+          style={{
+            position: 'absolute',
+            alignContent: 'center',
+            alignSelf: 'center',
+            width: 620,
+            height: 620,
+            zIndex: 200,
+            pointerEvents: 'none',
+          }}
+          onAnimationFinish={() => setShowConfetti(false)}
+        />
+      )}
+
       <TouchableWithoutFeedback
         onPress={() => {
           handleDoubleTapLike(post.id, post.likes_count);
@@ -1045,6 +1160,18 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false, onRe
               <Text style={{ fontSize: 12, color: colors.text }}><FontAwesome5 name="user-friends" size={16} color="white" />  CIRCLE EXCLUSIVE</Text>
             </BlurView>
           )}
+          {post.is_weekly_theme && (
+            <Pressable
+              onPress={() => router.push('/(user)/weeklyTheme')}
+              style={{ position: 'absolute', left: 8, zIndex: 20 }}
+            >
+              <BlurView intensity={45} tint="dark" style={styles.circleExclusive}>
+                <Text style={{ fontSize: 12, color: colors.text }}>
+                  <FontAwesome name='trophy' size={14} color={'#FFD700'} />  OOTW
+                </Text>
+              </BlurView>
+            </Pressable>
+          )}
           {showHeartAnimation && (
             <LottieView
               source={require('@assets/animations/heartsAnimation.json')}
@@ -1067,10 +1194,13 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false, onRe
           <Animated.View style={[styles.bottomRight, fadedOutStyle]}>
             <View style={styles.bottomRight}>
               <View style={styles.iconWithLabel}>
-
+                {/* Like Button */}
                 <TouchableOpacity
                   onPress={toggleLike}
-                  onLongPress={() => setReactionPopupVisible(true)}
+                  onLongPress={() => {
+                    fetchLikesList();
+                    setShowLikesModal(true);
+                  }}
                   style={styles.saveButton}
                 >
                   <View style={{ width: 40, height: 40, justifyContent: 'center', alignItems: 'center' }}>
@@ -1095,10 +1225,27 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false, onRe
                       </Animated.View>
                     )}
                   </View>
-
                 </TouchableOpacity>
                 <Text style={styles.iconLabel}>{formatCount(likeCount)}</Text>
               </View>
+
+              {/* Reaction Button */}
+              <TouchableOpacity
+                onPress={() => setReactionPopupVisible(true)}
+                onLongPress={() => {
+                  fetchReactionsList();
+                  setShowReactionsModal(true);
+                }}
+                style={styles.saveButton}
+              >
+                <MaterialCommunityIcons
+                  name="emoticon-happy-outline"
+                  size={28}
+                  color="#fff"
+                />
+              </TouchableOpacity>
+
+              {/* Save Button */}
               <TouchableOpacity onPress={() => handleSave(post)} style={styles.saveButton}>
                 <MaterialIcons
                   name={savedPosts?.some(p => p.post_id === post.id) ? 'bookmark' : 'bookmark-outline'}
@@ -1399,7 +1546,7 @@ const styles = StyleSheet.create({
   },
   circleExclusive: {
     position: 'absolute',
-    marginTop:100,
+    marginTop: 100,
     left: 8,
     paddingVertical: 8,
     paddingHorizontal: 12,

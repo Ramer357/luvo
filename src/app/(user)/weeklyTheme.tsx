@@ -268,7 +268,7 @@ const handleVote = async () => {
   return (
 
     <View style={styles.container}>
-      <Modal
+      {/* <Modal
         visible={leaderboardVisible}
         animationType="slide"
         transparent
@@ -345,7 +345,7 @@ const handleVote = async () => {
             </TouchableOpacity>
           </View>
         </View>
-      </Modal>
+      </Modal> */}
       <WeeklyThemePopup />
       {/* <BlurView
         intensity={75}
@@ -427,7 +427,7 @@ const handleVote = async () => {
             disabled={hasVoted}
           >
             <LinearGradient
-              colors={hasVoted ? ['#4CAF50', '#45a049'] : ['#FF6B6B', '#FF5252']}
+              colors={hasVoted ? ['#4CAF50', '#45a049'] : ['#9e00d7ff', '#8300b2ff']}
               style={{...StyleSheet.absoluteFillObject, borderRadius: 8}}
             />
             <View style={styles.voteButtonContent}>
@@ -462,7 +462,7 @@ const handleVote = async () => {
                 style={styles.votingModalGradient}
               >
                 <View style={styles.votingHeader}>
-                  <Text style={styles.votingTitle}>🗳️ Vote for Next Week's Theme</Text>
+                  <Text style={styles.votingTitle}>Vote for the next week's theme</Text>
                   <Text style={styles.votingSubtitle}>Help decide what theme comes next!</Text>
                 </View>
 
@@ -683,9 +683,6 @@ const styles = StyleSheet.create({
     color: 'white',
     fontWeight: '500',
     fontSize: 16,
-    shadowOpacity: 0.5,
-    shadowRadius: 1,
-    shadowOffset: {width: 1, height: 0.1}
   },
 modalOverlay: {
     flex: 1,

@@ -275,7 +275,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     height: 75,
-    borderRadius: 0,
+    borderRadius: 40,
     overflow: 'hidden',
   },
   tabBarBlur: {

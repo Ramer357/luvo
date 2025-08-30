@@ -71,6 +71,8 @@ export default function TabTwoScreen() {
     user_id: string;
     upVote: number | null;
     downVote: number | null;
+    likes_count: number | null;
+    is_weekly_theme: boolean | null;
     profiles: {
       username: string;
       avatar_url: string | null;
@@ -106,13 +108,13 @@ export default function TabTwoScreen() {
     if (profile?.avatar_url) {
       setAvatarUrl(profile.avatar_url);
     }
-  }, [profile])
+  }, [profile?.avatar_url]);
 
   useEffect(() => {
     const fetchAllPosts = async () => {
       const { data, error } = await supabase
         .from('posts')
-        .select('id, user_id, upVote, downVote, profiles(username, avatar_url)');
+        .select('id, user_id, upVote, downVote, likes_count, is_weekly_theme, profiles(username, avatar_url)');
       if (!error && Array.isArray(data)) {
         setAllPosts(
           data.map((post: any) => ({
@@ -212,33 +214,17 @@ export default function TabTwoScreen() {
     }, [session?.user?.id])
   );
 
-  const leaderboard = useMemo(() => {
-    if (!allPosts) return [];
-    type UserMapValue = {
-      userId: string;
-      username: string;
-      avatar: string;
-      score: number;
-    };
-    const userMap: { [key: string]: UserMapValue } = {};
-    allPosts.forEach(post => {
-      const userId = post.user_id || 'unknown';
-      if (!userMap[userId]) {
-        userMap[userId] = {
-          userId,
-          username: post.profiles?.username || 'Unknown',
-          avatar: post.profiles?.avatar_url || '',
-          score: 0,
-        };
-      }
-      userMap[userId].score += (post.upVote ?? 0) - (post.downVote ?? 0);
-    });
-    return Object.values(userMap)
-      .sort((a, b) => b.score - a.score)
-      .slice(0, 10);
-  }, [allPosts]);
+  const weeklyThemePosts = allPosts.filter(
+    post => post.is_weekly_theme === true
+  );
 
-  const isNumberOne = leaderboard.length > 0 && leaderboard[0].userId === profile?.id;
+  const mostLikedWeeklyThemePost = weeklyThemePosts.reduce((max, post) => {
+    return (post.likes_count ?? 0) > (max.likes_count ?? 0) ? post : max;
+  }, weeklyThemePosts[0]);
+
+  const isWeeklyThemeLeader =
+    mostLikedWeeklyThemePost &&
+    mostLikedWeeklyThemePost.user_id === profile?.id;
 
   const handleFollowingList = () => {
     router.push('/(user)/account/following');
@@ -484,7 +470,7 @@ export default function TabTwoScreen() {
                       showButton={false}
                       onUpload={() => { }}
                     />
-                    {isNumberOne && (
+                    {isWeeklyThemeLeader && (
                       <View style={styles.leaderBadge}>
                         <MaterialIcons name="emoji-events" size={20} color="#FFD700" />
                       </View>

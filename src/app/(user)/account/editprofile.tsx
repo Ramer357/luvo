@@ -256,7 +256,7 @@ const EditProfile = () => {
       {/* Floating Background Elements */}
       <View style={styles.backgroundContainer}>
         <LinearGradient
-          colors={[colors.background, 'rgba(137, 0, 185, 0.05)', colors.background]}
+          colors={[colors.background, 'rgba(0, 0, 0, 0)', colors.background]}
           style={styles.backgroundGradient}
         />
       </View>
@@ -277,7 +277,7 @@ const EditProfile = () => {
           {/* Enhanced Avatar Section */}
           <BlurView intensity={20} tint="dark" style={styles.avatarSection}>
             <LinearGradient
-              colors={['rgba(137, 0, 185, 0.3)', 'transparent']}
+              colors={['rgba(185, 0, 0, 0)', 'transparent']}
               style={styles.avatarGradient}
             >
               <Animated.View
@@ -294,7 +294,7 @@ const EditProfile = () => {
                 />
                 {uploadingAvatar && (
                   <View style={styles.uploadingOverlay}>
-                    <ActivityIndicator size="large" color="#8900b9" />
+                    <ActivityIndicator size="large" color="#ffffffff" />
                     <Text style={styles.uploadingText}>Uploading...</Text>
                   </View>
                 )}
@@ -347,6 +347,7 @@ export default EditProfile
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor:'black'
   },
   backgroundContainer: {
     position: 'absolute',
@@ -354,6 +355,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
+    backgroundColor:'black'
   },
   backgroundGradient: {
     flex: 1,
@@ -362,7 +364,6 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: 'rgba(187, 0, 255, 0.2)',
     alignItems: 'center',
     justifyContent: 'center',
     marginLeft: 15,
