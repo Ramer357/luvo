@@ -12,7 +12,7 @@ import Animated, {
 
 import Colors from '@/constants/Colors';
 import { useColorScheme } from 'react-native';
-import { AntDesign, Entypo, FontAwesome5, MaterialCommunityIcons } from '@expo/vector-icons';
+import { AntDesign, Entypo, FontAwesome5, MaterialCommunityIcons, MaterialIcons } from '@expo/vector-icons';
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import UniversalHeader from '../universalHeader';

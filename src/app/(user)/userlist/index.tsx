@@ -29,15 +29,6 @@ export default function FriendList() {
   const filteredUsers = users?.filter(user=> user.id !== session?.user.id) ?? [];
   const [debouncedSearch, setDebouncedSearch] = useState(search);
   const filteredUsersBySearch = filteredUsers.filter((item) => item.username.toLowerCase().includes(debouncedSearch.toLowerCase().trim()));
-  
-  // useEffect(()=>{
-  //   setLoading(true);
-  // },[])
-
-  const clearSearch = () => {
-    setSearch('');
-    searchRef.current?.clear();
-  }
 
   useEffect(() => {
     const handler = setTimeout(() => {
@@ -61,23 +52,11 @@ export default function FriendList() {
           },
         },
         headerLargeTitle: false,
-        headerTitle: 'Search user',
+        headerTitle: 'Discover',
         headerStyle: {
           backgroundColor: 'transparent'
         }
       }} />
-      {/* <View style={{backgroundColor: colors.card, ...styles.searchBar}}>
-        <View style={{flexDirection: 'row', borderRadius: 16, backgroundColor: colors.card}}>
-          <FontAwesome name='search' size={24} color={colors.cardElement} style={{margin: 8}}/>
-          <TextInput ref={searchRef} placeholder='Search user...' placeholderTextColor={colors.cardElement} style={{color: colors.text, fontSize: 16}} onChangeText={setSearch}  />
-        </View>
-        <Pressable onPress={clearSearch} style={({pressed}) => [
-            pressed ? {opacity : 0.17} : {opacity: 1},
-            {marginRight: 10,}
-          ]}>
-          <AntDesign name='closecircle' size={20} color={colors.cardElement} />
-        </Pressable>
-      </View> */}
       
       {debouncedSearch.trim() && (
         <FlatList

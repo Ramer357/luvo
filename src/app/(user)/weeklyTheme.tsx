@@ -42,7 +42,7 @@ export default function WeeklyTheme() {
   const {data: hasVotedQuery} = useGetHasVoted();
   useEffect(() => {
     setHasVoted(!!hasVotedQuery);
-  }, [])
+  }, [hasVotedQuery])
 
   const themeAnimations = Array.from({length: 5}, (_, i) => 
     ({
@@ -342,7 +342,7 @@ const handleVote = async () => {
           </View>
         </View>
       </Modal>
-      <WeeklyThemePopup />
+      {/* <WeeklyThemePopup /> */}
       {/* <BlurView
         intensity={75}
         tint="dark"
@@ -383,7 +383,6 @@ const handleVote = async () => {
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
         }
       >
-
         <Pressable style={posts.length ? styles.themeContainer : [styles.themeContainer, {aspectRatio: 1.4}]} onPress={() => setLeaderboardVisible(true)}>
             <LinearGradient
               colors={[Colors.light.tint, 'rgba(0, 102, 204, 0.4)' ]}

@@ -503,7 +503,7 @@ export default function TabTwoScreen() {
                       <TouchableOpacity style={styles.scoreBadge} onPress={() => router.push('/(user)/account/influence')}>
                         <Ionicons name="trending-up" size={16} color="#F59E0B" />
                         <Text style={styles.scoreText}>
-                          {influenceScore.toFixed(1)} Influence
+                          {formatCount(influenceScore)} Influence
                         </Text>
                       </TouchableOpacity>
                     ) : (
