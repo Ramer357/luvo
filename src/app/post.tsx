@@ -211,12 +211,18 @@ export default function Post() {
     setSelectedStyles(prev => {
       if (prev.includes(style)) {
         return prev.filter(s => s !== style);
-      } else {
+      } else if (prev.length < 3) {
         return [...prev, style];
+      } else {
+        // Optionally show a message or haptic feedback
+        Toast.show({
+          type: 'info',
+          text1: 'You can select up to 3 style tags only!',
+        });
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+        return prev;
       }
     });
-
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
   };
 
   const savePostToSupabase = async () => {
@@ -352,8 +358,8 @@ export default function Post() {
       setIsUploading(false);
       Toast.show({
         type: 'success',
-        text1: "Your fit is ready to be snatched! 🔥",
-        text2: "Your fit just hit the grid! 💯👗👟"
+        text1: "Your fit just hit the grid! 🔥",
+        text2: "Your fit is posted! 💯👗👟"
       });
 
       setLinks([{ link: '', title: '', image: '' }]);
@@ -484,14 +490,13 @@ export default function Post() {
                   >
                     {[
                       { emoji: '👔', style: 'Business', color: '#3B82F6' },
-                      { emoji: '👗', style: 'Elegant', color: '#EC4899' },
+                      { emoji: '👗', style: 'Classy', color: '#ffb700ff' },
                       { emoji: '👟', style: 'Casual', color: '#10B981' },
-                      { emoji: '🔥', style: 'Streetwear', color: '#F59E0B' },
+                      { emoji: '🔥', style: 'Streetwear', color: '#343434ff' },
                       { emoji: '🌟', style: 'Glam', color: '#8B5CF6' },
                       { emoji: '🎨', style: 'Artistic', color: '#EF4444' },
                       { emoji: '🏖️', style: 'Beach', color: '#06B6D4' },
                       { emoji: '🎭', style: 'Vintage', color: '#84CC16' },
-                      { emoji: '⚡', style: 'Edgy', color: '#6B7280' },
                       { emoji: '🌸', style: 'Soft', color: '#F472B6' },
                       { emoji: '🖤', style: 'Gothic', color: '#1F2937' },
                       { emoji: '☀️', style: 'Summer', color: '#FBBF24' }
@@ -931,7 +936,7 @@ const styles = StyleSheet.create({
   },
   searchResultsContainer: {
     gap: 10,
-    width:300
+    width: 300
   },
   searchResultItem: {
     flexDirection: 'row',

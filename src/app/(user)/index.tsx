@@ -189,6 +189,20 @@ export default function TabOneScreen() {
     }
   }
 
+  const fetchInfluenceScores = async () => {
+    const { data: profiles } = await supabase
+      .from('profiles')
+      .select('id, username, avatar_url');
+
+    // Build a map: userId -> influenceScore
+    const influenceMap: Record<string, number> = {};
+    (profiles || []).forEach(profile => {
+      const score = 1; // Default score, adjust as needed
+      influenceMap[profile.id] = score;
+    });
+    return influenceMap;
+  };
+
   const fetchPosts = async () => {
     try {
       setLoading(true);
@@ -212,6 +226,8 @@ export default function TabOneScreen() {
         setLoading(false);
         return;
       }
+
+      const influenceMap = await fetchInfluenceScores();
 
       // 2. Fetch user's liked/saved/reported posts
       const { data: liked } = await supabase
@@ -252,7 +268,7 @@ export default function TabOneScreen() {
 
       // 5. Filter posts from close friends with is_close_friends true
       const visiblePosts = (posts || []).filter(post => {
-        if(!post.is_close_friends) return true;
+        if (!post.is_close_friends) return true;
 
         return post.user_id === userId || closeFriendUserIds.includes(post.user_id);
       })
@@ -268,6 +284,8 @@ export default function TabOneScreen() {
         )
           score += 4; // extra boost for close friends
         score += Math.max(0, 10000 - (Date.now() - new Date(post.created_at).getTime()) / 1000); // boost recentposts?.splice(posts?.findIndex((p) => p = post), 2);
+        const influence = influenceMap[post.profiles?.id] ?? 0;
+        score += influence * 2
         return { ...post, _score: score };
       });
 

@@ -3,7 +3,7 @@ import { TouchableOpacity, Text, View, Image, TouchableWithoutFeedback, StyleShe
 import { supabase } from '@/lib/supabase'
 import { Tables } from '@/types/types'
 import * as Haptics from 'expo-haptics';
-import { Entypo, Feather, FontAwesome, FontAwesome5, Ionicons, MaterialCommunityIcons, MaterialIcons, Octicons } from '@expo/vector-icons';
+import { Entypo, Feather, FontAwesome, FontAwesome5, FontAwesome6, Ionicons, MaterialCommunityIcons, MaterialIcons, Octicons } from '@expo/vector-icons';
 import Avatar from './Avatar';
 import useSavePost, { useGetSaved, useUnSavePost } from '@/api/saved';
 import { useAuth } from '@/providers/AuthProvider';
@@ -353,6 +353,8 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false, onRe
   const [showReactionsModal, setShowReactionsModal] = useState(false);
   const [likesList, setLikesList] = useState<any[]>([]);
   const [reactionsList, setReactionsList] = useState<any[]>([]);
+
+  const [showOutfitInfo, setShowOutfitInfo] = useState(false);
 
   const { mutate: savePost } = useSavePost();
   const { mutate: unsavePost } = useUnSavePost();
@@ -858,6 +860,13 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false, onRe
     });
   }, [reactions]);
 
+  useEffect(() => {
+    if (showOutfitInfo) {
+      const timer = setTimeout(() => setShowOutfitInfo(false), 2000);
+      return () => clearTimeout(timer);
+    }
+  }, [showOutfitInfo]);
+
   const animatedStyle = useAnimatedStyle(() => {
     return {
       transform: [
@@ -1024,6 +1033,47 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false, onRe
     return <PostSkeleton />;
   }
 
+  const TAG_COLORS: { [key: string]: string } = {
+    business: '#3B82F6',
+    classy: '#ffb700ff',
+    casual: '#10B981',
+    streetwear: '#343434ff',
+    glam: '#8B5CF6',
+    artistic: '#EF4444',
+    beach: '#06B6D4',
+    vintage: '#84CC16',
+    soft: '#F472B6',
+    gothic: '#000000ff',
+    summer: '#fba524ff',
+    // Add more tags and colors as needed
+  };
+
+  function getTagColor(tag: string) {
+    return TAG_COLORS[tag.toLowerCase()] || '#fff2';
+  }
+
+  const parsedStyles = Array.isArray(post.styles)
+    ? post.styles
+    : (() => {
+      try {
+        return JSON.parse(post.styles || '[]');
+      } catch {
+        return [];
+      }
+    })();
+
+  const productLinks = Array.isArray(post.product_link)
+    ? post.product_link
+    : (() => {
+      try {
+        return JSON.parse(post.product_link || '[]');
+      } catch {
+        return [];
+      }
+    })();
+
+
+
   return (
     <Animated.View style={[styles.container, shakeAndShadowStyle]} entering={FadeInUp.delay(100)}>
       <Modal visible={showLikesModal} transparent animationType="fade" onRequestClose={() => setShowLikesModal(false)}>
@@ -1154,7 +1204,6 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false, onRe
               </Pressable>
             </View>
           </BlurView>
-
           {isSnatchCircle && (
             <BlurView intensity={45} tint="dark" style={styles.circleExclusive}>
               <Text style={{ fontSize: 12, color: colors.text }}><FontAwesome5 name="user-friends" size={16} color="white" />  CIRCLE EXCLUSIVE</Text>
@@ -1189,6 +1238,39 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false, onRe
             />
 
           )}
+
+          {Array.isArray(productLinks) && productLinks.length > 0 && (
+            <Pressable
+              onPress={() => setShowOutfitInfo(true)}
+              style={[styles.circleExclusive, { marginTop: 335, marginLeft: 273, shadowColor: 'black', shadowOpacity: 0.1, shadowOffset: { width: 0, height: 0 } }]}
+            >
+              {/* <MaterialIcons name="verified" size={30} color="#00d9ffff" /> */}
+              <Image
+                source={require('@assets/images/hasLinks.png')}
+                style={{ width: 34, height: 34, resizeMode: 'contain' }}
+              />
+            </Pressable>
+          )}
+
+          <Modal
+            visible={showOutfitInfo}
+            transparent
+            animationType="fade"
+            onRequestClose={() => setShowOutfitInfo(false)}
+          >
+            <Pressable style={styles.reactionOverlay} onPress={() => setShowOutfitInfo(false)}>
+              <BlurView style={[styles.reactionBackdrop, { justifyContent: 'center', alignItems: 'center', }]}>
+                <BlurView intensity={0} tint="dark" style={{ borderRadius: 48, padding: 24, minWidth: 220, overflow: 'hidden' }}>
+                  <Text style={{ color: '#ffffffff', fontSize: 16, textAlign: 'center', marginBottom: 10, }}>
+                    This post contains outfit parts.
+                  </Text>
+                  <Text style={{ color: '#fff', fontSize: 14, textAlign: 'center' }}>
+                    Save the post to get them in your wardrobe.
+                  </Text>
+                </BlurView>
+              </BlurView>
+            </Pressable>
+          </Modal>
 
           {/* Like + Save */}
           <Animated.View style={[styles.bottomRight, fadedOutStyle]}>
@@ -1280,14 +1362,36 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false, onRe
             })}
           </Animated.View>
 
-          {/* Caption & time */}
           <Animated.View style={[styles.bottomContainer, fadedOutStyle]} pointerEvents="box-none">
             <BlurView intensity={45} tint="dark" style={styles.captionBox}>
               {post.caption ? (
                 <Text style={[styles.caption, { maxWidth: 150 }]}>{post.caption}</Text>
               ) : null}
+
               <Text style={styles.time}>{timeSince(post.created_at)}</Text>
             </BlurView>
+            {/* Style tags block goes here */}
+            {parsedStyles.length > 0 && (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 4, marginBottom: 2 }}>
+                {parsedStyles.map((tag: string, idx: number) => (
+                  <View
+                    key={tag + idx}
+                    style={{
+                      backgroundColor: getTagColor(tag),
+                      borderRadius: 8,
+                      paddingHorizontal: 8,
+                      paddingVertical: 2,
+                      marginRight: 6,
+                      marginBottom: 4,
+                      marginTop: 7,
+                      left: 3
+                    }}
+                  >
+                    <Text style={{ color: '#fff', fontSize: 13 }}>{tag}</Text>
+                  </View>
+                ))}
+              </View>
+            )}
           </Animated.View>
         </View>
       </TouchableWithoutFeedback>

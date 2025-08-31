@@ -83,6 +83,12 @@ export default function ProfilePage() {
   const buttonScaleAnim = useRef(new Animated.Value(1)).current;
   const followButtonAnim = useRef(new Animated.Value(1)).current;
 
+  function formatCount(n: number): string {
+    if (n < 1000) return n.toString();
+    if (n < 1_000_000) return (n / 1000).toFixed(n % 1000 === 0 ? 0 : 1) + 'K';
+    return (n / 1_000_000).toFixed(n % 1_000_000 === 0 ? 0 : 1) + 'M';
+  }
+
   useEffect(() => {
     setIsFollowing(!!isFollowingQuery);
   }, [isFollowingQuery])
@@ -131,6 +137,12 @@ export default function ProfilePage() {
     };
     fetchAllPosts();
   }, []);
+
+  const totalLikes = posts?.reduce((sum, post) => sum + (post.likes_count ?? 0), 0) ?? 0;
+  const followersCount = followers?.length ?? 0;
+  const numberOfPosts = posts?.length ?? 1;
+  const influenceScore = (totalLikes + (followers?.length ?? 0)) / numberOfPosts;
+
 
   if (!session) {
     return (
@@ -502,6 +514,9 @@ export default function ProfilePage() {
                       </Text>
                       <Text style={[styles.username, { color: colors.text }]}>
                         @{profile?.username}
+                      </Text>
+                      <Text style={styles.scoreText}>
+                        {formatCount(influenceScore)} Influence
                       </Text>
                       {profile?.bio && (
                         <View style={styles.bioContainer}>
@@ -1031,5 +1046,10 @@ const styles = StyleSheet.create({
     opacity: 0.6,
     textAlign: 'center',
     fontStyle: 'italic',
+  },
+  scoreText: {
+    color: '#F59E0B',
+    fontSize: 14,
+    fontWeight: '600',
   },
 });
