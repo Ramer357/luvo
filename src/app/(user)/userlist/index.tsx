@@ -9,7 +9,7 @@ import { useAuth } from '@/providers/AuthProvider';
 import { useTheme } from '@react-navigation/native';
 import { AntDesign, FontAwesome } from '@expo/vector-icons';
 import { Tables } from '@/types/database.types';
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import Avatar from '@/components/Avatar';
 import useFollowUser, { useGetFollowerListById, useGetFollowing, useGetFollowingById, useGetFollowingListById, useUnFollowUser } from '@/api/follows';
 import * as Haptic from 'expo-haptics';
@@ -33,6 +33,7 @@ export default function FriendList() {
   const [localFollowing, setLocalFollowing] = useState<string[]>([]);
 
   const followButtonAnim = useRef(new Animated.Value(1)).current;
+  const [initialFollowingIds, setInitialFollowingIds] = useState<string[]>([]);
 
   const searchRef = useRef<TextInput>(null);
 
@@ -71,6 +72,12 @@ export default function FriendList() {
     return () => clearTimeout(handler);
   }, [search]);
 
+  useEffect(() => {
+  if (myFollowingIds.length > 0 && initialFollowingIds.length === 0) {
+    setInitialFollowingIds(myFollowingIds);
+  }
+}, [myFollowingIds]);
+
   // useEffect(() => {
   //   setSearch(debouncedSearch);
   // }, [debouncedSearch]);
@@ -78,7 +85,7 @@ export default function FriendList() {
   const recommendedUsers = filteredUsers
     .filter(u =>
       //u.influence_score && u.influence_score > 10 &&
-      !myFollowingIds.includes(u.id) // Only users not already followed by YOU
+      !initialFollowingIds.includes(u.id)
     )
     .slice(0, 50);
 
@@ -211,9 +218,10 @@ export default function FriendList() {
               keyExtractor={item => item.id}
               horizontal
               showsHorizontalScrollIndicator={false}
-              contentContainerStyle={{ gap: 12, paddingHorizontal: 10, paddingVertical: 8, backgroundColor: 'transparent', width: 200, height: 200 }}
+              contentContainerStyle={{ gap: 12, paddingHorizontal: 10, paddingVertical: 8, backgroundColor: 'transparent', width: recommendedUsers.length * 90 + (recommendedUsers.length - 1) * 12 + 20, height: 200 }}
               renderItem={({ item }) => {
-                const isFollowingUser = following?.some(f => f.following_id === item.id);
+                const isFollowingUser = myFollowing?.some(f => f.following_id === item.id);
+                const isLocallyFollowed = localFollowing.includes(item.id);
 
                 return (
                   <View style={{ alignItems: 'center', width: 90, backgroundColor: 'transparent' }}>
@@ -229,12 +237,22 @@ export default function FriendList() {
                         marginTop: 20
                       }}
                     >
-                      <Avatar
-                        size={76}
-                        url={item.avatar_url}
-                        showButton={false}
-                        onUpload={() => { }}
-                      />
+                      <Pressable
+                        onPress={() => router.push(`/profile/${item.id}`)}
+                        style={{
+                          width: 76,
+                          height: 76,
+                          borderRadius: 40,
+                          backgroundColor: 'transparent',
+                        }}
+                      >
+                        <Avatar
+                          size={76}
+                          url={item.avatar_url}
+                          showButton={false}
+                          onUpload={() => { }}
+                        />
+                      </Pressable>
                     </View>
                     {/* Username */}
                     <Text style={{ color: colors.text, fontSize: 15, textAlign: 'center' }}>
@@ -249,7 +267,7 @@ export default function FriendList() {
                         paddingHorizontal: 16,
                         paddingVertical: 6,
                       }}
-                      disabled={isFollowingUser || localFollowing.includes(item.id)}
+                      disabled={isFollowingUser || isLocallyFollowed}
                       onPress={async () => {
                         Haptic.impactAsync(Haptic.ImpactFeedbackStyle.Rigid);
                         if (!isFollowingUser && !localFollowing.includes(item.id)) {
@@ -259,7 +277,7 @@ export default function FriendList() {
                       }}
                     >
                       <Text style={{ color: '#fff', fontWeight: 'bold', fontSize: 12 }}>
-                        {isFollowingUser || localFollowing.includes(item.id) ? 'Following' : 'Follow'}
+                        {isFollowingUser || isLocallyFollowed ? 'Following' : 'Follow'}
                       </Text>
                     </Pressable>
                   </View>
