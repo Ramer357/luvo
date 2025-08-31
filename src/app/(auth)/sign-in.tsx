@@ -240,130 +240,7 @@ const SignIn = () => {
     return (
         <SafeAreaView style={styles.container}>
             <Stack.Screen options={{ headerShown: false }} />
-
             <ScrollView showsVerticalScrollIndicator={false}>
-                {/* Enhanced Background with Multiple Layers */}
-                <View style={styles.floatingElements}>
-                    <Animated.View
-                        style={[
-                            styles.floatingShape,
-                            styles.shape1,
-                            {
-                                transform: [
-                                    { translateY: float1 },
-                                    {
-                                        rotate: rotate1.interpolate({
-                                            inputRange: [0, 1],
-                                            outputRange: ['0deg', '360deg'],
-                                        })
-                                    }
-                                ]
-                            }
-                        ]}
-                    />
-                    <Animated.View
-                        style={[
-                            styles.floatingShape,
-                            styles.shape2,
-                            {
-                                transform: [
-                                    { translateX: float2 },
-                                    {
-                                        translateY: float2.interpolate({
-                                            inputRange: [-15, 15],
-                                            outputRange: [10, -10],
-                                        })
-                                    }
-                                ]
-                            }
-                        ]}
-                    />
-                    <Animated.View
-                        style={[
-                            styles.floatingShape,
-                            styles.shape3,
-                            {
-                                transform: [
-                                    { translateY: float3 },
-                                    {
-                                        rotate: rotate2.interpolate({
-                                            inputRange: [0, 1],
-                                            outputRange: ['360deg', '0deg'],
-                                        })
-                                    }
-                                ]
-                            }
-                        ]}
-                    />
-                    <Animated.View
-                        style={[
-                            styles.floatingShape,
-                            styles.shape4,
-                            {
-                                transform: [
-                                    {
-                                        translateX: float4.interpolate({
-                                            inputRange: [-18, 18],
-                                            outputRange: [-10, 10],
-                                        })
-                                    },
-                                    { translateY: float4 }
-                                ]
-                            }
-                        ]}
-                    />
-
-                    {/* Additional smaller floating particles */}
-                    <Animated.View
-                        style={[
-                            styles.floatingParticle,
-                            styles.particle1,
-                            {
-                                transform: [
-                                    {
-                                        translateY: float1.interpolate({
-                                            inputRange: [-20, 20],
-                                            outputRange: [30, -30],
-                                        })
-                                    }
-                                ]
-                            }
-                        ]}
-                    />
-                    <Animated.View
-                        style={[
-                            styles.floatingParticle,
-                            styles.particle2,
-                            {
-                                transform: [
-                                    {
-                                        translateX: float2.interpolate({
-                                            inputRange: [-15, 15],
-                                            outputRange: [20, -20],
-                                        })
-                                    }
-                                ]
-                            }
-                        ]}
-                    />
-                    <Animated.View
-                        style={[
-                            styles.floatingParticle,
-                            styles.particle3,
-                            {
-                                transform: [
-                                    {
-                                        translateY: float3.interpolate({
-                                            inputRange: [-25, 25],
-                                            outputRange: [-15, 15],
-                                        })
-                                    }
-                                ]
-                            }
-                        ]}
-                    />
-                </View>
-
                 <KeyboardAvoidingView
                     behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
                     style={styles.keyboardContainer}
@@ -386,7 +263,7 @@ const SignIn = () => {
                                 {/* Fashion Icon */}
                                 <View style={styles.fashionIconContainer}>
                                     <LinearGradient
-                                        colors={['#8900b9', '#b347d1', '#d17de5']}
+                                        colors={['rgba(106, 0, 205, 1)', 'rgb(106, 0, 205)', 'rgb(106, 0, 205)']}
                                         style={styles.fashionIconGradient}
                                     >
                                         <MaterialIcons name="checkroom" size={48} color="white" />
@@ -423,7 +300,7 @@ const SignIn = () => {
                                     <FontAwesome
                                         name='envelope'
                                         size={20}
-                                        color={emailFocused ? Colors.light.tint : '#ffffffff'}
+                                        color={emailFocused ? "rgba(106, 0, 205, 1)" : '#ffffffff'}
                                         style={styles.inputIcon}
                                     />
                                     <View style={styles.separator} />
@@ -477,7 +354,7 @@ const SignIn = () => {
                                     <FontAwesome
                                         name='lock'
                                         size={22}
-                                        color={passwordFocused ? Colors.light.tint : '#ffffffff'}
+                                        color={passwordFocused ? "rgba(106, 0, 205, 1)" : '#ffffffff'}
                                         style={styles.inputIcon}
                                     />
                                     <View style={styles.separator} />
@@ -506,7 +383,7 @@ const SignIn = () => {
                                         <Entypo
                                             name={passShown ? 'eye' : 'eye-with-line'}
                                             size={22}
-                                            color={passwordFocused ? Colors.light.tint : '#ffffffff'}
+                                            color={passwordFocused ? "rgba(106, 0, 205, 1)" : '#ffffffff'}
                                         />
                                     </TouchableOpacity>
                                 </BlurView>
@@ -534,7 +411,7 @@ const SignIn = () => {
                                 disabled={loading}
                             >
                                 <LinearGradient
-                                    colors={loading ? ['#999', '#777'] : [Colors.light.tint, '#b347d1']}
+                                    colors={loading ? ['#999', '#777'] : ["rgb(106, 0, 205)", 'rgb(106, 0, 205)']}
                                     style={styles.buttonGradient}
                                     start={{ x: 0, y: 0 }}
                                     end={{ x: 1, y: 1 }}
@@ -611,8 +488,8 @@ const styles = StyleSheet.create({
         borderColor: 'transparent',
     },
     inputContainerFocused: {
-        borderColor: Colors.light.tint,
-        shadowColor: Colors.light.tint,
+        borderColor: "rgb(106, 0, 205)",
+        shadowColor: "rgb(106, 0, 205)",
         shadowOffset: { width: 0, height: 0 },
         shadowOpacity: 0.3,
         shadowRadius: 10,
@@ -673,7 +550,7 @@ const styles = StyleSheet.create({
         marginBottom: 20,
     },
     forgotPasswordText: {
-        color: Colors.light.tint,
+        color: "rgba(106, 0, 205, 1)",
         fontSize: 14,
         fontWeight: '600',
     },
@@ -683,7 +560,7 @@ const styles = StyleSheet.create({
     signInButton: {
         borderRadius: 20,
         overflow: 'hidden',
-        shadowColor: Colors.light.tint,
+        shadowColor: "rgba(106, 0, 205, 1)",
         shadowOffset: { width: 0, height: 4 },
         shadowOpacity: 0.3,
         shadowRadius: 12,
@@ -774,7 +651,7 @@ const styles = StyleSheet.create({
         marginBottom: 20,
         borderRadius: 35,
         overflow: 'hidden',
-        shadowColor: '#8900b9',
+        shadowColor: 'rgba(106, 0, 205, 1)',
         shadowOffset: { width: 0, height: 4 },
         shadowOpacity: 0.4,
         shadowRadius: 15,
@@ -829,67 +706,6 @@ const styles = StyleSheet.create({
         fontStyle: 'italic',
         marginTop: 10,
         lineHeight: 20,
-    },
-    floatingShape: {
-        position: 'absolute',
-        borderRadius: 100,
-        opacity: 0.15, // Slightly more visible
-    },
-    shape1: {
-        width: 200,
-        height: 200,
-        backgroundColor: '#8900b9',
-        top: '10%',
-        right: '-15%',
-    },
-    shape2: {
-        width: 150,
-        height: 150,
-        backgroundColor: '#b347d1',
-        top: '30%',
-        left: '-10%',
-    },
-    shape3: {
-        width: 100,
-        height: 100,
-        backgroundColor: '#d17de5',
-        bottom: '20%',
-        right: '-5%',
-    },
-    shape4: {
-        width: 80,
-        height: 80,
-        backgroundColor: '#8900b9',
-        bottom: '40%',
-        left: '10%',
-    },
-
-    // New floating particles for extra ambiance
-    floatingParticle: {
-        position: 'absolute',
-        borderRadius: 50,
-        opacity: 0.08,
-    },
-    particle1: {
-        width: 40,
-        height: 40,
-        backgroundColor: '#d17de5',
-        top: '15%',
-        left: '20%',
-    },
-    particle2: {
-        width: 30,
-        height: 30,
-        backgroundColor: '#8900b9',
-        top: '60%',
-        right: '25%',
-    },
-    particle3: {
-        width: 25,
-        height: 25,
-        backgroundColor: '#b347d1',
-        bottom: '35%',
-        left: '70%',
     },
     dividerContainer: {
         flexDirection: 'row',

@@ -172,7 +172,7 @@ export default function FashionDNA() {
             top: Math.random() * 800,
             size: Math.random() * 3 + 2,
             animatedOpacity: new Animated.Value(Math.random() * 0.5 + 0.3),
-            color: ['#8900b9', '#EC4899', '#8B5CF6'][Math.floor(Math.random() * 3)],
+            color: ['rgba(106, 0, 205, 1)', '#EC4899', '#8B5CF6'][Math.floor(Math.random() * 3)],
         }));
 
         React.useEffect(() => {
@@ -342,7 +342,7 @@ export default function FashionDNA() {
                     }}
                 />
                 <BlurView intensity={30} tint="dark" style={styles.emptyCard}>
-                    <Ionicons name="shirt-outline" size={80} color="#8900b9" />
+                    <Ionicons name="shirt-outline" size={80} color="rgba(106, 0, 205, 1)" />
                     <Text style={styles.emptyTitle}>
                         No Fashion DNA Yet
                     </Text>
@@ -508,7 +508,7 @@ export default function FashionDNA() {
 
                         <TouchableOpacity style={styles.insightItem} activeOpacity={0.7}>
                             <LinearGradient
-                                colors={['#8900b9', '#EC4899']}
+                                colors={['rgba(106, 0, 205, 1)', 'rgba(170, 0, 255, 1)']}
                                 style={styles.insightIcon}
                             >
                                 <Ionicons name="trending-up" size={20} color="white" />

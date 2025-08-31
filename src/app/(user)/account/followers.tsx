@@ -295,7 +295,7 @@ const Followers = () => {
                 style={styles.backButton}
                 activeOpacity={0.7}
               >
-                <Ionicons name="chevron-back" size={28} color="#8900b9" />
+                <Ionicons name="chevron-back" size={28} color="rgba(106, 0, 205, 1)" />
               </TouchableOpacity>
               
               <View style={styles.headerTitleContainer}>
@@ -314,7 +314,7 @@ const Followers = () => {
                 style={styles.refreshButton}
                 activeOpacity={0.7}
               >
-                <Ionicons name="refresh" size={24} color="#8900b9" />
+                <Ionicons name="refresh" size={24} color="rgba(106, 0, 205, 1)" />
               </TouchableOpacity>
             </View>
           </SafeAreaView>
@@ -367,7 +367,7 @@ const Followers = () => {
                 <Ionicons 
                   name="search" 
                   size={20} 
-                  color={isSearchFocused ? "#8900b9" : "#666"}
+                  color={isSearchFocused ? "rgba(106, 0, 205, 1)" : "#666"}
                 />
               </Animated.View>
               
@@ -406,7 +406,7 @@ const Followers = () => {
                   style={styles.clearButton}
                   activeOpacity={0.7}
                 >
-                  <Ionicons name="close-circle" size={20} color="#8900b9" />
+                  <Ionicons name="close-circle" size={20} color="rgba(106, 0, 205, 1)" />
                 </TouchableOpacity>
               </Animated.View>
             </View>
@@ -471,7 +471,7 @@ const Followers = () => {
               <RefreshControl
                 refreshing={refreshing}
                 onRefresh={handleRefresh}
-                tintColor="#8900b9"
+                tintColor="rgba(106, 0, 205, 1)"
                 progressBackgroundColor="rgba(137, 0, 185, 0.2)"
               />
             }
@@ -525,7 +525,7 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
   },
   followerCountBadge: {
-    backgroundColor: '#8900b9',
+    backgroundColor: 'rgba(106, 0, 205, 1)',
     borderRadius: 16,
     paddingHorizontal: 12,
     paddingVertical: 4,
@@ -551,7 +551,7 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   searchWrapper: {
-    shadowColor: '#8900b9',
+    shadowColor: 'rgba(106, 0, 205, 1)',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.1,
     shadowRadius: 4,
@@ -618,11 +618,11 @@ const styles = StyleSheet.create({
   },
   summaryHighlight: {
     fontWeight: 'bold',
-    color: '#8900b9',
+    color: 'rgba(106, 0, 205, 1)',
   },
   summaryQuery: {
     fontWeight: '600',
-    color: '#8900b9',
+    color: 'rgba(106, 0, 205, 1)',
   },
   quickClearButton: {
     paddingHorizontal: 12,
@@ -631,7 +631,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   quickClearText: {
-    color: '#8900b9',
+    color: 'rgba(106, 0, 205, 1)',
     fontSize: 12,
     fontWeight: '600',
   },
@@ -675,7 +675,7 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   clearSearchButton: {
-    backgroundColor: '#8900b9',
+    backgroundColor: 'rgba(106, 0, 205, 1)',
     borderRadius: 16,
     paddingHorizontal: 20,
     paddingVertical: 12,

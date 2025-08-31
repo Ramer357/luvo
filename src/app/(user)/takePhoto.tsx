@@ -359,7 +359,7 @@ const styles = StyleSheet.create({
     padding: 10, borderRadius: 100, marginBottom: 83, opacity: 30,
   },
   nextButton: {
-    padding: 10, backgroundColor: "#8900b9", borderRadius: 27, marginBottom: 90, marginLeft: 250, width: 70, height: "30%"
+    padding: 10, backgroundColor: "rgba(106, 0, 205, 1)", borderRadius: 27, marginBottom: 90, marginLeft: 250, width: 70, height: "30%"
   },
   permissionButtonText: {
     color: '#fff', textAlign: 'center',

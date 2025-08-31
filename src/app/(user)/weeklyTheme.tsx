@@ -257,7 +257,7 @@ export default function WeeklyTheme() {
   if (loading) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator size="large" color="#8900b9" />
+        <ActivityIndicator size="large" color="rgba(106, 0, 205, 1)" />
       </View>
     );
   }
@@ -283,7 +283,7 @@ export default function WeeklyTheme() {
             width: '85%',
             maxHeight: '80%',
             alignItems: 'center',
-            shadowColor: '#8900b9',
+            shadowColor: 'rgba(106, 0, 205, 1)',
             shadowOffset: { width: 0, height: 0 },
             shadowOpacity: 0.5,
             shadowRadius: 10
@@ -337,7 +337,7 @@ export default function WeeklyTheme() {
               </View>
             ))}
             <TouchableOpacity onPress={() => setLeaderboardVisible(false)} style={{ marginTop: 18 }}>
-              <Text style={{ color: '#8900b9', fontSize: 18, fontWeight: 'bold' }}>Close</Text>
+              <Text style={{ color: 'rgba(106, 0, 205, 1)', fontSize: 18, fontWeight: 'bold' }}>Close</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -385,7 +385,7 @@ export default function WeeklyTheme() {
       >
         <Pressable style={posts.length ? styles.themeContainer : [styles.themeContainer, { aspectRatio: 1.4 }]} onPress={() => setLeaderboardVisible(true)}>
           <LinearGradient
-            colors={[Colors.light.tint, 'rgba(0, 102, 204, 0.4)']}
+            colors={["rgba(106, 0, 205, 1)", 'rgba(0, 102, 204, 0.4)']}
             end={{ x: 0.2, y: 2 }}
             style={{ ...StyleSheet.absoluteFillObject, borderRadius: 20 }}
           />
@@ -411,7 +411,7 @@ export default function WeeklyTheme() {
           )}
 
           <LinearGradient
-            colors={[Colors.light.tint, 'red']}
+            colors={["rgba(106, 0, 205, 1)", 'red']}
             end={{ x: 0.5, y: 0.2 }}
           />
           <Pressable style={styles.voteButton}
@@ -422,7 +422,7 @@ export default function WeeklyTheme() {
             disabled={hasVoted}
           >
             <LinearGradient
-              colors={hasVoted ? ['#4CAF50', '#45a049'] : ['#d700d0ff', '#8300b2ff']}
+              colors={hasVoted ? ['#4CAF50', '#45a049'] : ['#8e00c1ff', '#8e00c1ff']}
               style={{ ...StyleSheet.absoluteFillObject, borderRadius: 8 }}
             />
             <View style={styles.voteButtonContent}>
@@ -495,7 +495,7 @@ export default function WeeklyTheme() {
 
                           {/* Selected checkmark */}
                           {selectedTheme === theme.id && (
-                            <Ionicons name="checkmark-circle" size={24} color="#4CAF50" />
+                            <Ionicons name="checkmark-circle" size={24} color="rgba(106, 0, 205, 1)" />
                           )}
                         </View>
                       </Pressable>
@@ -523,7 +523,7 @@ export default function WeeklyTheme() {
                       styles.submitButton,
                       !selectedTheme && styles.disabledButton,
                       {
-                        backgroundColor: selectedTheme ? 'rgba(0, 205, 17, 1)' : '#888',
+                        backgroundColor: selectedTheme ? 'rgba(106, 0, 205, 1)' : '#888',
                       }
                     ]}
                     onPress={handleVote}
@@ -563,7 +563,7 @@ const styles = StyleSheet.create({
     alignItems: 'center'
   },
   themeContainer: {
-    backgroundColor: Colors.light.tint,
+    backgroundColor: "rgba(106, 0, 205, 1)",
     width: '95%',
     aspectRatio: 1.1,
     borderRadius: 20,
@@ -626,7 +626,7 @@ const styles = StyleSheet.create({
     alignSelf: "flex-start"
   },
   link: {
-    color: '#8900b9',
+    color: 'rgba(106, 0, 205, 1)',
     fontSize: 14,
     textAlign: 'center',
     marginBottom: 2,
@@ -674,7 +674,7 @@ const styles = StyleSheet.create({
     marginRight: 20,
   },
   voteButton: {
-    marginTop: 16,
+    marginTop: 20,
     width: '100%',
     aspectRatio: 6,
     borderRadius: 8,
@@ -685,7 +685,7 @@ const styles = StyleSheet.create({
   voteButtonContent: {
     backgroundColor: 'transparent',
     flexDirection: 'row',
-    alignItems: 'center'
+    alignItems: 'center',
   },
   voteButtonText: {
     color: 'white',
@@ -744,7 +744,7 @@ const styles = StyleSheet.create({
   },
 
   selectedThemeOption: {
-    borderColor: '#4CAF50',
+    borderColor: 'rgba(106, 0, 205, 1)',
     backgroundColor: 'rgba(76, 175, 80, 0.2)',
   },
 
@@ -789,14 +789,14 @@ const styles = StyleSheet.create({
   },
 
   cancelButton: {
-    backgroundColor: 'rgba(216, 0, 0, 1)',
+    backgroundColor: 'white',
     height: 50,
     alignItems: 'center',
     justifyContent: 'center'
   },
 
   cancelButtonText: {
-    color: 'white',
+    color: 'rgba(106, 0, 205, 1)',
     fontSize: 16,
     fontWeight: '600',
   },

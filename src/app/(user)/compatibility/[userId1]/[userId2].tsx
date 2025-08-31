@@ -184,7 +184,7 @@ const styles = StyleSheet.create({
   vsText: {
     fontSize: 16,
     fontWeight: 'bold',
-    color: '#8900b9',
+    color: 'rgba(106, 0, 205, 1)',
     marginBottom: 8,
   },
   scoreText: {

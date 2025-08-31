@@ -146,7 +146,7 @@ const ParticleItem = ({ index }: { index: number }) => {
     left: Math.random() * width,
     top: Math.random() * 800,
     size: Math.random() * 3 + 2,
-    color: ['#8900b9', '#EC4899', '#8B5CF6'][Math.floor(Math.random() * 3)],
+    color: ['rgba(106, 0, 205, 1)', '#EC4899', '#8B5CF6'][Math.floor(Math.random() * 3)],
   };
 
   useEffect(() => {
@@ -337,13 +337,13 @@ const InfluenceExplanation = ({
     <View style={{ flex: 1 }}>
       <Animated.View style={[styles.titleContainer, { backgroundColor: colors.background, borderColor: colors.card }, statStyles[0]]}>
         <View style={styles.titleRow}>
-          <MaterialCommunityIcons name="information-outline" size={24} color={Colors.light.tint} />
+          <MaterialCommunityIcons name="information-outline" size={24} color={"rgba(106, 0, 205, 1)"} />
           <Text style={[styles.titleText, { color: 'white' }]}>
             What is Influence Score?
           </Text>
         </View>
         <Text style={[styles.explanationText, { color: colors.text }]}>
-          Your influence score is calculated based on four key metrics that measure your social media presence and engagement. The user with the most influence gets to vote for the next weekly theme.
+          Your influence score shows how far your style travels and how much your posts resonate with the community.
         </Text>
       </Animated.View>
 

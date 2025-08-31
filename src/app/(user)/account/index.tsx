@@ -146,7 +146,7 @@ export default function TabTwoScreen() {
   if (!session) {
     return (
       <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: 'black' }}>
-        <ActivityIndicator size="large" color="#8900b9" />
+        <ActivityIndicator size="large" color="rgba(106, 0, 205, 1)" />
         <Text style={{ color: 'white', marginTop: 20, fontSize: 16 }}>Loading your profile...</Text>
       </View>
     );
@@ -236,7 +236,17 @@ export default function TabTwoScreen() {
   const [scheme, setScheme] = useState(colorScheme);
 
 
-  const influenceScore = (totalLikes + (followers?.length ?? 0)) / numberOfPosts;
+  const followers1 = followers?.length ?? 0;
+
+  // Average likes per post
+  const avgLikes = numberOfPosts > 0 ? totalLikes / numberOfPosts : 0;
+
+  // Engagement rate = avgLikes / followers (if any followers)
+  const engagementRate = followers1 > 0 ? avgLikes / followers1 : avgLikes;
+
+  // Influence score balances reach (followers) with engagement
+  const influenceScore = (engagementRate * 0.6 + avgLikes * 0.4) * Math.log10(followers1 + 10);
+
 
   useEffect(() => {
     const updateInfluenceScore = async () => {
@@ -590,7 +600,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'transparent',
   },
   avatarGlow: {
-    shadowColor: '#8900b9',
+    shadowColor: 'rgba(106, 0, 205, 1)',
     shadowOffset: { width: 0, height: 0 },
     shadowOpacity: 0.8,
     shadowRadius: 20,
@@ -665,7 +675,7 @@ const styles = StyleSheet.create({
   editButton: {
     flex: 1,
     maxWidth: 150,
-    backgroundColor: '#7800a3ff',
+    backgroundColor: 'rgba(106, 0, 205, 1)',
     borderRadius: 25,
   },
   closeFriendsButton: {

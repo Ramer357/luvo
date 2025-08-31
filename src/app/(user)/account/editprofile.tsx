@@ -194,7 +194,7 @@ const EditProfile = () => {
               styles.iconContainer,
               !editable && styles.iconContainerDisabled
             ]}>
-              <MaterialIcons name={icon as any} size={24} color={editable ? "#8900b9" : "#666"} />
+              <MaterialIcons name={icon as any} size={24} color={editable ? "rgba(106, 0, 205, 1)" : "#666"} />
             </View>
             <View style={styles.profileItemInfo}>
               <Text style={[styles.profileItemLabel, { color: colors.text }]}>
@@ -217,7 +217,7 @@ const EditProfile = () => {
             activeOpacity={0.8}
           >
             <LinearGradient
-              colors={['#8900b9', '#8900b9']}
+              colors={['rgba(106, 0, 205, 1)', 'rgba(106, 0, 205, 1)']}
               style={styles.editButton}
             >
               <MaterialIcons name="edit" size={18} color="white" />
@@ -498,7 +498,7 @@ const styles = StyleSheet.create({
   editButtonContainer: {
     borderRadius: 25,
     overflow: 'hidden',
-    shadowColor: '#8900b9',
+    shadowColor: 'rgba(106, 0, 205, 1)',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 8,

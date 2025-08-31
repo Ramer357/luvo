@@ -168,7 +168,7 @@ export default function ContactsScreen() {
         {/* Header */}
         <View style={styles.header}>
           <Pressable onPress={() => router.back()} style={styles.backButton}>
-            <Ionicons name="chevron-back" size={28} color="#8900b9" />
+            <Ionicons name="chevron-back" size={28} color="rgba(106, 0, 205, 1)" />
           </Pressable>
           <Text style={[styles.headerTitle, { color: colors.text }]}>
             Contacts on Luvo
@@ -179,7 +179,7 @@ export default function ContactsScreen() {
         {/* Content */}
         {loading ? (
           <View style={styles.loadingContainer}>
-            <ActivityIndicator size="large" color="#8900b9" />
+            <ActivityIndicator size="large" color="rgba(106, 0, 205, 1)" />
             <Text style={[styles.loadingText, { color: colors.text }]}>
               Finding your contacts...
             </Text>
@@ -301,7 +301,7 @@ const styles = StyleSheet.create({
     opacity: 0.7,
   },
   followButton: {
-    backgroundColor: '#8900b9',
+    backgroundColor: 'rgba(106, 0, 205, 1)',
     borderRadius: 20,
     paddingHorizontal: 20,
     paddingVertical: 8,
@@ -309,7 +309,7 @@ const styles = StyleSheet.create({
   followingButton: {
     backgroundColor: 'rgba(137, 0, 185, 0.2)',
     borderWidth: 1,
-    borderColor: '#8900b9',
+    borderColor: 'rgba(106, 0, 205, 1)',
   },
   followButtonText: {
     color: 'white',
@@ -317,7 +317,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   followingButtonText: {
-    color: '#8900b9',
+    color: 'rgba(106, 0, 205, 1)',
   },
   emptyContainer: {
     flex: 1,
@@ -341,7 +341,7 @@ const styles = StyleSheet.create({
     marginBottom: 30,
   },
   inviteButton: {
-    backgroundColor: '#8900b9',
+    backgroundColor: 'rgba(106, 0, 205, 1)',
     borderRadius: 25,
     paddingHorizontal: 30,
     paddingVertical: 12,

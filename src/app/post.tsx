@@ -51,7 +51,7 @@ export default function Post() {
         size: Math.random() * 3 + 1,
         animatedOpacity: new Animated.Value(Math.random() * 0.3 + 0.1),
         animatedY: new Animated.Value(0),
-        color: ['#8900b9', '#EC4899', '#8B5CF6'][Math.floor(Math.random() * 3)],
+        color: ['rgba(106, 0, 205, 1)', '#EC4899', '#8B5CF6'][Math.floor(Math.random() * 3)],
       })), []
     );
 
@@ -425,7 +425,7 @@ export default function Post() {
                 activeOpacity={0.8}
               >
                 <LinearGradient
-                  colors={isUploading ? ['#666', '#888'] : ['#8900b9', '#600069ff']}
+                  colors={isUploading ? ['#666', '#888'] : ['rgba(106, 0, 205, 1)', '#600069ff']}
                   style={styles.postButtonGradient}
                 >
                   {isUploading ? (
@@ -548,7 +548,7 @@ export default function Post() {
                         returnKeyType="search"
                       />
                       {searchLoading && (
-                        <ActivityIndicator size="small" color="#8900b9" style={styles.searchLoader} />
+                        <ActivityIndicator size="small" color="rgba(106, 0, 205, 1)" style={styles.searchLoader} />
                       )}
                     </View>
                   </BlurView>
@@ -595,7 +595,7 @@ export default function Post() {
                               activeOpacity={0.8}
                             >
                               <LinearGradient
-                                colors={['#8900b9', '#8900b9']}
+                                colors={['rgba(106, 0, 205, 1)', 'rgba(106, 0, 205, 1)']}
                                 style={styles.selectButtonGradient}
                               >
                                 <Text style={styles.selectButtonText}>Select</Text>
@@ -790,7 +790,7 @@ const styles = StyleSheet.create({
   imageWrapper: {
     borderRadius: 20,
     overflow: 'hidden',
-    shadowColor: '#8900b9',
+    shadowColor: 'rgba(106, 0, 205, 1)',
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.3,
     shadowRadius: 15,
@@ -1075,7 +1075,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
     marginRight: 10,
     borderRadius: 8,
-    backgroundColor: '#8900b9',
+    backgroundColor: 'rgba(106, 0, 205, 1)',
     marginTop: 10,
     marginBottom: 4,
   },
@@ -1087,7 +1087,7 @@ const styles = StyleSheet.create({
     marginTop: 30,
   },
   selectorButton: {
-    backgroundColor: '#8900b9',
+    backgroundColor: 'rgba(106, 0, 205, 1)',
     borderRadius: 20,
     paddingHorizontal: 16,
     paddingVertical: 6,

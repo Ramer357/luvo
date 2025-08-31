@@ -51,7 +51,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.45)',
     justifyContent: 'center',
     alignItems: 'center',
-    shadowColor: '#8900b9',
+    shadowColor: 'rgba(106, 0, 205, 1)',
     shadowOffset: { width: 0, height: 20 },
     shadowOpacity: 0.4,
     shadowRadius: 10

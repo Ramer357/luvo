@@ -55,7 +55,7 @@ export default function AuthCallback() {
       alignItems: 'center', 
       backgroundColor: '#000' 
     }}>
-      <ActivityIndicator size="large" color="#8900b9" />
+      <ActivityIndicator size="large" color="rgba(106, 0, 205, 1)" />
       <Text style={{ 
         color: 'white', 
         marginTop: 20, 

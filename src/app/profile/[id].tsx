@@ -141,13 +141,23 @@ export default function ProfilePage() {
   const totalLikes = posts?.reduce((sum, post) => sum + (post.likes_count ?? 0), 0) ?? 0;
   const followersCount = followers?.length ?? 0;
   const numberOfPosts = posts?.length ?? 1;
-  const influenceScore = (totalLikes + (followers?.length ?? 0)) / numberOfPosts;
+
+  const followers1 = followers?.length ?? 0;
+
+  // Average likes per post
+  const avgLikes = numberOfPosts > 0 ? totalLikes / numberOfPosts : 0;
+
+  // Engagement rate = avgLikes / followers (if any followers)
+  const engagementRate = followers1 > 0 ? avgLikes / followers1 : avgLikes;
+
+  // Influence score balances reach (followers) with engagement
+  const influenceScore = (engagementRate * 0.6 + avgLikes * 0.4) * Math.log10(followers1 + 10);
 
 
   if (!session) {
     return (
       <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
-        <ActivityIndicator size="large" color="#8900b9" />
+        <ActivityIndicator size="large" color="rgba(106, 0, 205, 1)" />
       </View>
     );
   }
@@ -491,7 +501,7 @@ export default function ProfilePage() {
                 ]}
               >
                 <BlurView intensity={20} tint="dark" style={styles.profileBlur}>
-                  {profileLoading && (<ActivityIndicator color="#8900b9" />)}
+                  {profileLoading && (<ActivityIndicator color="rgba(106, 0, 205, 1)" />)}
 
                   <View style={styles.avatarContainer}>
                     <Avatar
@@ -515,9 +525,12 @@ export default function ProfilePage() {
                       <Text style={[styles.username, { color: colors.text }]}>
                         @{profile?.username}
                       </Text>
-                      <Text style={styles.scoreText}>
-                        {formatCount(influenceScore)} Influence
-                      </Text>
+                      {/* Only show influence score if user has at least 5 posts */}
+                      {posts && posts.length >= 5 && (
+                        <Text style={styles.scoreText}>
+                          {formatCount(influenceScore)} Influence
+                        </Text>
+                      )}
                       {profile?.bio && (
                         <View style={styles.bioContainer}>
                           <Text style={[styles.bio, { color: colors.text }]}>
@@ -538,7 +551,7 @@ export default function ProfilePage() {
                           ]}
                         >
                           <LinearGradient
-                            colors={isFollowing ? ['transparent', 'transparent'] : ['#8900b9', '#b347d1']}
+                            colors={isFollowing ? ['transparent', 'transparent'] : ['rgba(106, 0, 205, 1)', '#b347d1']}
                             style={styles.buttonGradient}
                           >
                             <Text style={[
@@ -560,11 +573,11 @@ export default function ProfilePage() {
                           ]}
                         >
                           <LinearGradient
-                            colors={isFriend ? ['transparent', 'transparent'] : ['#8900b9', '#b347d1']}
+                            colors={isFriend ? ['transparent', 'transparent'] : ['rgba(106, 0, 205, 1)', '#b347d1']}
                             style={styles.buttonGradient}
                           >
                             {isFriend ? (
-                              <FontAwesome5 name='user-friends' size={22} color={'#8900b9'} />
+                              <FontAwesome5 name='user-friends' size={22} color={'rgba(106, 0, 205, 1)'} />
                             ) : (
                               <Octicons name='person-add' size={22} color={'white'} />
                             )}
@@ -644,7 +657,7 @@ export default function ProfilePage() {
                   {compatibilityLoading && (
                     <BlurView intensity={15} tint="dark" style={styles.compatibilityCard}>
                       <View style={styles.compatibilityLoading}>
-                        <ActivityIndicator size="small" color="#8900b9" />
+                        <ActivityIndicator size="small" color="rgba(106, 0, 205, 1)" />
                         <Text style={[styles.loadingText, { color: colors.text }]}>
                           Analyzing fashion compatibility...
                         </Text>
@@ -666,7 +679,7 @@ export default function ProfilePage() {
                   {!compatibilityLoading && !compatibility && (
                     <BlurView intensity={15} tint="dark" style={styles.compatibilityCard}>
                       <View style={styles.noCompatibilityContainer}>
-                        <Ionicons name="shirt-outline" size={40} color="#8900b9" />
+                        <Ionicons name="shirt-outline" size={40} color="rgba(106, 0, 205, 1)" />
                         <Text style={[styles.noCompatibilityTitle, { color: colors.text }]}>
                           Fashion DNA Missing
                         </Text>
@@ -689,7 +702,7 @@ export default function ProfilePage() {
                                 onPress={handleGenerateTargetUserDNA}
                               >
                                 <LinearGradient
-                                  colors={['#8900b9', '#b347d1']}
+                                  colors={['rgba(106, 0, 205, 1)', '#b347d1']}
                                   style={styles.ctaButtonGradient}
                                 >
                                   <Text style={styles.ctaButtonText}>
@@ -711,7 +724,7 @@ export default function ProfilePage() {
                               }}
                             >
                               <LinearGradient
-                                colors={['#8900b9', '#b347d1']}
+                                colors={['rgba(106, 0, 205, 1)', '#b347d1']}
                                 style={styles.ctaButtonGradient}
                               >
                                 <Text style={styles.ctaButtonText}>Analyze My Style</Text>
@@ -857,7 +870,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'transparent',
   },
   notFollowingButton: {
-    shadowColor: '#8900b9',
+    shadowColor: 'rgba(106, 0, 205, 1)',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 8,
@@ -865,7 +878,7 @@ const styles = StyleSheet.create({
   },
   followingButton: {
     borderWidth: 2,
-    borderColor: '#8900b9',
+    borderColor: 'rgba(106, 0, 205, 1)',
     backgroundColor: 'transparent',
   },
   buttonGradient: {
@@ -891,11 +904,11 @@ const styles = StyleSheet.create({
   },
   friendActiveButton: {
     borderWidth: 2,
-    borderColor: '#8900b9',
+    borderColor: 'rgba(106, 0, 205, 1)',
     backgroundColor: 'transparent',
   },
   friendInactiveButton: {
-    shadowColor: '#8900b9',
+    shadowColor: 'rgba(106, 0, 205, 1)',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 8,

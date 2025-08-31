@@ -262,7 +262,7 @@ export default function Wardrobe() {
       case 'bottom': return '#4ECDC4';
       case 'shoes': return '#45B7D1';
       case 'other': return '#FFA07A';
-      default: return '#8900b9';
+      default: return 'rgba(106, 0, 205, 1)';
     }
   };
 
@@ -686,7 +686,7 @@ export default function Wardrobe() {
                       }}
                       activeOpacity={0.8}
                     >
-                      <Ionicons name="share-outline" size={20} color="#8900b9" />
+                      <Ionicons name="share-outline" size={20} color="rgba(106, 0, 205, 1)" />
                       <Text style={styles.shareButtonText}>Share</Text>
                     </TouchableOpacity>
 
@@ -765,12 +765,12 @@ export default function Wardrobe() {
                 <Ionicons
                   name="bookmark"
                   size={20}
-                  color={selectedSection === 'saved' ? '#fff' : '#8900b9'}
+                  color={selectedSection === 'saved' ? '#fff' : 'rgba(106, 0, 205, 1)'}
                 />
                 <Text
                   style={[
                     styles.sliderButtonText,
-                    { color: selectedSection === 'saved' ? '#fff' : '#8900b9' },
+                    { color: selectedSection === 'saved' ? '#fff' : 'rgba(106, 0, 205, 1)' },
                   ]}
                 >
                   Saved Posts
@@ -802,12 +802,12 @@ export default function Wardrobe() {
                 <FontAwesome5
                   name="tshirt"
                   size={18}
-                  color={selectedSection === 'parts' ? '#fff' : '#8900b9'}
+                  color={selectedSection === 'parts' ? '#fff' : 'rgba(106, 0, 205, 1)'}
                 />
                 <Text
                   style={[
                     styles.sliderButtonText,
-                    { color: selectedSection === 'parts' ? '#fff' : '#8900b9' },
+                    { color: selectedSection === 'parts' ? '#fff' : 'rgba(106, 0, 205, 1)' },
                   ]}
                 >
                   Outfit Parts
@@ -916,7 +916,7 @@ export default function Wardrobe() {
           {/* Search Bar */}
           <BlurView intensity={15} tint="dark" style={styles.searchContainer}>
             <View style={styles.searchInputContainer}>
-              <Ionicons name="search" size={20} color="#8900b9" />
+              <Ionicons name="search" size={20} color="rgba(106, 0, 205, 1)" />
               <TextInput
                 style={styles.searchInput}
                 placeholder="Search outfit parts..."
@@ -941,7 +941,7 @@ export default function Wardrobe() {
               <Ionicons
                 name={sortAsc ? "arrow-up" : "arrow-down"}
                 size={16}
-                color="#8900b9"
+                color="rgba(106, 0, 205, 1)"
               />
               <Text style={styles.sortText}>
                 {sortAsc ? 'A-Z' : 'Z-A'}
@@ -1005,7 +1005,7 @@ export default function Wardrobe() {
 
           {/* Outfit Parts List */}
           {isLoading ? (
-            <ActivityIndicator size="large" color="#8900b9" style={{ marginTop: 40 }} />
+            <ActivityIndicator size="large" color="rgba(106, 0, 205, 1)" style={{ marginTop: 40 }} />
           ) : (
             <ScrollView
               contentContainerStyle={styles.partsGrid}
@@ -1077,9 +1077,9 @@ const styles = StyleSheet.create({
     left: 4,
     bottom: 4,
     width: (width - 88) / 2,
-    backgroundColor: '#8900b9',
+    backgroundColor: 'rgba(106, 0, 205, 1)',
     borderRadius: 26,
-    shadowColor: '#8900b9',
+    shadowColor: 'rgba(106, 0, 205, 1)',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 8,
@@ -1196,14 +1196,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: 'rgba(137, 0, 185, 0.2)',
     borderWidth: 1,
-    borderColor: '#8900b9',
+    borderColor: 'rgba(106, 0, 205, 1)',
     borderRadius: 16,
     paddingVertical: 12,
     paddingHorizontal: 20,
     gap: 8,
   },
   shareButtonText: {
-    color: '#8900b9',
+    color: 'rgba(106, 0, 205, 1)',
     fontSize: 16,
     fontWeight: '600',
   },
@@ -1211,7 +1211,7 @@ const styles = StyleSheet.create({
     flex: 1,
     borderRadius: 16,
     overflow: 'hidden',
-    backgroundColor: '#8900b9',
+    backgroundColor: 'rgba(106, 0, 205, 1)',
   },
   buyButtonContent: {
     flexDirection: 'row',
@@ -1231,7 +1231,7 @@ const styles = StyleSheet.create({
     margin: 8,
     borderRadius: 20,
     overflow: 'hidden',
-    shadowColor: '#8900b9',
+    shadowColor: 'rgba(106, 0, 205, 1)',
     shadowOffset: { width: 0, height: 10 },
     shadowOpacity: 0.2,
     shadowRadius: 20,
@@ -1307,7 +1307,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   sortText: {
-    color: '#8900b9',
+    color: 'rgba(106, 0, 205, 1)',
     fontWeight: '600',
   },
   generatorButton: {
@@ -1315,7 +1315,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#8900b9',
+    backgroundColor: 'rgba(106, 0, 205, 1)',
     borderRadius: 16,
     paddingVertical: 10,
     paddingHorizontal: 24,
@@ -1380,7 +1380,7 @@ const styles = StyleSheet.create({
   },
   closeButton: {
     marginTop: 10,
-    backgroundColor: '#8900b9',
+    backgroundColor: 'rgba(106, 0, 205, 1)',
     borderRadius: 12,
     paddingVertical: 8,
     paddingHorizontal: 24,
@@ -1478,7 +1478,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   link: {
-    color: '#8900b9',
+    color: 'rgba(106, 0, 205, 1)',
     fontSize: 14,
     textAlign: 'center',
     marginBottom: 2,

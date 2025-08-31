@@ -1248,19 +1248,6 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false, onRe
               />
 
             )}
-
-            {!isZoomingState && Array.isArray(productLinks) && productLinks.length > 0 && (
-              <Pressable
-                onPress={() => setShowOutfitInfo(true)}
-                style={[styles.circleExclusive, { marginTop: 335, marginLeft: 273, shadowColor: 'black', shadowOpacity: 0.1, shadowOffset: { width: 0, height: 0 } }]}
-              >
-                <Image
-                  source={require('@assets/images/hasLinks.png')}
-                  style={{ width: 34, height: 34, resizeMode: 'contain' }}
-                />
-              </Pressable>
-            )}
-
             <Modal
               visible={showOutfitInfo}
               transparent
@@ -1372,6 +1359,17 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false, onRe
             </Animated.View>
 
             <Animated.View style={[styles.bottomContainer, fadedOutStyle]} pointerEvents="box-none">
+              {!isZoomingState && Array.isArray(productLinks) && productLinks.length > 0 && (
+              <Pressable
+                onPress={() => setShowOutfitInfo(true)}
+                style={[styles.circleExclusive, { marginTop: -55, marginLeft: -20, shadowColor: 'black', shadowOpacity: 0.1, shadowOffset: { width: 0, height: 0 } }]}
+              >
+                <Image
+                  source={require('@assets/images/hasLinks.png')}
+                  style={{ width: 40, height: 40, resizeMode: 'contain' }}
+                />
+              </Pressable>
+            )}
               <BlurView intensity={45} tint="dark" style={styles.captionBox}>
                 {post.caption ? (
                   <Text style={[styles.caption, { maxWidth: 150 }]}>{post.caption}</Text>
@@ -1451,7 +1449,7 @@ const styles = StyleSheet.create({
   container: {
     width: 380,
     marginBottom: 0,
-    shadowColor: Colors.light.tint,
+    shadowColor: "rgba(106, 0, 205, 1)",
     shadowOffset: { width: 0, height: 0 },
     shadowOpacity: 0.4,
     shadowRadius: 10,
@@ -1688,7 +1686,7 @@ const styles = StyleSheet.create({
     maxWidth: 320,
     borderRadius: 25,
     overflow: 'hidden',
-    shadowColor: '#8900b9',
+    shadowColor: 'rgba(106, 0, 205, 1)',
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.3,
     shadowRadius: 20,

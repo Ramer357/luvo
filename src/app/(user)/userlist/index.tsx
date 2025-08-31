@@ -1,4 +1,4 @@
-import { FlatList, Pressable, StyleSheet, TextInput } from 'react-native';
+import { Animated, FlatList, Image, Pressable, StyleSheet, TextInput } from 'react-native';
 
 import EditScreenInfo from '@/components/EditScreenInfo';
 import { Text, View } from '@/components/Themed';
@@ -9,7 +9,13 @@ import { useAuth } from '@/providers/AuthProvider';
 import { useTheme } from '@react-navigation/native';
 import { AntDesign, FontAwesome } from '@expo/vector-icons';
 import { Tables } from '@/types/database.types';
-import { Stack } from 'expo-router';
+import { Stack, useLocalSearchParams } from 'expo-router';
+import Avatar from '@/components/Avatar';
+import useFollowUser, { useGetFollowerListById, useGetFollowing, useGetFollowingById, useGetFollowingListById, useUnFollowUser } from '@/api/follows';
+import * as Haptic from 'expo-haptics';
+import { useRemoveFriend } from '@/api/close-friends';
+import { supabase } from '@/lib/supabase';
+import { NotificationHelpers } from '@/api/notificationAPI';
 
 type Profile = Tables<'profiles'>;
 type User = {
@@ -17,18 +23,45 @@ type User = {
 }
 
 export default function FriendList() {
-  const {colors} = useTheme();
-  const {session} = useAuth();
-  const {data: users, error} = useGetUsers();
+  const { id: idString } = useLocalSearchParams();
+  const id = typeof idString === 'string' ? idString : Array.isArray(idString) ? idString[0] : ''
+
+  const { colors } = useTheme();
+  const { session } = useAuth();
+  const { data: users, error } = useGetUsers();
+
+  const [localFollowing, setLocalFollowing] = useState<string[]>([]);
+
+  const followButtonAnim = useRef(new Animated.Value(1)).current;
 
   const searchRef = useRef<TextInput>(null);
 
   const [search, setSearch] = useState<string>('');
   const [loading, setLoading] = useState<boolean>(true);
 
-  const filteredUsers = users?.filter(user=> user.id !== session?.user.id) ?? [];
+  const filteredUsers = users?.filter(user => user.id !== session?.user.id) ?? [];
   const [debouncedSearch, setDebouncedSearch] = useState(search);
   const filteredUsersBySearch = filteredUsers.filter((item) => item.username.toLowerCase().includes(debouncedSearch.toLowerCase().trim()));
+
+
+  const { data: following } = useGetFollowingListById(id);
+  const { data: followers } = useGetFollowerListById(id);
+  const { data: isFollowingQuery } = useGetFollowing(id);
+  const [isFollowing, setIsFollowing] = useState<boolean>(false);
+
+  const { data: iFollowTarget } = useGetFollowingById(session?.user.id ?? '', id);
+  const { data: targetFollowsMe } = useGetFollowingById(id, session?.user.id ?? '');
+
+  const [bothFollow, setBothFollow] = useState<boolean>(false);
+
+  const { mutate: followUser } = useFollowUser();
+  const { mutate: unfollowUser } = useUnFollowUser();
+
+  const [isFriend, setIsFriend] = useState<boolean>(false);
+  const { mutate: removeFriend } = useRemoveFriend();
+
+  const { data: myFollowing } = useGetFollowingListById(session?.user.id ?? '');
+  const myFollowingIds = myFollowing?.map(f => f.following_id) ?? [];
 
   useEffect(() => {
     const handler = setTimeout(() => {
@@ -41,35 +74,202 @@ export default function FriendList() {
   // useEffect(() => {
   //   setSearch(debouncedSearch);
   // }, [debouncedSearch]);
-  return (
-    <View style={{...styles.container, backgroundColor: colors.background}}>
-      <Stack.Screen options={
-      {
-        headerSearchBarOptions: {
-          placeholder: "Search",
-          onChangeText(e) {
-            setSearch(e.nativeEvent.text);  
-          },
-        },
-        headerLargeTitle: false,
-        headerTitle: 'Discover',
-        headerStyle: {
-          backgroundColor: 'transparent'
+
+  const recommendedUsers = filteredUsers
+    .filter(u =>
+      //u.influence_score && u.influence_score > 10 &&
+      !myFollowingIds.includes(u.id) // Only users not already followed by YOU
+    )
+    .slice(0, 50);
+
+  const handleFollow = async () => {
+    Haptic.impactAsync(Haptic.ImpactFeedbackStyle.Rigid);
+
+    // Animate button
+    Animated.sequence([
+      Animated.timing(followButtonAnim, {
+        toValue: 0.95,
+        duration: 100,
+        useNativeDriver: true,
+      }),
+      Animated.timing(followButtonAnim, {
+        toValue: 1,
+        duration: 100,
+        useNativeDriver: true,
+      }),
+    ]).start();
+
+    const currentUserId = session?.user?.id;
+
+    if (!currentUserId) {
+      console.log('No user session found');
+      return;
+    }
+
+    try {
+      if (isFollowing) {
+        // Unfollowing logic
+        if (isFriend) {
+          setIsFriend(false);
+          try {
+            removeFriend({ userId: id });
+          } catch (e) {
+            setIsFriend(true);
+            console.warn(e);
+          }
         }
-      }} />
-      
+
+        // Unfollow the user
+        unfollowUser({ following_id: id });
+
+        // Optional: Remove the follow notification when unfollowing
+        // This is up to you - some apps keep the notification history
+        try {
+          await supabase
+            .from('notifications')
+            .delete()
+            .eq('user_id', id)
+            .eq('sender_id', currentUserId)
+            .eq('type', 'follow');
+
+          console.log('🗑️ Follow notification removed');
+        } catch (error) {
+          console.error('Error removing follow notification:', error);
+          // Don't fail the unfollow if notification removal fails
+        }
+
+      } else {
+        // Following logic
+        followUser({ following_id: id });
+
+        // Create follow notification ONLY if it's not the user's own profile
+        if (id !== currentUserId) {
+          console.log('🔔 Creating follow notification for user:', id);
+
+          try {
+            await NotificationHelpers.createFollowNotification(
+              id,           // Target user (recipient)
+              currentUserId // Current user (sender/follower)
+            );
+            console.log('✅ Follow notification created successfully');
+          } catch (notificationError) {
+            console.error('❌ Failed to create follow notification:', notificationError);
+            // Don't fail the follow action if notification fails
+          }
+        }
+      }
+    } catch (error) {
+      console.error('Error in follow/unfollow process:', error);
+    }
+  };
+
+  useEffect(() => {
+    setIsFollowing(!!isFollowingQuery);
+  }, [isFollowingQuery])
+
+  useEffect(() => {
+    setBothFollow((!!iFollowTarget && !!targetFollowsMe));
+  }, [iFollowTarget, targetFollowsMe]);
+
+  return (
+    <View style={{ ...styles.container, backgroundColor: colors.background }}>
+      <Stack.Screen options={
+        {
+          headerSearchBarOptions: {
+            placeholder: "Search",
+            onChangeText(e) {
+              setSearch(e.nativeEvent.text);
+            },
+          },
+          headerLargeTitle: false,
+          headerTitle: 'Discover',
+          headerStyle: {
+            backgroundColor: 'transparent'
+          }
+        }} />
+
       {debouncedSearch.trim() && (
         <FlatList
           data={filteredUsersBySearch}
           keyExtractor={(item) => item.id}
-          renderItem={({item}:User) => (
+          renderItem={({ item }: User) => (
             <UserComponent user={item} avatarSize={48} usernameFontSize={20} />
           )}
-          style={{marginTop: 50}}
-          contentContainerStyle={{gap: 15, marginTop: 20, marginLeft: 5}}
+          style={{ marginTop: 50 }}
+          contentContainerStyle={{ gap: 15, marginTop: 20, marginLeft: 5 }}
         />
       )}
 
+      <View style={{ marginTop: 100, backgroundColor: 'transparent', }}>
+        {!debouncedSearch.trim() && recommendedUsers.length > 0 && (
+          <View style={{ marginTop: 10, marginBottom: 10, backgroundColor: 'transparent' }}>
+            <Text style={{ color: colors.text, fontSize: 18, fontWeight: 'bold', marginLeft: 10, backgroundColor: 'transparent' }}>
+              Suggested for you:
+            </Text>
+            <FlatList
+              data={recommendedUsers}
+              keyExtractor={item => item.id}
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{ gap: 12, paddingHorizontal: 10, paddingVertical: 8, backgroundColor: 'transparent', width: 200, height: 200 }}
+              renderItem={({ item }) => {
+                const isFollowingUser = following?.some(f => f.following_id === item.id);
+
+                return (
+                  <View style={{ alignItems: 'center', width: 90, backgroundColor: 'transparent' }}>
+                    {/* Avatar */}
+                    <View
+                      style={{
+                        width: 76,
+                        height: 76,
+                        borderRadius: 38,
+                        backgroundColor: 'transparent',
+                        overflow: 'hidden',
+                        marginBottom: 6,
+                        marginTop: 20
+                      }}
+                    >
+                      <Avatar
+                        size={76}
+                        url={item.avatar_url}
+                        showButton={false}
+                        onUpload={() => { }}
+                      />
+                    </View>
+                    {/* Username */}
+                    <Text style={{ color: colors.text, fontSize: 15, textAlign: 'center' }}>
+                      @{item.username}
+                    </Text>
+                    {/* Follow Button */}
+                    <Pressable
+                      style={{
+                        marginTop: 10,
+                        backgroundColor: isFollowingUser || localFollowing.includes(item.id) ? '#888' : 'rgba(106, 0, 205, 1)',
+                        borderRadius: 16,
+                        paddingHorizontal: 16,
+                        paddingVertical: 6,
+                      }}
+                      disabled={isFollowingUser || localFollowing.includes(item.id)}
+                      onPress={async () => {
+                        Haptic.impactAsync(Haptic.ImpactFeedbackStyle.Rigid);
+                        if (!isFollowingUser && !localFollowing.includes(item.id)) {
+                          followUser({ following_id: item.id });
+                          setLocalFollowing(prev => [...prev, item.id]); // Optimistically update UI
+                        }
+                      }}
+                    >
+                      <Text style={{ color: '#fff', fontWeight: 'bold', fontSize: 12 }}>
+                        {isFollowingUser || localFollowing.includes(item.id) ? 'Following' : 'Follow'}
+                      </Text>
+                    </Pressable>
+                  </View>
+                );
+              }}
+              style={{ marginBottom: 10, backgroundColor: 'transparent' }}
+            />
+          </View>
+        )}
+      </View>
     </View>
   );
 }
@@ -89,7 +289,7 @@ const styles = StyleSheet.create({
     height: 1,
     width: '80%',
   },
-  searchBar:{
+  searchBar: {
     top: 16,
     flexDirection: 'row',
     alignItems: 'center',

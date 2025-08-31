@@ -143,7 +143,7 @@ const CustomTabBar = ({ state, descriptors, navigation }: { state: any, descript
                   return (
                     <MaterialCommunityIcons
                       name={isFocused ? "home" : "home-outline"}
-                      color={isFocused ? '#fff' : Colors.light.tint}
+                      color={isFocused ? '#fff' : "rgba(106, 0, 205, 1)"}
                       size={40}
                     />
                   );
@@ -151,7 +151,7 @@ const CustomTabBar = ({ state, descriptors, navigation }: { state: any, descript
                   return (
                     <FontAwesome5
                       name="search"
-                      color={isFocused ? '#fff' : Colors.light.tint}
+                      color={isFocused ? '#fff' : "rgba(106, 0, 205, 1)"}
                       size={isFocused ? 32 : 32}
 
                     />
@@ -162,7 +162,7 @@ const CustomTabBar = ({ state, descriptors, navigation }: { state: any, descript
                   return (
                     <MaterialCommunityIcons
                       name="wardrobe"
-                      color={isFocused ? '#fff' : Colors.light.tint}
+                      color={isFocused ? '#fff' : "rgba(106, 0, 205, 1)"}
                       size={isFocused ? 32 : 32}
                     />
                   );
@@ -170,7 +170,7 @@ const CustomTabBar = ({ state, descriptors, navigation }: { state: any, descript
                   return (
                     <MaterialCommunityIcons
                       name="account"
-                      color={isFocused ? '#fff' : Colors.light.tint}
+                      color={isFocused ? '#fff' : "rgba(106, 0, 205, 1)"}
                       size={isFocused ? 40 : 40}
                     />
                   );
@@ -309,7 +309,7 @@ const styles = StyleSheet.create({
     height: 50,
     borderRadius: 25,
     backgroundColor: 'rgba(201, 59, 252, 0.2)',
-    shadowColor: Colors.light.tint,
+    shadowColor: "rgba(106, 0, 205, 1)",
     shadowOffset: { width: 0, height: 0 },
     shadowOpacity: 0.8,
     shadowRadius: 15,

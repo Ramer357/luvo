@@ -256,7 +256,7 @@ export default function Settings() {
                 onPress={() => setNotificationModalVisible(false)}
                 style={styles.modalCloseButton}
               >
-                <Ionicons name="close" size={24} color="#8900b9" />
+                <Ionicons name="close" size={24} color="rgba(106, 0, 205, 1)" />
               </TouchableOpacity>
               <Text style={[styles.modalTitle, { color: colors.text }]}>
                 Notifications
@@ -276,7 +276,7 @@ export default function Settings() {
               <View style={styles.notificationItemContent}>
                 <View style={styles.notificationItemLeft}>
                   <View style={styles.notificationIconContainer}>
-                    <Ionicons name="phone-portrait" size={20} color="#8900b9" />
+                    <Ionicons name="phone-portrait" size={20} color="rgba(106, 0, 205, 1)" />
                   </View>
                   <View style={styles.notificationTextContainer}>
                     <Text style={[styles.notificationTitle, { color: colors.text }]}>
@@ -316,7 +316,7 @@ export default function Settings() {
               <View style={styles.notificationItemContent}>
                 <View style={styles.notificationItemLeft}>
                   <View style={styles.notificationIconContainer}>
-                    <Ionicons name="notifications" size={20} color="#8900b9" />
+                    <Ionicons name="notifications" size={20} color="rgba(106, 0, 205, 1)" />
                   </View>
                   <View style={styles.notificationTextContainer}>
                     <Text style={[styles.notificationTitle, { color: colors.text }]}>
@@ -330,7 +330,7 @@ export default function Settings() {
                 <Switch
                   value={notifications}
                   onValueChange={handleNotificationToggle}
-                  trackColor={{ false: '#767577', true: '#8900b9' }}
+                  trackColor={{ false: '#767577', true: 'rgba(106, 0, 205, 1)' }}
                   thumbColor={notifications ? '#ffffff' : '#f4f3f4'}
                   ios_backgroundColor="#767577"
                 />
@@ -355,7 +355,7 @@ export default function Settings() {
                     <Ionicons
                       name="heart"
                       size={20}
-                      color={notifications ? "#8900b9" : "#666"}
+                      color={notifications ? "rgba(106, 0, 205, 1)" : "#666"}
                     />
                   </View>
                   <View style={styles.notificationTextContainer}>
@@ -377,7 +377,7 @@ export default function Settings() {
                   value={likesNotifications && notifications}
                   onValueChange={(value) => handleSpecificNotificationToggle('likes', value)}
                   disabled={!notifications}
-                  trackColor={{ false: '#767577', true: '#8900b9' }}
+                  trackColor={{ false: '#767577', true: 'rgba(106, 0, 205, 1)' }}
                   thumbColor={likesNotifications && notifications ? '#ffffff' : '#f4f3f4'}
                   ios_backgroundColor="#767577"
                 />
@@ -395,7 +395,7 @@ export default function Settings() {
                     <Ionicons
                       name="chatbubble-ellipses"
                       size={20}
-                      color={notifications ? "#8900b9" : "#666"}
+                      color={notifications ? "rgba(106, 0, 205, 1)" : "#666"}
                     />
                   </View>
                   <View style={styles.notificationTextContainer}>
@@ -417,7 +417,7 @@ export default function Settings() {
                   value={commentsNotifications && notifications}
                   onValueChange={(value) => handleSpecificNotificationToggle('comments', value)}
                   disabled={!notifications}
-                  trackColor={{ false: '#767577', true: '#8900b9' }}
+                  trackColor={{ false: '#767577', true: 'rgba(106, 0, 205, 1)' }}
                   thumbColor={commentsNotifications && notifications ? '#ffffff' : '#f4f3f4'}
                   ios_backgroundColor="#767577"
                 />
@@ -435,7 +435,7 @@ export default function Settings() {
                     <Ionicons
                       name="person-add"
                       size={20}
-                      color={notifications ? "#8900b9" : "#666"}
+                      color={notifications ? "rgba(106, 0, 205, 1)" : "#666"}
                     />
                   </View>
                   <View style={styles.notificationTextContainer}>
@@ -457,7 +457,7 @@ export default function Settings() {
                   value={followsNotifications && notifications}
                   onValueChange={(value) => handleSpecificNotificationToggle('follows', value)}
                   disabled={!notifications}
-                  trackColor={{ false: '#767577', true: '#8900b9' }}
+                  trackColor={{ false: '#767577', true: 'rgba(106, 0, 205, 1)' }}
                   thumbColor={followsNotifications && notifications ? '#ffffff' : '#f4f3f4'}
                   ios_backgroundColor="#767577"
                 />
@@ -472,7 +472,7 @@ export default function Settings() {
           <View style={[styles.notificationSection, { marginBottom: 40 }]}>
             <BlurView intensity={10} tint="dark" style={styles.infoContainer}>
               <View style={styles.infoContent}>
-                <Ionicons name="information-circle" size={20} color="#8900b9" />
+                <Ionicons name="information-circle" size={20} color="rgba(106, 0, 205, 1)" />
                 <Text style={[styles.infoText, { color: colors.text, opacity: 0.8 }]}>
                   You can always change these settings later. Push notifications require system permission.
                 </Text>
@@ -606,7 +606,7 @@ export default function Settings() {
                 styles.iconContainer,
                 danger ? styles.dangerIconContainer : styles.normalIconContainer
               ]}>
-                {renderIcon(iconFamily, icon, 22, danger ? '#ff4757' : '#8900b9')}
+                {renderIcon(iconFamily, icon, 22, danger ? '#ff4757' : 'rgba(106, 0, 205, 1)')}
               </View>
               <View style={styles.textContainer}>
                 <Text style={[
@@ -631,7 +631,7 @@ export default function Settings() {
                     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                     onSwitchChange?.(value);
                   }}
-                  trackColor={{ false: '#767577', true: '#8900b9' }}
+                  trackColor={{ false: '#767577', true: 'rgba(106, 0, 205, 1)' }}
                   thumbColor={switchValue ? '#ffffff' : '#f4f3f4'}
                 />
               ) : showArrow ? (
@@ -732,7 +732,7 @@ export default function Settings() {
         <SafeAreaView edges={['top']}>
           <View style={styles.headerContent}>
             <TouchableOpacity onPress={handleBack} style={styles.backButton}>
-              <Ionicons name="chevron-back" size={28} color="#8900b9" />
+              <Ionicons name="chevron-back" size={28} color="rgba(255, 255, 255, 1)" />
             </TouchableOpacity>
             <Text style={[styles.headerTitle, { color: colors.text }]}>
               Settings
@@ -849,7 +849,6 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: 'rgba(137, 0, 185, 0.2)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1060,13 +1059,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderWidth: 1,
-    borderColor: '#8900b9',
+    borderColor: 'rgba(106, 0, 205, 1)',
   },
   enableButtonActive: {
-    backgroundColor: '#8900b9',
+    backgroundColor: 'rgba(106, 0, 205, 1)',
   },
   enableButtonText: {
-    color: '#8900b9',
+    color: 'rgba(106, 0, 205, 1)',
     fontSize: 14,
     fontWeight: '600',
   },

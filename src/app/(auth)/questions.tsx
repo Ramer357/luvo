@@ -690,7 +690,7 @@ const styles = StyleSheet.create({
     },
     progressFill: {
         height: '100%',
-        backgroundColor: '#8900b9',
+        backgroundColor: 'rgba(106, 0, 205, 1)',
         borderRadius: 2,
     },
     progressText: {

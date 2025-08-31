@@ -149,7 +149,7 @@ const EditProfileField = () => {
     return (
       <View style={[styles.container, { backgroundColor: colors.background }]}>
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color="#8900b9" />
+          <ActivityIndicator size="large" color="rgba(106, 0, 205, 1)" />
           <Text style={[styles.loadingText, { color: colors.text }]}>Loading...</Text>
         </View>
       </View>
@@ -294,7 +294,7 @@ const EditProfileField = () => {
                   <ActivityIndicator size="small" color="white" />
                 ) : (
                   <LinearGradient
-                    colors={['#8900b9', '#b347d1']}
+                    colors={['rgba(106, 0, 205, 1)', '#b347d1']}
                     style={styles.doneGradient}
                   >
                     <Text style={styles.doneText}>Done</Text>
@@ -330,7 +330,7 @@ const EditProfileField = () => {
         <BlurView intensity={15} tint="dark" style={styles.headerSection}>
           <View style={styles.headerContent}>
             <View style={styles.iconContainer}>
-              <MaterialIcons name={getFieldIcon() as any} size={28} color="#8900b9" />
+              <MaterialIcons name={getFieldIcon() as any} size={28} color="rgba(106, 0, 205, 1)" />
             </View>
             <View style={styles.headerText}>
               <Text style={[styles.headerTitle, { color: colors.text }]}>
@@ -360,7 +360,7 @@ const EditProfileField = () => {
               <View style={[
                 styles.inputWrapper,
                 {
-                  borderColor: focused ? '#8900b9' : 'rgba(255, 255, 255, 0.1)',
+                  borderColor: focused ? 'rgba(106, 0, 205, 1)' : 'rgba(255, 255, 255, 0.1)',
                   borderWidth: focused ? 2 : 1,
                 }
               ]}>
@@ -423,7 +423,7 @@ const EditProfileField = () => {
               {field === 'displayname' && (
                 <>
                   <View style={styles.infoItem}>
-                    <MaterialIcons name="info" size={20} color="#8900b9" />
+                    <MaterialIcons name="info" size={20} color="rgba(106, 0, 205, 1)" />
                     <Text style={[styles.infoText, { color: colors.text }]}>
                       Your <Text style={styles.highlightText}>display name</Text> is how others will see you.
                     </Text>
@@ -446,7 +446,7 @@ const EditProfileField = () => {
               {field === 'username' && (
                 <>
                   <View style={styles.infoItem}>
-                    <MaterialIcons name="verified" size={20} color="#8900b9" />
+                    <MaterialIcons name="verified" size={20} color="rgba(106, 0, 205, 1)" />
                     <Text style={[styles.infoText, { color: colors.text }]}>
                       <Text style={styles.highlightText}>Usernames</Text> are unique and can only be changed once per week.
                     </Text>
@@ -469,7 +469,7 @@ const EditProfileField = () => {
               {field === 'bio' && (
                 <>
                   <View style={styles.infoItem}>
-                    <MaterialIcons name="description" size={20} color="#8900b9" />
+                    <MaterialIcons name="description" size={20} color="rgba(106, 0, 205, 1)" />
                     <Text style={[styles.infoText, { color: colors.text }]}>
                       Share something about yourself!
                     </Text>
@@ -633,7 +633,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   highlightText: {
-    color: '#8900b9',
+    color: 'rgba(106, 0, 205, 1)',
     fontWeight: '600',
   },
 });
