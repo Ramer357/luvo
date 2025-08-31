@@ -1209,7 +1209,7 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false, onRe
             ]}>
               <View style={styles.topCardContent}>
                 <UserComponent user={post.profiles} avatarSize={avatarSize} usernameFontSize={usernameFontSize} />
-                <Pressable onPress={() => onReport()}>
+                <Pressable onPress={() => onReport()} style={{marginTop:5}}>
                   <Octicons name='report' size={20} color={'white'} />
                 </Pressable>
               </View>

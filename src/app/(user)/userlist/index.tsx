@@ -73,10 +73,10 @@ export default function FriendList() {
   }, [search]);
 
   useEffect(() => {
-  if (myFollowingIds.length > 0 && initialFollowingIds.length === 0) {
-    setInitialFollowingIds(myFollowingIds);
-  }
-}, [myFollowingIds]);
+    if (myFollowingIds.length > 0 && initialFollowingIds.length === 0) {
+      setInitialFollowingIds(myFollowingIds);
+    }
+  }, [myFollowingIds]);
 
   // useEffect(() => {
   //   setSearch(debouncedSearch);
@@ -207,10 +207,34 @@ export default function FriendList() {
         />
       )}
 
-      <View style={{ marginTop: 100, backgroundColor: 'transparent', }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 99, marginRight:17, backgroundColor:'transparent'}}>
+        {['Explore', 'Tags', 'Trending','Sales', ].map((label) => (
+          <Pressable
+            key={label}
+            style={{
+              flex: 1,
+              alignItems: 'center',
+              paddingVertical: 7,
+              marginHorizontal: 4,
+              backgroundColor: 'rgba(106, 0, 205, 1)',
+              borderRadius: 56,
+            }}
+            onPress={() => {
+              // TODO: handle navigation or filtering for each section
+              // Example: setActiveSection(label)
+            }}
+          >
+            <Text style={{ color: colors.text, fontSize: 13, fontWeight: "600" }}>
+              {label}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+
+      <View style={{ marginTop: 20, backgroundColor: 'transparent', }}>
         {!debouncedSearch.trim() && recommendedUsers.length > 0 && (
           <View style={{ marginTop: 10, marginBottom: 10, backgroundColor: 'transparent' }}>
-            <Text style={{ color: colors.text, fontSize: 18, fontWeight: 'bold', marginLeft: 10, backgroundColor: 'transparent' }}>
+            <Text style={{ color: colors.text, fontSize: 18, fontWeight: 'bold', marginLeft: 5, backgroundColor: 'transparent' }}>
               Suggested for you:
             </Text>
             <FlatList
@@ -218,7 +242,7 @@ export default function FriendList() {
               keyExtractor={item => item.id}
               horizontal
               showsHorizontalScrollIndicator={false}
-              contentContainerStyle={{ gap: 12, paddingHorizontal: 10, paddingVertical: 8, backgroundColor: 'transparent', width: recommendedUsers.length * 90 + (recommendedUsers.length - 1) * 12 + 20, height: 200 }}
+              contentContainerStyle={{ gap: 12, paddingHorizontal: -5, paddingVertical: 8, backgroundColor: 'transparent', width: recommendedUsers.length * 90 + (recommendedUsers.length - 1) * 12 + 20, height: 200 }}
               renderItem={({ item }) => {
                 const isFollowingUser = myFollowing?.some(f => f.following_id === item.id);
                 const isLocallyFollowed = localFollowing.includes(item.id);

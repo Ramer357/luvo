@@ -286,7 +286,7 @@ const styles = StyleSheet.create({
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-around',
+    justifyContent: 'center',
     paddingHorizontal: 15,
   },
   tabButton: {
@@ -318,6 +318,7 @@ const styles = StyleSheet.create({
   centerTabContainer: {
     alignItems: 'center',
     justifyContent: 'center',
+    marginHorizontal: 9,
   },
   centerButtonContainer: {
     alignItems: 'center',
