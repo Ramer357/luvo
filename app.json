@@ -61,6 +61,7 @@
       "favicon": "./assets/images/favicon.png"
     },
     "plugins": [
+      
       "expo-router",
       "expo-secure-store",
       [
@@ -69,7 +70,8 @@
           "iosUrlScheme": "com.googleusercontent.apps.961823867238-dgu5hvr06t24va7n5a3vc544908s77ug"
         }
       ],
-      "expo-web-browser"
+      "expo-web-browser",
+      "expo-contacts"
     ],
     "experiments": {
       "typedRoutes": true,

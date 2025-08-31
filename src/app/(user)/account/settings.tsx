@@ -693,12 +693,12 @@ export default function Settings() {
       },
     },
     {
-      icon: 'help-circle-outline',
+      icon: 'cellular',
       iconFamily: 'Ionicons' as const,
-      title: 'Help & Support',
-      subtitle: 'Get help and contact support',
+      title: 'Connect with contacts',
+      subtitle: 'Find people you may know on Luvo',
       onPress: () => {
-        // Navigate to help
+        router.push('/(user)/account/contacts');
       },
     },
     {
@@ -707,7 +707,7 @@ export default function Settings() {
       title: 'About',
       subtitle: 'App version and information',
       onPress: () => {
-        Alert.alert('About', 'Outfit App v1.0.0\nBuilt with React Native');
+        Alert.alert('About', 'Luvo v1.0.0\nBuilt with React Native');
       },
     },
   ];

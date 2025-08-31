@@ -43,7 +43,7 @@ export default function AuthProvider({ children }: PropsWithChildren) {
             try {
                 const { data: { session } } = await supabase.auth.getSession();
                 setSession(session);
-
+                loadUserProfile(session?.user.id ?? '');
                 // Don't navigate here - let index.tsx handle initial navigation
 
             } catch (error) {
