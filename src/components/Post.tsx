@@ -348,6 +348,8 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false, onRe
   const [reportModal, setReportModal] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState(true);
 
+  const [isZoomingState, setIsZoomingState] = useState(false);
+
 
   const [showLikesModal, setShowLikesModal] = useState(false);
   const [showReactionsModal, setShowReactionsModal] = useState(false);
@@ -867,6 +869,15 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false, onRe
     }
   }, [showOutfitInfo]);
 
+  useEffect(() => {
+    // Listen for changes in isZooming.value and update React state
+    const interval = setInterval(() => {
+      setIsZoomingState(isZooming.value);
+    }, 50); // Poll every 50ms
+
+    return () => clearInterval(interval);
+  }, []);
+
   const animatedStyle = useAnimatedStyle(() => {
     return {
       transform: [
@@ -1075,325 +1086,324 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false, onRe
 
 
   return (
-  <Animated.View entering={FadeInUp.delay(100)}>
-    <Animated.View style={[styles.container, shakeAndShadowStyle]}>
-      <Modal visible={showLikesModal} transparent animationType="fade" onRequestClose={() => setShowLikesModal(false)}>
-        <Pressable style={styles.reactionOverlay} onPress={() => setShowLikesModal(false)}>
-          <View style={styles.reactionBackdrop}>
-            <BlurView intensity={20} tint="dark" style={styles.reactionPopupContainer}>
-              <Text style={styles.reactionHeaderText}>Liked by</Text>
-              {likesList.length === 0 ? (
-                <Text style={{ color: '#fff', textAlign: 'center', margin: 20 }}>No likes yet</Text>
-              ) : (
-                <ScrollView style={{ maxHeight: 320 }}>
-                  {likesList.map((like, idx) => (
-                    <TouchableOpacity
-                      key={like.user_id}
-                      style={{ flexDirection: 'row', alignItems: 'center', margin: 8 }}
-                      onPress={() => {
-                        router.push(`/profile/${like.user_id}`);
-                        setShowLikesModal(false)
-                      }}
-                    >
-                      <Avatar url={like.profiles?.avatar_url} size={32} showButton={false} />
-                      <Text style={{ color: '#fff', marginLeft: 10 }}>{like.profiles?.username || 'Unknown'}</Text>
-                      <Text style={{ marginLeft: 10 }}>❤️</Text>
-                    </TouchableOpacity>
-                  ))}
-                </ScrollView>
-              )}
-            </BlurView>
-          </View>
-        </Pressable>
-      </Modal>
-
-      <Modal visible={showReactionsModal} transparent animationType="fade" onRequestClose={() => setShowReactionsModal(false)}>
-        <Pressable style={styles.reactionOverlay} onPress={() => setShowReactionsModal(false)}>
-          <View style={styles.reactionBackdrop}>
-            <BlurView intensity={20} tint="dark" style={styles.reactionPopupContainer}>
-              <Text style={styles.reactionHeaderText}>Reactions</Text>
-              {reactionsList.length === 0 ? (
-                <Text style={{ color: '#fff', textAlign: 'center', margin: 20 }}>No reactions yet</Text>
-              ) : (
-                <ScrollView style={{ maxHeight: 320 }}>
-                  {reactionsList.map((reaction, idx) => (
-                    <TouchableOpacity
-                      key={reaction.user_id + reaction.reaction_key}
-                      style={{ flexDirection: 'row', alignItems: 'center', margin: 8 }}
-                      onPress={() => {
-                        router.push(`/profile/${reaction.user_id}`);
-                        setShowReactionsModal(false)
-                      }}
-                    >
-                      <Avatar url={reaction.profiles?.avatar_url} size={32} showButton={false} />
-                      <Text style={{ color: '#fff', marginLeft: 10 }}>{reaction.profiles?.username || 'Unknown'}</Text>
-                      <Text style={{ marginLeft: 10, fontSize: 18 }}>{REACTIONS.find(r => r.key === reaction.reaction_key)?.icon || '❤️'}</Text>
-                    </TouchableOpacity>
-                  ))}
-                </ScrollView>
-              )}
-            </BlurView>
-          </View>
-        </Pressable>
-      </Modal>
-
-      {showConfetti && (
-        <LottieView
-          source={require('@assets/animations/confettiAnimation.json')}
-          autoPlay
-          loop={true}
-          style={{
-            position: 'absolute',
-            alignContent: 'center',
-            alignSelf: 'center',
-            width: 620,
-            height: 620,
-            zIndex: 200,
-            pointerEvents: 'none',
-          }}
-          onAnimationFinish={() => setShowConfetti(false)}
-        />
-      )}
-
-      <TouchableWithoutFeedback
-        onPress={() => {
-          handleDoubleTapLike(post.id, post.likes_count);
-          bounce.value = withSpring(0.95, {}, () => {
-            bounce.value = withSpring(1);
-          });
-        }}
-      >
-        <View style={styles.imageWrapper}>
-          <GestureDetector gesture={pinchGesture}>
-            <Animated.View style={{ flex: 1 }}>
-              <Animated.Image
-                source={{ uri: photoUri }}
-                style={[styles.image, bounceStyle, animatedImageStyle]}
-                resizeMode="cover"
-              />
-            </Animated.View>
-          </GestureDetector>
-          <Modal
-            visible={isZoomVisible}
-            onRequestClose={() => setIsZoomVisible(false)}
-            transparent={true}
-            style={{ margin: 0, backgroundColor: 'black' }}
-          >
-            <ImageViewer
-              imageUrls={[{ url: photoUri }]}
-              enableSwipeDown
-              onSwipeDown={() => setIsZoomVisible(false)}
-              backgroundColor="black"
-              renderIndicator={() => <></>}
-              saveToLocalByLongPress={false}
-            />
-          </Modal>
-
-          <BlurView intensity={20} tint="dark" style={[
-            styles.topHeader,
-            {
-              left: dynamicOffset,
-              right: dynamicOffset
-            }
-          ]}>
-            <View style={styles.topCardContent}>
-              <UserComponent user={post.profiles} avatarSize={avatarSize} usernameFontSize={usernameFontSize} />
-              <Pressable onPress={() => onReport()}>
-                <Octicons name='report' size={24} color={'red'} />
-              </Pressable>
-            </View>
-          </BlurView>
-          {isSnatchCircle && (
-            <BlurView intensity={45} tint="dark" style={styles.circleExclusive}>
-              <Text style={{ fontSize: 12, color: colors.text }}><FontAwesome5 name="user-friends" size={16} color="white" />  CIRCLE EXCLUSIVE</Text>
-            </BlurView>
-          )}
-          {post.is_weekly_theme && (
-            <Pressable
-              onPress={() => router.push('/(user)/weeklyTheme')}
-              style={{ position: 'absolute', left: 8, zIndex: 20 }}
-            >
-              <BlurView intensity={45} tint="dark" style={styles.circleExclusive}>
-                <Text style={{ fontSize: 12, color: colors.text }}>
-                  <FontAwesome name='trophy' size={14} color={'#FFD700'} />  OOTW
-                </Text>
+    <Animated.View entering={FadeInUp.delay(100)}>
+      <Animated.View style={[styles.container, shakeAndShadowStyle]}>
+        <Modal visible={showLikesModal} transparent animationType="fade" onRequestClose={() => setShowLikesModal(false)}>
+          <Pressable style={styles.reactionOverlay} onPress={() => setShowLikesModal(false)}>
+            <View style={styles.reactionBackdrop}>
+              <BlurView intensity={20} tint="dark" style={styles.reactionPopupContainer}>
+                <Text style={styles.reactionHeaderText}>Liked by</Text>
+                {likesList.length === 0 ? (
+                  <Text style={{ color: '#fff', textAlign: 'center', margin: 20 }}>No likes yet</Text>
+                ) : (
+                  <ScrollView style={{ maxHeight: 320 }}>
+                    {likesList.map((like, idx) => (
+                      <TouchableOpacity
+                        key={like.user_id}
+                        style={{ flexDirection: 'row', alignItems: 'center', margin: 8 }}
+                        onPress={() => {
+                          router.push(`/profile/${like.user_id}`);
+                          setShowLikesModal(false)
+                        }}
+                      >
+                        <Avatar url={like.profiles?.avatar_url} size={32} showButton={false} />
+                        <Text style={{ color: '#fff', marginLeft: 10 }}>{like.profiles?.username || 'Unknown'}</Text>
+                        <Text style={{ marginLeft: 10 }}>❤️</Text>
+                      </TouchableOpacity>
+                    ))}
+                  </ScrollView>
+                )}
               </BlurView>
-            </Pressable>
-          )}
-          {showHeartAnimation && (
-            <LottieView
-              source={require('@assets/animations/heartsAnimation.json')}
-              autoPlay
-              loop={false}
-              onAnimationFinish={() => setShowHeartAnimation(false)}
-              style={{
-                position: 'absolute',
-                width: 420,
-                height: 420,
-                left: -25,
-                top: 80,
-                zIndex: 100,
-              }}
-            />
+            </View>
+          </Pressable>
+        </Modal>
 
-          )}
+        <Modal visible={showReactionsModal} transparent animationType="fade" onRequestClose={() => setShowReactionsModal(false)}>
+          <Pressable style={styles.reactionOverlay} onPress={() => setShowReactionsModal(false)}>
+            <View style={styles.reactionBackdrop}>
+              <BlurView intensity={20} tint="dark" style={styles.reactionPopupContainer}>
+                <Text style={styles.reactionHeaderText}>Reactions</Text>
+                {reactionsList.length === 0 ? (
+                  <Text style={{ color: '#fff', textAlign: 'center', margin: 20 }}>No reactions yet</Text>
+                ) : (
+                  <ScrollView style={{ maxHeight: 320 }}>
+                    {reactionsList.map((reaction, idx) => (
+                      <TouchableOpacity
+                        key={reaction.user_id + reaction.reaction_key}
+                        style={{ flexDirection: 'row', alignItems: 'center', margin: 8 }}
+                        onPress={() => {
+                          router.push(`/profile/${reaction.user_id}`);
+                          setShowReactionsModal(false)
+                        }}
+                      >
+                        <Avatar url={reaction.profiles?.avatar_url} size={32} showButton={false} />
+                        <Text style={{ color: '#fff', marginLeft: 10 }}>{reaction.profiles?.username || 'Unknown'}</Text>
+                        <Text style={{ marginLeft: 10, fontSize: 18 }}>{REACTIONS.find(r => r.key === reaction.reaction_key)?.icon || '❤️'}</Text>
+                      </TouchableOpacity>
+                    ))}
+                  </ScrollView>
+                )}
+              </BlurView>
+            </View>
+          </Pressable>
+        </Modal>
 
-          {Array.isArray(productLinks) && productLinks.length > 0 && (
-            <Pressable
-              onPress={() => setShowOutfitInfo(true)}
-              style={[styles.circleExclusive, { marginTop: 335, marginLeft: 273, shadowColor: 'black', shadowOpacity: 0.1, shadowOffset: { width: 0, height: 0 } }]}
+        {showConfetti && (
+          <LottieView
+            source={require('@assets/animations/confettiAnimation.json')}
+            autoPlay
+            loop={true}
+            style={{
+              position: 'absolute',
+              alignContent: 'center',
+              alignSelf: 'center',
+              width: 620,
+              height: 620,
+              zIndex: 200,
+              pointerEvents: 'none',
+            }}
+            onAnimationFinish={() => setShowConfetti(false)}
+          />
+        )}
+
+        <TouchableWithoutFeedback
+          onPress={() => {
+            handleDoubleTapLike(post.id, post.likes_count);
+            bounce.value = withSpring(0.95, {}, () => {
+              bounce.value = withSpring(1);
+            });
+          }}
+        >
+          <View style={styles.imageWrapper}>
+            <GestureDetector gesture={pinchGesture}>
+              <Animated.View style={{ flex: 1 }}>
+                <Animated.Image
+                  source={{ uri: photoUri }}
+                  style={[styles.image, bounceStyle, animatedImageStyle]}
+                  resizeMode="cover"
+                />
+              </Animated.View>
+            </GestureDetector>
+            <Modal
+              visible={isZoomVisible}
+              onRequestClose={() => setIsZoomVisible(false)}
+              transparent={true}
+              style={{ margin: 0, backgroundColor: 'black' }}
             >
-              {/* <MaterialIcons name="verified" size={30} color="#00d9ffff" /> */}
-              <Image
-                source={require('@assets/images/hasLinks.png')}
-                style={{ width: 34, height: 34, resizeMode: 'contain' }}
+              <ImageViewer
+                imageUrls={[{ url: photoUri }]}
+                enableSwipeDown
+                onSwipeDown={() => setIsZoomVisible(false)}
+                backgroundColor="black"
+                renderIndicator={() => <></>}
+                saveToLocalByLongPress={false}
               />
-            </Pressable>
-          )}
+            </Modal>
 
-          <Modal
-            visible={showOutfitInfo}
-            transparent
-            animationType="fade"
-            onRequestClose={() => setShowOutfitInfo(false)}
-          >
-            <Pressable style={styles.reactionOverlay} onPress={() => setShowOutfitInfo(false)}>
-              <BlurView style={[styles.reactionBackdrop, { justifyContent: 'center', alignItems: 'center', }]}>
-                <BlurView intensity={0} tint="dark" style={{ borderRadius: 48, padding: 24, minWidth: 220, overflow: 'hidden' }}>
-                  <Text style={{ color: '#ffffffff', fontSize: 16, textAlign: 'center', marginBottom: 10, }}>
-                    This post contains outfit parts.
-                  </Text>
-                  <Text style={{ color: '#fff', fontSize: 14, textAlign: 'center' }}>
-                    Save the post to get them in your wardrobe.
+            <BlurView intensity={20} tint="dark" style={[
+              styles.topHeader,
+              {
+                left: dynamicOffset,
+                right: dynamicOffset
+              }
+            ]}>
+              <View style={styles.topCardContent}>
+                <UserComponent user={post.profiles} avatarSize={avatarSize} usernameFontSize={usernameFontSize} />
+                <Pressable onPress={() => onReport()}>
+                  <Octicons name='report' size={20} color={'white'} />
+                </Pressable>
+              </View>
+            </BlurView>
+            {isSnatchCircle && (
+              <BlurView intensity={45} tint="dark" style={styles.circleExclusive}>
+                <Text style={{ fontSize: 12, color: colors.text }}><FontAwesome5 name="user-friends" size={16} color="white" />  CIRCLE EXCLUSIVE</Text>
+              </BlurView>
+            )}
+            {post.is_weekly_theme && (
+              <Pressable
+                onPress={() => router.push('/(user)/weeklyTheme')}
+                style={{ position: 'absolute', left: 8, zIndex: 20 }}
+              >
+                <BlurView intensity={45} tint="dark" style={styles.circleExclusive}>
+                  <Text style={{ fontSize: 12, color: colors.text }}>
+                    <FontAwesome name='trophy' size={14} color={'#FFD700'} />  OOTW
                   </Text>
                 </BlurView>
-              </BlurView>
-            </Pressable>
-          </Modal>
+              </Pressable>
+            )}
+            {showHeartAnimation && (
+              <LottieView
+                source={require('@assets/animations/heartsAnimation.json')}
+                autoPlay
+                loop={false}
+                onAnimationFinish={() => setShowHeartAnimation(false)}
+                style={{
+                  position: 'absolute',
+                  width: 420,
+                  height: 420,
+                  left: -25,
+                  top: 80,
+                  zIndex: 100,
+                }}
+              />
 
-          {/* Like + Save */}
-          <Animated.View style={[styles.bottomRight, fadedOutStyle]}>
-            <View style={styles.bottomRight}>
-              <View style={styles.iconWithLabel}>
-                {/* Like Button */}
+            )}
+
+            {!isZoomingState && Array.isArray(productLinks) && productLinks.length > 0 && (
+              <Pressable
+                onPress={() => setShowOutfitInfo(true)}
+                style={[styles.circleExclusive, { marginTop: 335, marginLeft: 273, shadowColor: 'black', shadowOpacity: 0.1, shadowOffset: { width: 0, height: 0 } }]}
+              >
+                <Image
+                  source={require('@assets/images/hasLinks.png')}
+                  style={{ width: 34, height: 34, resizeMode: 'contain' }}
+                />
+              </Pressable>
+            )}
+
+            <Modal
+              visible={showOutfitInfo}
+              transparent
+              animationType="fade"
+              onRequestClose={() => setShowOutfitInfo(false)}
+            >
+              <Pressable style={styles.reactionOverlay} onPress={() => setShowOutfitInfo(false)}>
+                <BlurView style={[styles.reactionBackdrop, { justifyContent: 'center', alignItems: 'center', }]}>
+                  <BlurView intensity={0} tint="dark" style={{ borderRadius: 48, padding: 24, minWidth: 220, overflow: 'hidden' }}>
+                    <Text style={{ color: '#ffffffff', fontSize: 16, textAlign: 'center', marginBottom: 10, }}>
+                      This post contains outfit parts.
+                    </Text>
+                    <Text style={{ color: '#fff', fontSize: 14, textAlign: 'center' }}>
+                      Save the post to get them in your wardrobe.
+                    </Text>
+                  </BlurView>
+                </BlurView>
+              </Pressable>
+            </Modal>
+
+            {/* Like + Save */}
+            <Animated.View style={[styles.bottomRight, fadedOutStyle]}>
+              <View style={styles.bottomRight}>
+                <View style={styles.iconWithLabel}>
+                  {/* Like Button */}
+                  <TouchableOpacity
+                    onPress={toggleLike}
+                    onLongPress={() => {
+                      fetchLikesList();
+                      setShowLikesModal(true);
+                    }}
+                    style={styles.saveButton}
+                  >
+                    <View style={{ width: 40, height: 40, justifyContent: 'center', alignItems: 'center' }}>
+                      {showHeartAnimation ? (
+                        <LottieView
+                          source={require('@assets/animations/likeanimation.json')}
+                          autoPlay
+                          loop={false}
+                          style={{
+                            width: 80,
+                            height: 80,
+                            position: 'absolute',
+                          }}
+                        />
+                      ) : (
+                        <Animated.View style={[likeBounceStyle, { elevation: 10, shadowOpacity: 0.8, shadowOffset: { width: 0, height: 0 } }]}>
+                          <MaterialCommunityIcons
+                            name="heart"
+                            size={32}
+                            color={liked ? '#FF3144' : 'white'}
+                          />
+                        </Animated.View>
+                      )}
+                    </View>
+                  </TouchableOpacity>
+                  <Text style={styles.iconLabel}>{formatCount(likeCount)}</Text>
+                </View>
+
+                {/* Reaction Button */}
                 <TouchableOpacity
-                  onPress={toggleLike}
+                  onPress={() => setReactionPopupVisible(true)}
                   onLongPress={() => {
-                    fetchLikesList();
-                    setShowLikesModal(true);
+                    fetchReactionsList();
+                    setShowReactionsModal(true);
                   }}
                   style={styles.saveButton}
                 >
-                  <View style={{ width: 40, height: 40, justifyContent: 'center', alignItems: 'center' }}>
-                    {showHeartAnimation ? (
-                      <LottieView
-                        source={require('@assets/animations/likeanimation.json')}
-                        autoPlay
-                        loop={false}
-                        style={{
-                          width: 80,
-                          height: 80,
-                          position: 'absolute',
-                        }}
-                      />
-                    ) : (
-                      <Animated.View style={[likeBounceStyle, {elevation: 10,shadowOpacity: 0.8,shadowOffset: {width: 0, height: 0}}]}>
-                        <MaterialCommunityIcons
-                          name="heart"
-                          size={32}
-                          color={liked ? '#FF3144' : 'white'}
-                        />
-                      </Animated.View>
-                    )}
-                  </View>
+                  <MaterialCommunityIcons
+                    name="emoticon-happy-outline"
+                    size={28}
+                    color="#fff"
+                  />
                 </TouchableOpacity>
-                <Text style={styles.iconLabel}>{formatCount(likeCount)}</Text>
+
+                {/* Save Button */}
+                <TouchableOpacity onPress={() => handleSave(post)} style={styles.saveButton}>
+                  <MaterialIcons
+                    name={savedPosts?.some(p => p.post_id === post.id) ? 'bookmark' : 'bookmark-outline'}
+                    size={28}
+                    color="#fff"
+                  />
+                </TouchableOpacity>
               </View>
+            </Animated.View>
 
-              {/* Reaction Button */}
-              <TouchableOpacity
-                onPress={() => setReactionPopupVisible(true)}
-                onLongPress={() => {
-                  fetchReactionsList();
-                  setShowReactionsModal(true);
-                }}
-                style={styles.saveButton}
-              >
-                <MaterialCommunityIcons
-                  name="emoticon-happy-outline"
-                  size={28}
-                  color="#fff"
-                />
-              </TouchableOpacity>
+            {/* Moving reactions */}
+            <Animated.View style={[styles.reactionsContainer, styles.relativeContainer, fadedOutStyle]} pointerEvents="box-none">
+              {reactionsToShow.length > 0 && reactionsToShow.map(({ id, userId, avatarUrl, emoji }: Reaction & { id: string }, i: number) => {
+                // Safety check for positions array
+                const position = positions[i] || { top: 0, left: 0 };
 
-              {/* Save Button */}
-              <TouchableOpacity onPress={() => handleSave(post)} style={styles.saveButton}>
-                <MaterialIcons
-                  name={savedPosts?.some(p => p.post_id === post.id) ? 'bookmark' : 'bookmark-outline'}
-                  size={28}
-                  color="#fff"
-                />
-              </TouchableOpacity>
-            </View>
-          </Animated.View>
-
-          {/* Moving reactions */}
-          <Animated.View style={[styles.reactionsContainer, styles.relativeContainer, fadedOutStyle]} pointerEvents="box-none">
-            {reactionsToShow.length > 0 && reactionsToShow.map(({ id, userId, avatarUrl, emoji }: Reaction & { id: string }, i: number) => {
-              // Safety check for positions array
-              const position = positions[i] || { top: 0, left: 0 };
-
-              return (
-                <IndividualReaction
-                  key={id}
-                  userId={userId}
-                  avatarUrl={avatarUrl}
-                  emoji={emoji}
-                  position={position}
-                  index={i}
-                  onRemove={() => {
-                    // Remove this specific reaction by ID instead of index
-                    setReactions(prev => prev.filter(reaction => reaction.id !== id));
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-                  }}
-                />
-              );
-            })}
-          </Animated.View>
-
-          <Animated.View style={[styles.bottomContainer, fadedOutStyle]} pointerEvents="box-none">
-            <BlurView intensity={45} tint="dark" style={styles.captionBox}>
-              {post.caption ? (
-                <Text style={[styles.caption, { maxWidth: 150 }]}>{post.caption}</Text>
-              ) : null}
-
-              <Text style={styles.time}>{timeSince(post.created_at)}</Text>
-            </BlurView>
-            {/* Style tags block goes here */}
-            {parsedStyles.length > 0 && (
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 4, marginBottom: 2 }}>
-                {parsedStyles.map((tag: string, idx: number) => (
-                  <View
-                    key={tag + idx}
-                    style={{
-                      backgroundColor: getTagColor(tag),
-                      borderRadius: 8,
-                      paddingHorizontal: 8,
-                      paddingVertical: 2,
-                      marginRight: 6,
-                      marginBottom: 4,
-                      marginTop: 7,
-                      left: 3
+                return (
+                  <IndividualReaction
+                    key={id}
+                    userId={userId}
+                    avatarUrl={avatarUrl}
+                    emoji={emoji}
+                    position={position}
+                    index={i}
+                    onRemove={() => {
+                      // Remove this specific reaction by ID instead of index
+                      setReactions(prev => prev.filter(reaction => reaction.id !== id));
+                      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
                     }}
-                  >
-                    <Text style={{ color: '#fff', fontSize: 13 }}>{tag}</Text>
-                  </View>
-                ))}
-              </View>
-            )}
-          </Animated.View>
-        </View>
-      </TouchableWithoutFeedback>
+                  />
+                );
+              })}
+            </Animated.View>
+
+            <Animated.View style={[styles.bottomContainer, fadedOutStyle]} pointerEvents="box-none">
+              <BlurView intensity={45} tint="dark" style={styles.captionBox}>
+                {post.caption ? (
+                  <Text style={[styles.caption, { maxWidth: 150 }]}>{post.caption}</Text>
+                ) : null}
+
+                <Text style={styles.time}>{timeSince(post.created_at)}</Text>
+              </BlurView>
+              {/* Style tags block goes here */}
+              {parsedStyles.length > 0 && (
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 4, marginBottom: 2 }}>
+                  {parsedStyles.map((tag: string, idx: number) => (
+                    <View
+                      key={tag + idx}
+                      style={{
+                        backgroundColor: getTagColor(tag),
+                        borderRadius: 8,
+                        paddingHorizontal: 8,
+                        paddingVertical: 2,
+                        marginRight: 6,
+                        marginBottom: 4,
+                        marginTop: 7,
+                        left: 3
+                      }}
+                    >
+                      <Text style={{ color: '#fff', fontSize: 13 }}>{tag}</Text>
+                    </View>
+                  ))}
+                </View>
+              )}
+            </Animated.View>
+          </View>
+        </TouchableWithoutFeedback>
 
         {/*Reaction Bar*/}
         {reactionPopupVisible && (
@@ -1607,7 +1617,7 @@ const styles = StyleSheet.create({
   },
   reactionsContainer: {
     position: 'relative',
-    left: 130,
+    marginLeft: 150,
     top: -100,
     width: containerSize,
     height: containerSize,

@@ -35,6 +35,7 @@
     "expo-blur": "~14.1.5",
     "expo-camera": "~16.1.10",
     "expo-clipboard": "^7.1.5",
+    "expo-contacts": "~14.2.5",
     "expo-crypto": "~14.1.5",
     "expo-device": "^7.1.4",
     "expo-font": "~13.3.1",
@@ -77,8 +78,7 @@
     "react-native-svg": "^15.11.2",
     "react-native-toast-message": "^2.3.0",
     "react-native-url-polyfill": "^2.0.0",
-    "react-native-web": "~0.20.0",
-    "expo-contacts": "~14.2.5"
+    "react-native-web": "~0.20.0"
   },
   "devDependencies": {
     "@babel/core": "^7.25.2",
