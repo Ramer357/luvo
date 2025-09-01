@@ -21,7 +21,7 @@ import { useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming } f
 import Animated from 'react-native-reanimated';
 import useVoteTheme, { useGetAllVotes } from '@/api/theme_votes';
 import { useTheme } from '@react-navigation/native';
-import { useGetHasVoted } from '@/api/profiles';
+import { useGetHasVoted, useRemoveHasVoted } from '@/api/profiles';
 type Profile = Tables<'profiles'>;
 type PostType = Tables<"posts">
 type PostWithProfile = PostType & { profiles: Profile };
@@ -98,13 +98,13 @@ export default function WeeklyTheme() {
     { id: 'party', name: 'Party Ready', emoji: '🎉' },
     { id: 'minimalist', name: 'Minimalist', emoji: '🤍' },
   ];
-  useEffect(() => {
-    const fetchVoteCount = async (themeId: string) => {
-      const { data, error } = await supabase
-        .from('theme_votes')
-        .select('vote_count')
-    }
-  }, [])
+  // useEffect(() => {
+  //   const fetchVoteCount = async (themeId: string) => {
+  //     const { data, error } = await supabase
+  //       .from('theme_votes')
+  //       .select('vote_count')
+  //   }
+  // }, [])
 
   // useEffect(() => {
   //   const channel = supabase
@@ -176,7 +176,7 @@ export default function WeeklyTheme() {
       .sort((a, b) => b.score - a.score)
       .slice(0, 10); // top 10
   }, [posts]);
-
+  const {mutate: removeHasVoted} = useRemoveHasVoted();
   useEffect(() => {
     const checkAndResetWeeklyTheme = async () => {
       const [currentTheme] = getCurrentTheme();
@@ -189,6 +189,7 @@ export default function WeeklyTheme() {
         if (!error) {
           setPosts([]); // Clear posts in UI
           lastThemeRef.current = currentTheme;
+          removeHasVoted();
           Toast.show({ type: 'success', text1: 'Weekly theme reset!' });
         } else {
           Toast.show({ type: 'error', text1: 'Failed to reset weekly theme.' });

@@ -255,6 +255,13 @@ export default function TabLayout() {
             tabBarItemStyle: { display: 'none' },
           }}
         />
+        {/* <Tabs.Screen
+          name="propose-theme"
+          options={{
+            tabBarButton: () => null,
+            tabBarItemStyle: { display: 'none' },
+          }}
+        /> */}
         <Tabs.Screen
           name="compatibility/[userId1]/[userId2]"
           options={{
