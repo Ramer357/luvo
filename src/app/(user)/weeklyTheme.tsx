@@ -25,7 +25,11 @@ import { useGetHasVoted, useRemoveHasVoted } from '@/api/profiles';
 type Profile = Tables<'profiles'>;
 type PostType = Tables<"posts">
 type PostWithProfile = PostType & { profiles: Profile };
-
+type Theme = {
+  theme_id: string,
+  vote_count: number,
+  emoji: string | null,
+}
 export default function WeeklyTheme() {
   const { colors } = useTheme();
   const { session } = useAuth();
@@ -34,15 +38,21 @@ export default function WeeklyTheme() {
   const [hasVoted, setHasVoted] = useState<boolean>(false);
   const [votingModalVisible, setVotingModalVisible] = useState<boolean>(false);
   const [selectedTheme, setSelectedTheme] = useState<string>();
-  const [currentVotes, setCurrentVotes] = useState<{ [key: string]: number }>({});
+  const [themes, setThemes] = useState<Theme[]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const [leaderboardVisible, setLeaderboardVisible] = useState(false);
   const themeMap: { [themeId: string]: { count: number } } = {};
   const lastThemeRef = useRef(getCurrentTheme()[0]);
   const { data: hasVotedQuery } = useGetHasVoted();
+  const { data: allThemesArray } = useGetAllVotes();
   useEffect(() => {
     setHasVoted(!!hasVotedQuery);
   }, [hasVotedQuery])
+
+  useEffect(() => {
+      setThemes(allThemesArray ?? []);
+      
+    },[allThemesArray])
 
   const themeAnimations = Array.from({ length: 5 }, (_, i) =>
   ({
@@ -134,7 +144,13 @@ export default function WeeklyTheme() {
   // }, []);
 
   const voteTheme = useVoteTheme();
-  const { data: allVotes } = useGetAllVotes();
+  const allVotes: Record<string, number> = useMemo(() => {
+    if (!allThemesArray) return {};
+    return allThemesArray.reduce((acc, vote) => {
+      acc[vote.theme_id] = vote.vote_count;
+      return acc;
+    }, {} as Record<string, number>);
+  }, [allThemesArray]);
 
   const handleVote = async () => {
     if (!selectedTheme || hasVoted) return;
@@ -472,16 +488,16 @@ export default function WeeklyTheme() {
                   showsVerticalScrollIndicator={false}
                   contentContainerStyle={{ paddingVertical: 8 }}
                 >
-                  {nextWeekThemes.map((theme, i) => (
-                    <Animated.View key={theme.id} style={themeStyles[i]}>
+                  {themes.map((theme, i) => (
+                    <Animated.View key={theme.theme_id} style={themeStyles[i]}>
                       <Pressable
                         style={[
                           styles.themeOption,
-                          selectedTheme === theme.id && styles.selectedThemeOption,
+                          selectedTheme === theme.theme_id && styles.selectedThemeOption,
                           { shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 6, shadowOffset: { width: 0, height: 3 } }
                         ]}
                         onPress={() => {
-                          setSelectedTheme(selectedTheme === theme.id ? '' : theme.id);
+                          setSelectedTheme(selectedTheme === theme.theme_id ? '' : theme.theme_id);
                         }}
                       >
                         <View style={styles.themeOptionContent}>
@@ -490,12 +506,12 @@ export default function WeeklyTheme() {
 
                           {/* Name + Votes */}
                           <View style={styles.themeInfo}>
-                            <Text style={styles.themeName}>{theme.name}</Text>
-                            <Text style={styles.voteCount}>{allVotes?.[theme.id] || 0} votes</Text>
+                            <Text style={styles.themeName}>{theme.theme_id}</Text>
+                            <Text style={styles.voteCount}>{allVotes?.[theme.theme_id] || 0} votes</Text>
                           </View>
 
                           {/* Selected checkmark */}
-                          {selectedTheme === theme.id && (
+                          {selectedTheme === theme.theme_id && (
                             <Ionicons name="checkmark-circle" size={24} color="rgba(106, 0, 205, 1)" />
                           )}
                         </View>

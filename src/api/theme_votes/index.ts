@@ -59,7 +59,7 @@ export function useGetAllVotes(){
         queryFn: async () => {
             const {data, error} = await supabase
             .from('theme_votes')
-            .select('*');
+            .select('theme_id, vote_count, emoji');
 
             if(error) {
                 console.error(error.message);

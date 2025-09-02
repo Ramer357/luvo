@@ -51,6 +51,13 @@ export default function AdminLayout() {
           headerShown: false,
         }} 
       />
+      <Stack.Screen 
+        name="propose-theme" 
+        options={{ 
+          title: 'Propose Theme',
+          headerShown: false,
+        }} 
+      />
     </Stack>
   );
 }
