@@ -109,7 +109,7 @@ const CustomTabBar = ({ state, descriptors, navigation }: { state: any, descript
 
   return (
     <View style={styles.tabBarContainer}>
-      <BlurView intensity={80} tint="dark" style={styles.tabBarBlur}>
+      <BlurView intensity={70} tint="dark" style={styles.tabBarBlur}>
         <LinearGradient
           colors={[
             'rgba(137, 0, 185, 0.15)',
@@ -271,11 +271,11 @@ export default function TabLayout() {
 const styles = StyleSheet.create({
   tabBarContainer: {
     position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    height: 75,
-    borderRadius: 0,
+    bottom: 20,
+    left: 20,
+    right: 20,
+    height: 60,
+    borderRadius: 40,
     overflow: 'hidden',
   },
   tabBarBlur: {
@@ -296,8 +296,8 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   iconContainer: {
-    width: 55,
-    height: 55,
+    width: 45,
+    height: 40,
     alignItems: 'center',
     justifyContent: 'center',
     position: 'relative',
