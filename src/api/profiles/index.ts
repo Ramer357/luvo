@@ -81,3 +81,21 @@ export const useGetHasVoted = () => {
         enabled: !!session?.user.id
     })
 }
+
+export const useRemoveHasVoted = () => {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: async () => {
+            const {data,error} = await supabase
+            .from('profiles')
+            .update({has_voted: false})
+            .neq('id', '');
+
+            if(error) throw new Error(error.message);
+            return data;
+        },
+        onSuccess: async () => {
+            await queryClient.invalidateQueries({queryKey: ['profiles', 'has_voted']});
+        }
+    })
+}

@@ -23,8 +23,6 @@ type User = {
 }
 
 export default function FriendList() {
-  const { id: idString } = useLocalSearchParams();
-  const id = typeof idString === 'string' ? idString : Array.isArray(idString) ? idString[0] : ''
 
   const { colors } = useTheme();
   const { session } = useAuth();
@@ -43,15 +41,7 @@ export default function FriendList() {
   const filteredUsers = users?.filter(user => user.id !== session?.user.id) ?? [];
   const [debouncedSearch, setDebouncedSearch] = useState(search);
   const filteredUsersBySearch = filteredUsers.filter((item) => item.username.toLowerCase().includes(debouncedSearch.toLowerCase().trim()));
-
-
-  const { data: following } = useGetFollowingListById(id);
-  const { data: followers } = useGetFollowerListById(id);
-  const { data: isFollowingQuery } = useGetFollowing(id);
   const [isFollowing, setIsFollowing] = useState<boolean>(false);
-
-  const { data: iFollowTarget } = useGetFollowingById(session?.user.id ?? '', id);
-  const { data: targetFollowsMe } = useGetFollowingById(id, session?.user.id ?? '');
 
   const [bothFollow, setBothFollow] = useState<boolean>(false);
 
@@ -78,105 +68,12 @@ export default function FriendList() {
     }
   }, [myFollowingIds]);
 
-  // useEffect(() => {
-  //   setSearch(debouncedSearch);
-  // }, [debouncedSearch]);
-
   const recommendedUsers = filteredUsers
     .filter(u =>
       //u.influence_score && u.influence_score > 10 &&
       !initialFollowingIds.includes(u.id)
     )
     .slice(0, 50);
-
-  const handleFollow = async () => {
-    Haptic.impactAsync(Haptic.ImpactFeedbackStyle.Rigid);
-
-    // Animate button
-    Animated.sequence([
-      Animated.timing(followButtonAnim, {
-        toValue: 0.95,
-        duration: 100,
-        useNativeDriver: true,
-      }),
-      Animated.timing(followButtonAnim, {
-        toValue: 1,
-        duration: 100,
-        useNativeDriver: true,
-      }),
-    ]).start();
-
-    const currentUserId = session?.user?.id;
-
-    if (!currentUserId) {
-      console.log('No user session found');
-      return;
-    }
-
-    try {
-      if (isFollowing) {
-        // Unfollowing logic
-        if (isFriend) {
-          setIsFriend(false);
-          try {
-            removeFriend({ userId: id });
-          } catch (e) {
-            setIsFriend(true);
-            console.warn(e);
-          }
-        }
-
-        // Unfollow the user
-        unfollowUser({ following_id: id });
-
-        // Optional: Remove the follow notification when unfollowing
-        // This is up to you - some apps keep the notification history
-        try {
-          await supabase
-            .from('notifications')
-            .delete()
-            .eq('user_id', id)
-            .eq('sender_id', currentUserId)
-            .eq('type', 'follow');
-
-          console.log('🗑️ Follow notification removed');
-        } catch (error) {
-          console.error('Error removing follow notification:', error);
-          // Don't fail the unfollow if notification removal fails
-        }
-
-      } else {
-        // Following logic
-        followUser({ following_id: id });
-
-        // Create follow notification ONLY if it's not the user's own profile
-        if (id !== currentUserId) {
-          console.log('🔔 Creating follow notification for user:', id);
-
-          try {
-            await NotificationHelpers.createFollowNotification(
-              id,           // Target user (recipient)
-              currentUserId // Current user (sender/follower)
-            );
-            console.log('✅ Follow notification created successfully');
-          } catch (notificationError) {
-            console.error('❌ Failed to create follow notification:', notificationError);
-            // Don't fail the follow action if notification fails
-          }
-        }
-      }
-    } catch (error) {
-      console.error('Error in follow/unfollow process:', error);
-    }
-  };
-
-  useEffect(() => {
-    setIsFollowing(!!isFollowingQuery);
-  }, [isFollowingQuery])
-
-  useEffect(() => {
-    setBothFollow((!!iFollowTarget && !!targetFollowsMe));
-  }, [iFollowTarget, targetFollowsMe]);
 
   return (
     <View style={{ ...styles.container, backgroundColor: colors.background }}>
@@ -286,6 +183,8 @@ export default function FriendList() {
                     <Pressable
                       style={{
                         marginTop: 10,
+                        width: 95,
+                        alignItems: 'center',
                         backgroundColor: isFollowingUser || localFollowing.includes(item.id) ? '#888' : 'rgba(106, 0, 205, 1)',
                         borderRadius: 16,
                         paddingHorizontal: 16,

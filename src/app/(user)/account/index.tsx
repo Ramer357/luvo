@@ -26,7 +26,7 @@ const { width, height } = Dimensions.get('window');
 export default function TabTwoScreen() {
   const { colors } = useTheme();
   const router = useRouter();
-  const { session } = useAuth();
+  const { session, isAdmin } = useAuth();
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [postCountData, setPostCountData] = useState<any[]>([]);
@@ -36,6 +36,7 @@ export default function TabTwoScreen() {
   const [has5Posts, setHas5Posts] = useState(false);
   const [unreadNotifications, setUnreadNotifications] = useState(3);
   const [scrollY] = useState(new Animated.Value(0));
+
 
   useEffect(() => {
     const fetchStats = async () => {
@@ -452,7 +453,7 @@ export default function TabTwoScreen() {
               <View style={styles.postOverlay}>
                 <View style={styles.postStats}>
                   <Ionicons name="heart" size={12} color="#EC4899" />
-                  <Text style={styles.postStatsText}>{formatCount(post.item.likes_count) || 0}</Text>
+                  <Text style={styles.postStatsText}>{formatCount(post.item.likes_count || 0)}</Text>
                 </View>
               </View>
             </TouchableOpacity>
@@ -541,6 +542,20 @@ export default function TabTwoScreen() {
                 </View>
               </View>
             </BlurView>
+          {isAdmin && (
+            <View style={styles.adminSection}>
+              <Text style={styles.sectionTitle}>Admin</Text>
+              
+              <Pressable 
+                style={styles.adminButton}
+                onPress={() => router.push('/(admin)')}
+              >
+                <MaterialIcons name="admin-panel-settings" size={24} color="#8900b9" />
+                <Text style={styles.adminButtonText}>Admin Dashboard</Text>
+                <MaterialIcons name="chevron-right" size={24} color="#666" />
+              </Pressable>
+            </View>
+          )}
 
             {/* Stats Section */}
             <BlurView intensity={15} tint="dark" style={styles.statsCard}>
@@ -840,4 +855,34 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: 'bold',
   },
+adminSection: {
+    marginTop: 20,
+    marginBottom: 20,
+    backgroundColor: 'transparent',
+  },
+  sectionTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: 'white',
+    marginBottom: 15,
+    paddingHorizontal: 5,
+  },
+  adminButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: 'rgba(137, 0, 185, 0.1)',
+    borderRadius: 16,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(137, 0, 185, 0.3)',
+  },
+  adminButtonText: {
+    flex: 1,
+    fontSize: 16,
+    fontWeight: '600',
+    color: 'white',
+    marginLeft: 12,
+  },
+
 });

@@ -29,9 +29,9 @@ export default function useVoteTheme(){
         }
     })
 }
-export function useGetAllVotes(){
+export function useGetAllVotesCount(){
     return useQuery({
-        queryKey: ['theme_votes', 'all'],
+        queryKey: ['theme_votes', 'all', 'count'],
         queryFn: async () => {
             const {data, error} = await supabase
             .from('theme_votes')
@@ -51,5 +51,53 @@ export function useGetAllVotes(){
             return voteCounts;
         },
         staleTime: 1000 * 30, // Cache for 30 seconds
+    })
+}
+export function useGetAllVotes(){
+    return useQuery({
+        queryKey: ['theme_votes', 'all', 'names'],
+        queryFn: async () => {
+            const {data, error} = await supabase
+            .from('theme_votes')
+            .select('*');
+
+            if(error) {
+                console.error(error.message);
+                throw new Error(error.message);
+            }
+            
+            return data;
+        },
+    })
+}
+export function useAddTheme(){
+    const {session} = useAuth();
+    const queryClient = useQueryClient();
+    const [_, themeInfo] = getCurrentTheme();
+    const week: number = typeof themeInfo === "number" ? themeInfo : Number(themeInfo);
+    return useMutation({
+        mutationFn: async ({theme_id} : {theme_id : string}) => {
+            const {data, error} = await supabase.from('theme_votes').insert({theme_id, vote_count: 0, week});
+            if(error) throw new Error(error?.message);
+
+            return data;
+        },
+        onSuccess: async () => {
+            queryClient.invalidateQueries({queryKey: ['theme_votes', 'all']});
+        }
+    })
+}
+export function useDeleteAllThemeVotes(){
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: async () => {
+            const {data, error} = await supabase.rpc('delete_all_theme_votes');
+            
+            if(error) throw new Error(error?.message);
+            return data;
+        },
+        onSuccess: async () => {
+            queryClient.invalidateQueries({queryKey: ['theme_votes']});
+        }
     })
 }
