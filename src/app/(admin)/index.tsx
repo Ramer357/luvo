@@ -31,7 +31,7 @@ const AdminDashboard = () => {
     },
     {
       title: 'Propose a theme',
-      description: 'Manage users, profiles, and permissions',
+      description: 'Propose a theme for the theme review screen',
       icon: 'vote-yea',
       route: '/(admin)/propose-theme',
       color: '#2196F3',

@@ -6,7 +6,11 @@ import { useAuth } from '@/providers/AuthProvider'
 import { Tables } from '@/types/types'
 type Post = Tables<'posts'>;
 type Profile = Tables<'profiles'>
-type PostWithProfile = Post & { profiles: Profile };
+type ShortProfile = {
+    username: string,
+    avatar_url: string | null,
+}
+type PostWithProfile = Post & { profiles: ShortProfile };
 // export default function useGetPostsByUser() {
 //     const {session} = useAuth();
 //     const queryClient = useQueryClient();
@@ -35,6 +39,20 @@ type PostWithProfile = Post & { profiles: Profile };
 //     }
 //   })
 // }
+export const useGetAllPosts = () => {
+    return useQuery<PostWithProfile[]>({
+        queryKey:['posts', 'all'],
+        queryFn: async () => {
+            const {data, error} = await supabase
+                .from('posts')
+                .select('*, profiles(*)')
+                .order('created_at', {ascending: false});
+            if(error) throw new Error(error.message);
+
+            return data;
+        },
+    })
+}
 
 
 export const useGetPostsByUser = (userId: string) => {
@@ -61,6 +79,21 @@ export const useGetPostById = (postId: string) => {
                 .select('*,profiles(*)')
                 .eq('id', postId)
                 .single();
+            if(error) throw new Error(error.message);
+
+            return data;
+        },
+    })
+}
+export const useGetPostsByStyle = (style: string) => {
+    return useQuery<Post[]>({
+        queryKey:['posts', style],
+        queryFn: async () => {
+            const {data, error} = await supabase
+                .from('posts')
+                .select('*, profiles(username, avatar_url)')
+                .eq('styles', style)
+                .order('created_at', {ascending: false});
             if(error) throw new Error(error.message);
 
             return data;
