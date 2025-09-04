@@ -18,13 +18,18 @@ import { supabase } from '@/lib/supabase';
 import { NotificationHelpers } from '@/api/notificationAPI';
 import { useGetAllPosts } from '@/api/posts';
 import Post from '@/components/Post';
+import { LinearGradient } from 'expo-linear-gradient';
 
-type Profile = Tables<'profiles'>;
+type ShortProfile = {
+  id: string,
+  username: string,
+  avatar_url: string | null,
+};
 type User = {
-  item: Profile
+  item: ShortProfile
 }
 type PostType = Tables<'posts'>;
-type PostWithProfile = PostType&{profiles: Profile};
+type PostWithProfile = PostType&{profiles: ShortProfile};
 
 export default function FriendList() {
 
@@ -64,9 +69,9 @@ export default function FriendList() {
 
   const styleCategories = [
       { emoji: '👔', style: 'Business', color: '#3B82F6' },
-      { emoji: '👗', style: 'Classy', color: '#ffb700ff' },
+      { emoji: '👗', style: 'Classy', color: '#ffb700' },
       { emoji: '👟', style: 'Casual', color: '#10B981' },
-      { emoji: '🔥', style: 'Streetwear', color: '#343434ff' },
+      { emoji: '🔥', style: 'Streetwear', color: '#343434' },
       { emoji: '🌟', style: 'Glam', color: '#8B5CF6' },
       { emoji: '🎨', style: 'Artistic', color: '#EF4444' },
       { emoji: '🏖️', style: 'Beach', color: '#06B6D4' },
@@ -82,22 +87,12 @@ export default function FriendList() {
     if (postsQuery) {
       // Transform postsQuery to match the expected PostWithProfile type
       setPosts(
-        postsQuery.map((post: any) => ({
+        postsQuery.map((post: PostWithProfile) => ({
           ...post,
           profiles: {
-            avatar_url: post.profiles.avatar_url ?? null,
-            bio: post.profiles.bio ?? null,
-            contest_wins: post.profiles.contest_wins ?? 0,
-            display_name: post.profiles.display_name ?? '',
-            email: post.profiles.email ?? null,
-            expo_push_token: post.profiles.expo_push_token ?? null,
-            group: post.profiles.group ?? '',
-            has_voted: post.profiles.has_voted ?? false,
             id: post.profiles.id ?? '',
-            influence_score: post.profiles.influence_score ?? 0,
-            is_verified: post.profiles.is_verified ?? false,
+            avatar_url: post.profiles.avatar_url ?? null,
             username: post.profiles.username ?? '',
-            // add other required fields here if needed
           }
         }))
       );
@@ -129,7 +124,7 @@ export default function FriendList() {
     .slice(0, 50);
 
   return (
-    <ScrollView style={{ ...styles.container, backgroundColor: colors.background }}>
+    <ScrollView scrollEnabled={tabsVisible} style={{ ...styles.container, backgroundColor: colors.background }} contentContainerStyle={{paddingBottom: 110}} >
       <Stack.Screen options={
         {
           headerSearchBarOptions: {
@@ -194,16 +189,51 @@ export default function FriendList() {
                   🎨 Browse by Style
                 </Text>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                  {styleCategories.map((category) => (
-                    <Pressable
-                      key={category.style}
-                      style={[styles.categoryCard, { backgroundColor: category.color }]}
-                      onPress={() => setActiveStyle(category.style)}
+              {styleCategories.map((category) => (
+                <Pressable
+                  key={category.style}
+                  style={[
+                    styles.categoryCard,
+                    {
+                      borderColor: category.color,
+                      borderWidth: 2,
+                      // Add subtle background glow when selected
+                      backgroundColor: activeStyle === category.style 
+                        ? `${category.color}20` // 20% opacity of the color
+                        : 'rgba(255, 255, 255, 0.05)',
+                    }
+                  ]}
+                  onPress={() => {
+                    setActiveStyle(activeStyle === category.style ? null : category.style);
+                    Haptic.impactAsync(Haptic.ImpactFeedbackStyle.Light);
+                  }}
+                >
+                  {activeStyle === category.style ? (
+                    <LinearGradient
+                      colors={[category.color, `${category.color}60`]}
+                      start={{ x: 0, y: 0 }}
+                      end={{ x: 1, y: 1 }}
+                      style={styles.categoryGradient}
                     >
                       <Text style={styles.categoryEmoji}>{category.emoji}</Text>
-                      <Text style={styles.categoryName}>{category.style}</Text>
-                    </Pressable>
-                  ))}
+                      <Text style={[styles.categoryName, { color: 'white' }]}>
+                        {category.style}
+                      </Text>
+                      
+                      <View style={styles.selectedIndicator}>
+                        <AntDesign name="check" size={12} color="white" />
+                      </View>
+                    </LinearGradient>
+                  ) : (
+                    <View style={styles.categoryContent}>
+                      <Text style={styles.categoryEmoji}>{category.emoji}</Text>
+                      <Text style={[styles.categoryName, { color: 'white' }]}>
+                        {category.style}
+                      </Text>
+                    </View>
+                  )}
+                </Pressable>
+              ))}
                 </ScrollView>
               </View>
               {activeStyle && posts.map((post: PostWithProfile) => {
@@ -342,27 +372,80 @@ sectionTitle: {
   },
 
   // Categories
-  categoriesSection: {
-    marginTop: 20,
-    backgroundColor: 'transparent',
-  },
+categoriesSection: {
+  marginTop: 20,
+  backgroundColor: 'transparent',
+  paddingHorizontal: 5,
+},
   categoryCard: {
-    width: 80,
-    height: 80,
-    borderRadius: 16,
+    width: 90,
+    height: 90,
+    borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: 12,
+    marginRight: 16,
     marginLeft: 5,
+    marginBottom: 8,
+    // Enhanced shadow
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.25,
+    shadowRadius: 12,
+    elevation: 10,
+    // Background for unselected state
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
   },
+  
+  categoryGradient: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    position: 'relative',
+  },
+  
+  // Add this new style for non-selected content
+  categoryContent: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'transparent',
+  },
+  
   categoryEmoji: {
-    fontSize: 24,
-    marginBottom: 4,
+    fontSize: 32,
+    marginBottom: 8,
+    textShadowColor: 'rgba(0, 0, 0, 0.4)',
+    textShadowOffset: { width: 1, height: 2 },
+    textShadowRadius: 3,
   },
+  
   categoryName: {
-    color: 'white',
-    fontSize: 10,
-    fontWeight: '600',
+    fontSize: 12,
+    fontWeight: '700',
+    textAlign: 'center',
+    letterSpacing: 0.3,
+    textShadowColor: 'rgba(0, 0, 0, 0.6)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 2,
+    // Color will be set conditionally in the component
+  },
+  
+  selectedIndicator: {
+    position: 'absolute',
+    top: 6,
+    right: 6,
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: 'rgba(255, 255, 255, 0.3)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: 'white',
   },
 
   // Trending outfits

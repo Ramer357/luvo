@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { TouchableOpacity, Text, View, Image, TouchableWithoutFeedback, StyleSheet, Dimensions, Pressable, Modal, Animated as RNAnimated, ScrollView } from 'react-native'
 import { supabase } from '@/lib/supabase'
 import { Tables } from '@/types/types'
@@ -23,7 +23,12 @@ import { router } from 'expo-router';
 
 type Post = Tables<'posts'>;
 type Profile = Tables<'profiles'>
-type PostWithProfile = Post & { profiles: Profile };
+type ShortProfile = {
+  id: string,
+  username: string,
+  avatar_url: string | null,
+}
+type PostWithProfile = Post & { profiles: ShortProfile };
 type Reaction = {
   id: string;
   userId: string;
@@ -143,63 +148,6 @@ const PostSkeleton = () => {
         </RNAnimated.View>
       </View>
     </View>
-  );
-};
-
-const ReactionButton = ({
-  reaction,
-  index,
-  onPress
-}: {
-  reaction: { key: string; icon: string },
-  index: number,
-  onPress: (key: string) => void
-}) => {
-  const scale = useSharedValue(1);
-  const opacity = useSharedValue(1);
-
-  const animatedStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: scale.value }],
-    opacity: opacity.value,
-  }));
-
-  const handleReactionPress = () => {
-    scale.value = withSequence(
-      withSpring(1.3, { duration: 100 }),
-      withSpring(1, { duration: 100 })
-    );
-
-    opacity.value = withSequence(
-      withTiming(0.7, { duration: 50 }),
-      withTiming(1, { duration: 50 })
-    );
-
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-
-    setTimeout(() => {
-      onPress(reaction.key);
-    }, 150);
-  };
-
-  return (
-    <Animated.View
-      style={[animatedStyle]}
-      entering={FadeInUp.delay(index * 50).springify().damping(15)}
-    >
-      <TouchableOpacity
-        onPress={handleReactionPress}
-        style={styles.reactionButton}
-        activeOpacity={0.8}
-      >
-        <View style={styles.reactionButtonInner}>
-          <Text style={styles.reactionEmoji}>{reaction.icon}</Text>
-          <View style={styles.reactionRipple} />
-        </View>
-        <Text style={styles.reactionLabel}>
-          {reaction.key.charAt(0).toUpperCase() + reaction.key.slice(1)}
-        </Text>
-      </TouchableOpacity>
-    </Animated.View>
   );
 };
 
@@ -335,6 +283,142 @@ const IndividualReaction = ({
   );
 };
 
+function guessType(title: string) {
+  const t = title.toLowerCase();
+  if (t.includes('shoe') || t.includes('sneaker') || t.includes('boot') || t.includes('air jordan') || t.includes('air force')) return 'shoes';
+  if (t.includes('pant') || t.includes('jean') || t.includes('shorts') || t.includes('skirt')) return 'bottom';
+  if (t.includes('shirt') || t.includes('tee') || t.includes('top') || t.includes('hoodie') || t.includes('jacket') || t.includes('short-sleeved')) return 'top';
+  return 'other';
+}
+function extractNameFromLink(link: string) {
+  try {
+    const url = new URL(link);
+    const parts = url.pathname.split('/');
+    let name = parts[parts.length - 1] || link;
+    name = decodeURIComponent(name.replace(/[-_]/g, ' ')).split('.')[0];
+    return name;
+  } catch {
+    return link;
+  }
+}
+
+function extractBrandFromLink(link: string) {
+  try {
+    const url = new URL(link);
+    const hostname = url.hostname;
+
+    if (hostname.includes('nike.com')) return 'Nike';
+    if (hostname.includes('adidas.com')) return 'Adidas';
+    if (hostname.includes('amazon.com')) return 'Amazon';
+    if (hostname.includes('zara.com')) return 'Zara';
+    if (hostname.includes('hm.com')) return 'H&M';
+    if (hostname.includes('uniqlo.com')) return 'Uniqlo';
+    if (hostname.includes('gap.com')) return 'Gap';
+    if (hostname.includes('target.com')) return 'Target';
+
+    // Extract domain name as fallback
+    return hostname.replace('www.', '').split('.')[0].charAt(0).toUpperCase() + hostname.replace('www.', '').split('.')[0].slice(1);
+  } catch {
+    return 'Shop';
+  }
+}
+// Add this component inside your Post component, after the main container
+// Update this component to accept props
+const OutfitPartsInlineMenu = ({
+  menuHeight,
+  menuOpacity,
+  showOutfitPartsMenu,
+  outfitParts,
+  closeOutfitPartsMenu,
+  post
+}: {
+  menuHeight: any;
+  menuOpacity: any;
+  showOutfitPartsMenu: boolean;
+  outfitParts: any[];
+  closeOutfitPartsMenu: () => void;
+  post: PostWithProfile,
+}) => {
+  const animatedStyle = useAnimatedStyle(() => ({
+    height: menuHeight.value,
+    opacity: menuOpacity.value,
+  }));
+  if (!showOutfitPartsMenu) return null;
+
+  return (
+    <Animated.View style={[styles.inlineMenuContainer, animatedStyle]}>
+      <BlurView intensity={25} tint="dark" style={styles.inlineMenuBlur}>
+        <LinearGradient
+          colors={[
+            'rgba(137, 0, 185, 0.3)',
+            'rgba(255, 255, 255, 0.1)',
+            'rgba(0, 0, 0, 0.2)'
+          ]}
+          style={StyleSheet.absoluteFill}
+        />
+        
+        <View style={styles.inlineMenuHeader}>
+          <Text style={styles.inlineMenuTitle}>Outfit Parts</Text>
+          <Pressable onPress={closeOutfitPartsMenu} style={styles.inlineMenuClose}>
+            <Ionicons name="close" size={20} color="white" />
+          </Pressable>
+        </View>
+
+        <ScrollView 
+          horizontal 
+          showsHorizontalScrollIndicator={false}
+          style={styles.inlineMenuScroll}
+          contentContainerStyle={styles.inlineMenuContent}
+        >
+          {outfitParts.map((part, index) => (
+            <Animated.View
+              key={index}
+              style={styles.inlinePartItem}
+              entering={FadeInUp.delay(index * 100).springify()}
+            >
+              <View style={styles.inlinePartContent}>
+                <Image 
+                  source={{uri: part.image}}
+                  style={{width: 100, aspectRatio: 1}}
+                />
+                <Text style={styles.inlinePartName} numberOfLines={2}>
+                  {part.title || `Item ${index + 1}`}
+                </Text>
+                {/* {part.brand && (
+                  <Text style={styles.inlinePartBrand} numberOfLines={1}>
+                    {part.brand}
+                  </Text>
+                )}
+                {part.price && (
+                  <Text style={styles.inlinePartPrice}>${part.price}</Text>
+                )} */}
+                {part.link && (
+                  <Pressable
+                    style={styles.inlinePartButton}
+                    onPress={() => {
+                      console.log('Opening link:', part.link);
+                    }}
+                  >
+                    <Entypo name="link" size={14} color="white" />
+                  </Pressable>
+                )}
+              </View>
+            </Animated.View>
+          ))}
+          
+          {outfitParts.length === 0 && (
+            <View style={styles.inlineMenuEmpty}>
+              <Text style={styles.inlineMenuEmptyText}>No outfit parts available</Text>
+            </View>
+          )}
+        </ScrollView>
+      </BlurView>
+    </Animated.View>
+  );
+};
+
+
+
 const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false, onReport = () => { return; }, onLikeAnimations }: PostProps) => {
   const { session } = useAuth();
   const getAvatarUrl = (avatarPath: string) => {
@@ -373,8 +457,87 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false, onRe
     return reactions.length > 3 ? getRandomSubset(reactions, 3) : reactions;
   }, [reactions]);
   const username = post.profiles?.username || 'Unknown';
-  const usernameLength = username.length;
-  const useAbsolutePositions = reactionsToShow.length <= 3;
+// Add this with your other state declarations
+const [showOutfitPartsMenu, setShowOutfitPartsMenu] = useState(false);
+const [outfitParts, setOutfitParts] = useState<any[]>([]);
+
+// Add animation values for the inline menu
+const menuHeight = useSharedValue(0);
+const menuOpacity = useSharedValue(0);
+
+const openOutfitPartsMenu = () => {
+  console.log('🚀 Opening outfit parts menu');
+  
+  // Parse the product links to get outfit parts
+    const productLinks = Array.isArray(post.product_link)
+    ? post.product_link
+    : (() => {
+        try {
+          return JSON.parse(post.product_link || '[]');
+        } catch {
+          return [];
+        }
+      })();
+
+  const productImages = Array.isArray(post.product_image)
+    ? post.product_image
+    : (() => {
+        try {
+          return JSON.parse(post.product_image || '[]');
+        } catch {
+          return [];
+        }
+      })();
+
+  const productTitles = Array.isArray(post.product_title)
+    ? post.product_title
+    : (() => {
+        try {
+          return JSON.parse(post.product_title || '[]');
+        } catch {
+          return [];
+        }
+      })();
+  const parts = [];
+
+  // Create parts array by combining the three arrays
+  const maxLength = Math.max(
+    productLinks.length, 
+    productImages.length, 
+    productTitles.length
+  );
+
+  for (let i = 0; i < maxLength; i++) {
+    parts.push({
+      id: i,
+      title: productTitles[i] || `Item ${i + 1}`,
+      image: productImages[i] || null,
+      link: productLinks[i] || null,
+      // Add any additional properties you might need
+      brand: productLinks[i] ? extractBrandFromLink(productLinks[i]) : null,
+      type: productTitles[i] ? guessType(productTitles[i]) : 'other',
+    });
+  }
+  setOutfitParts(parts);
+  setShowOutfitPartsMenu(true);
+  
+  // Animate menu in
+  menuHeight.value = withSpring(250, { duration: 400 });
+  menuOpacity.value = withTiming(1, { duration: 300 });
+  
+  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+};
+
+const closeOutfitPartsMenu = () => {
+  // Animate menu out
+  menuHeight.value = withTiming(0, { duration: 300 });
+  menuOpacity.value = withTiming(0, { duration: 200 });
+  
+  setTimeout(() => {
+    setShowOutfitPartsMenu(false);
+  }, 300);
+};
+
   const bounceStyle = useAnimatedStyle(() => ({
     transform: [{ scale: bounce.value }],
   }));
@@ -491,13 +654,14 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false, onRe
 
     // More nuanced calculation based on username length ranges
     if (username.length <= 4) return maxOffset;           // Very short names: wide spacing
-    if (username.length <= 8) return 50;                  // Short names: medium spacing  
-    if (username.length <= 12) return 30;                 // Medium names: closer spacing
-    if (username.length <= 16) return 20;                 // Long names: tight spacing
+    if (username.length <= 8) return 30;                  // Short names: medium spacing  
+    if (username.length <= 12) return 20;                 // Medium names: closer spacing
+    if (username.length <= 16) return 10;                 // Long names: tight spacing
     return baseOffset;                                     // Very long names: minimum spacing
   };
 
   const dynamicOffset = calculateOffset(username);
+
   const positions = useMemo(() => {
     return generatePositions(Math.min(reactionsToShow.length, 3));
   }, [reactionsToShow.length]);
@@ -1084,7 +1248,6 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false, onRe
     })();
 
 
-
   return (
     <Animated.View entering={FadeInUp.delay(100)}>
       <Animated.View style={[styles.container, shakeAndShadowStyle]}>
@@ -1199,21 +1362,46 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false, onRe
                 saveToLocalByLongPress={false}
               />
             </Modal>
-
-            <BlurView intensity={20} tint="dark" style={[
-              styles.topHeader,
+            <View style={[
+              styles.topHeaderContainer, 
               {
                 left: dynamicOffset,
-                right: dynamicOffset
+                right: dynamicOffset,
+                shadowColor: '#8900b9',
+                shadowOffset: { width: 0, height: 4 },
+                shadowOpacity: 0.2,
+                shadowRadius: 8,
+                elevation: 8,
               }
             ]}>
-              <View style={styles.topCardContent}>
-                <UserComponent user={post.profiles} avatarSize={avatarSize} usernameFontSize={usernameFontSize} />
-                <Pressable onPress={() => onReport()} style={{marginTop:5}}>
-                  <Octicons name='report' size={20} color={'white'} />
-                </Pressable>
-              </View>
-            </BlurView>
+              <BlurView intensity={20} tint="dark" style={styles.topHeader}>
+                <LinearGradient
+                  colors={[
+                    'rgba(255, 255, 255, 0.15)',
+                    'rgba(137, 0, 185, 0.25)',
+                    'rgba(0, 0, 0, 0.2)'
+                  ]}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                  style={[StyleSheet.absoluteFill, { borderRadius: 40 }]}
+                />
+                
+                {/* Subtle border */}
+                <View style={[StyleSheet.absoluteFill, {
+                  borderRadius: 40,
+                  borderWidth: 1,
+                  borderColor: 'rgba(255, 255, 255, 0.2)',
+                }]} />
+                
+                <View style={styles.topCardContent}>
+                  <UserComponent user={post.profiles} avatarSize={avatarSize} usernameFontSize={usernameFontSize} />
+                  <Pressable onPress={() => onReport()} style={{marginTop:5}}>
+                    <Octicons name='report' size={20} color={'white'} />
+                  </Pressable>
+                </View>
+              </BlurView>
+            </View>
+
             {isSnatchCircle && (
               <BlurView intensity={45} tint="dark" style={styles.circleExclusive}>
                 <Text style={{ fontSize: 12, color: colors.text }}><FontAwesome5 name="user-friends" size={16} color="white" />  CIRCLE EXCLUSIVE</Text>
@@ -1360,16 +1548,22 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false, onRe
 
             <Animated.View style={[styles.bottomContainer, fadedOutStyle]} pointerEvents="box-none">
               {!isZoomingState && Array.isArray(productLinks) && productLinks.length > 0 && (
-              <Pressable
-                onPress={() => setShowOutfitInfo(true)}
-                style={[styles.circleExclusive, { marginTop: -55, marginLeft: -20, shadowColor: 'black', shadowOpacity: 0.1, shadowOffset: { width: 0, height: 0 } }]}
-              >
-                <Image
-                  source={require('@assets/images/hasLinks.png')}
-                  style={{ width: 40, height: 40, resizeMode: 'contain' }}
-                />
-              </Pressable>
-            )}
+                <Pressable
+                  onPress={openOutfitPartsMenu}
+                  style={[styles.circleExclusive, { 
+                    marginTop: -55, 
+                    marginLeft: -20, 
+                    shadowColor: 'black', 
+                    shadowOpacity: 0.1, 
+                    shadowOffset: { width: 0, height: 0 } 
+                  }]}
+                >
+                  <Image
+                    source={require('@assets/images/hasLinks.png')}
+                    style={{ width: 40, height: 40, resizeMode: 'contain' }}
+                  />
+                </Pressable>
+              )}
               <BlurView intensity={45} tint="dark" style={styles.captionBox}>
                 {post.caption ? (
                   <Text style={[styles.caption, { maxWidth: 150 }]}>{post.caption}</Text>
@@ -1440,6 +1634,14 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false, onRe
           </Pressable>
         )}
       </Animated.View>
+      <OutfitPartsInlineMenu
+        menuHeight={menuHeight}
+        menuOpacity={menuOpacity}
+        showOutfitPartsMenu={showOutfitPartsMenu}
+        outfitParts={outfitParts}
+        closeOutfitPartsMenu={closeOutfitPartsMenu}
+        post={post}
+      />
     </Animated.View>
 
   );
@@ -1528,7 +1730,7 @@ const styles = StyleSheet.create({
   },
   topHeader: {
     position: 'absolute',
-    top: 14,
+    top: 8,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
@@ -1536,16 +1738,21 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     borderRadius: 40,
     overflow: 'hidden',
-    height: 75,
+    height: 56,
   },
   topCardContent: {
     backgroundColor: 'transparent',
     position: 'relative',
-    paddingHorizontal: 16,
+    paddingHorizontal: 8,
     width: '100%',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+  },
+  topHeaderContainer: {
+    position: 'absolute',
+    top: 8,
+    borderRadius: 40,
   },
   bottomRight: {
     position: 'absolute',
@@ -1814,6 +2021,100 @@ const styles = StyleSheet.create({
   },
   simpleReactionEmoji: {
     fontSize: 28,
+  },
+inlineMenuContainer: {
+    width: 350,
+    alignSelf: 'center',
+    borderRadius: 20,
+    overflow: 'hidden',
+    shadowColor: '#8900b9',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 8,
+  },
+  inlineMenuBlur: {
+    flex: 1,
+    position: 'relative',
+  },
+  inlineMenuHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: 8,
+  },
+  inlineMenuTitle: {
+    color: 'white',
+    fontSize: 16,
+    fontWeight: 'bold',
+  },
+  inlineMenuClose: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  inlineMenuScroll: {
+    flex: 1,
+  },
+  inlineMenuContent: {
+    paddingHorizontal: 16,
+    paddingBottom: 12,
+    gap: 12,
+  },
+  inlinePartItem: {
+    width: 150,
+    height: 200,
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    borderRadius: 12,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.1)',
+  },
+  inlinePartContent: {
+    gap: 6,
+    alignItems: 'center',
+  },
+  inlinePartName: {
+    color: 'white',
+    fontSize: 14,
+    fontWeight: '600',
+    textAlign: 'center',
+  },
+  inlinePartBrand: {
+    color: 'rgba(255, 255, 255, 0.8)',
+    fontSize: 12,
+    textAlign: 'center',
+  },
+  inlinePartPrice: {
+    color: '#8900b9',
+    fontSize: 14,
+    fontWeight: 'bold',
+    textAlign: 'center',
+  },
+  inlinePartButton: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: 'rgba(137, 0, 185, 0.6)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 4,
+  },
+  inlineMenuEmpty: {
+    width: 200,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 20,
+  },
+  inlineMenuEmptyText: {
+    color: 'rgba(255, 255, 255, 0.6)',
+    fontSize: 14,
+    textAlign: 'center',
   },
 });
 

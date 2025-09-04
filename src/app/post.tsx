@@ -19,6 +19,7 @@ import * as Haptics from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
 import { BlurView } from 'expo-blur';
 import React from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 
 const { width, height } = Dimensions.get('window');
 
@@ -40,6 +41,7 @@ export default function Post() {
   const [searchResults, setSearchResults] = useState<any[]>([]);
   const [searchLoading, setSearchLoading] = useState(false);
   const [selectedStyles, setSelectedStyles] = useState<string[]>([]);
+  const queryClient = useQueryClient();
 
   // Enhanced particle background
   const ParticleBackground = () => {
@@ -346,6 +348,10 @@ export default function Post() {
           is_close_friends: isSnatchCircle,
           styles: selectedStyles
         });
+
+      if (!error) {
+        queryClient.invalidateQueries({queryKey: ['posts']});
+      }
 
       if (error) {
         console.error('Supabase insert error:', error);
