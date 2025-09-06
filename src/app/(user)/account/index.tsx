@@ -1,4 +1,4 @@
-import { StyleSheet, Image, TouchableOpacity, useColorScheme, Alert, Pressable, Modal, Platform, Appearance, ActivityIndicator, FlatList, ScrollView, Animated, Dimensions } from 'react-native';
+import { StyleSheet, Image, TouchableOpacity, useColorScheme, Alert, Pressable, Modal, Platform, Appearance, ActivityIndicator, FlatList, ScrollView, Animated, Dimensions, TextInput, Linking } from 'react-native';
 import { Text, View } from '@/components/Themed';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '@/providers/AuthProvider';
@@ -36,7 +36,6 @@ export default function TabTwoScreen() {
   const [has5Posts, setHas5Posts] = useState(false);
   const [unreadNotifications, setUnreadNotifications] = useState(3);
   const [scrollY] = useState(new Animated.Value(0));
-
 
   useEffect(() => {
     const fetchStats = async () => {
@@ -542,20 +541,20 @@ export default function TabTwoScreen() {
                 </View>
               </View>
             </BlurView>
-          {isAdmin && (
-            <View style={styles.adminSection}>
-              <Text style={styles.sectionTitle}>Admin</Text>
-              
-              <Pressable 
-                style={styles.adminButton}
-                onPress={() => router.push('/(admin)')}
-              >
-                <MaterialIcons name="admin-panel-settings" size={24} color="#8900b9" />
-                <Text style={styles.adminButtonText}>Admin Dashboard</Text>
-                <MaterialIcons name="chevron-right" size={24} color="#666" />
-              </Pressable>
-            </View>
-          )}
+            {isAdmin && (
+              <View style={styles.adminSection}>
+                <Text style={styles.sectionTitle}>Admin</Text>
+
+                <Pressable
+                  style={styles.adminButton}
+                  onPress={() => router.push('/(admin)')}
+                >
+                  <MaterialIcons name="admin-panel-settings" size={24} color="#8900b9" />
+                  <Text style={styles.adminButtonText}>Admin Dashboard</Text>
+                  <MaterialIcons name="chevron-right" size={24} color="#666" />
+                </Pressable>
+              </View>
+            )}
 
             {/* Stats Section */}
             <BlurView intensity={15} tint="dark" style={styles.statsCard}>
@@ -855,7 +854,7 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: 'bold',
   },
-adminSection: {
+  adminSection: {
     marginTop: 20,
     marginBottom: 20,
     backgroundColor: 'transparent',
@@ -884,5 +883,4 @@ adminSection: {
     color: 'white',
     marginLeft: 12,
   },
-
 });
