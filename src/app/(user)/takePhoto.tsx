@@ -28,7 +28,7 @@ export default function TakePhoto() {
   const cameraRef = useRef<CameraView>(null);
   const [permission, requestPermission] = useCameraPermissions();
   const [galleryPermission, requestGalleryPermission] = MediaLibrary.usePermissions();
-  const [galleryVisible, setGalleryVisible] = useState(true);
+  const [galleryVisible, setGalleryVisible] = useState(false);
   const [photos, setPhotos] = useState<MediaLibrary.Asset[]>([]);
   const [flash, setFlash] = useState<FlashMode>('off');
   const modalHeight = screenHeight * 0.4;
