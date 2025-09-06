@@ -19,6 +19,7 @@ import { NotificationHelpers } from '@/api/notificationAPI';
 import { useGetAllPosts } from '@/api/posts';
 import Post from '@/components/Post';
 import { LinearGradient } from 'expo-linear-gradient';
+import { useGetFashionDNA } from '@/api/fashionDNA';
 
 type ShortProfile = {
   id: string,
@@ -29,7 +30,7 @@ type User = {
   item: ShortProfile
 }
 type PostType = Tables<'posts'>;
-type PostWithProfile = PostType&{profiles: ShortProfile};
+type PostWithProfile = PostType&{profiles: ShortProfile, recommendationScore?: number};
 
 export default function FriendList() {
 
@@ -58,6 +59,83 @@ export default function FriendList() {
 
   const [bothFollow, setBothFollow] = useState<boolean>(false);
 
+const [recommendedPosts, setRecommendedPosts] = useState<PostWithProfile[]>([]);
+const [loadingRecommendations, setLoadingRecommendations] = useState(false);
+
+// Get user's fashion DNA
+  const { data: fashionDNA } = useGetFashionDNA(session?.user?.id ?? '');
+
+  // Add this function inside your component
+// Add this function inside your component
+const generateOutfitRecommendations = (userDNA: any, allPosts: PostWithProfile[]) => {
+  if (!userDNA || !allPosts.length) return [];
+
+  // Extract user's preferences from fashion DNA - fix the access
+  const userStyles = userDNA.style_data?.map((styleData: any) => {
+    return typeof styleData === 'string' 
+      ? styleData 
+      : styleData?.style || styleData?.name;
+  }).filter(Boolean) || []; // Filter out undefined values
+  
+  const userBrands = userDNA.brand_preferences || [];
+
+  // Filter out user's own posts first
+  const otherUsersPosts = allPosts.filter(post => post.user_id !== session?.user?.id);
+
+  // Score posts based on fashion DNA alignment
+  const scoredPosts = otherUsersPosts.map(post => {
+    let score = 0;
+    
+    // Style matching (highest weight)
+    if (post.styles && userStyles.length > 0) {
+      const postStyles = Array.isArray(post.styles) ? post.styles : [post.styles];
+      const styleMatches = postStyles.filter((postStyle: string) => 
+        userStyles.some((userStyle: string) => 
+          userStyle && postStyle && 
+          userStyle.toLowerCase() === postStyle.toLowerCase()
+        )
+      ).length;
+      score += styleMatches * 10;
+    }
+
+    // Brand matching (if available in post data)
+    if (post.product_link && userBrands.length > 0) {
+      try {
+        const productLinks = Array.isArray(post.product_link) 
+          ? post.product_link 
+          : JSON.parse(post.product_link || '[]');
+        
+        const brandMatches = productLinks.filter((link: any) => {
+          const linkStr = typeof link === 'string' ? link : (link.url || link.link || '');
+          return userBrands.some((brand: string) => 
+            brand && linkStr && linkStr.toLowerCase().includes(brand.toLowerCase())
+          );
+        }).length;
+        score += brandMatches * 5;
+      } catch (error) {
+        // Handle JSON parse error
+      }
+    }
+
+    // Boost newer posts slightly
+    const daysSincePost = (Date.now() - new Date(post.created_at).getTime()) / (1000 * 60 * 60 * 24);
+    if (daysSincePost < 7) score += 2;
+    if (daysSincePost < 1) score += 3;
+
+    // Boost posts with more engagement
+    const totalEngagement = (post.likes_count || 0);
+    score += Math.min(totalEngagement * 0.1, 5); // Cap engagement boost
+
+    return { ...post, recommendationScore: score };
+  });
+
+  // Filter out posts with very low scores and sort by score
+  return scoredPosts
+    .filter(post => post.recommendationScore > 3)
+    .sort((a, b) => b.recommendationScore - a.recommendationScore)
+    .slice(0, 20); // Limit to top 20 recommendations
+};
+
   const { mutate: followUser } = useFollowUser();
   const { mutate: unfollowUser } = useUnFollowUser();
 
@@ -83,24 +161,32 @@ export default function FriendList() {
 
   const {data: postsQuery} = useGetAllPosts();
 
-  useEffect(() => {
-    if (postsQuery) {
-      // Transform postsQuery to match the expected PostWithProfile type
-      setPosts(
-        postsQuery.map((post: PostWithProfile) => ({
-          ...post,
-          profiles: {
-            id: post.profiles.id ?? '',
-            avatar_url: post.profiles.avatar_url ?? null,
-            username: post.profiles.username ?? '',
-          }
-        }))
-      );
-    } else {
-      setPosts([]);
-    }
+// Update your existing useEffect for posts
+useEffect(() => {
+  if (postsQuery) {
+    const transformedPosts = postsQuery.map((post: PostWithProfile) => ({
+      ...post,
+      profiles: {
+        id: post.profiles.id ?? '',
+        avatar_url: post.profiles.avatar_url ?? null,
+        username: post.profiles.username ?? '',
+      }
+    }));
+    
+    setPosts(transformedPosts);
 
-  }, [postsQuery]);
+    // Generate recommendations if fashion DNA is available
+    if (fashionDNA && activeTab === 'explore') {
+      setLoadingRecommendations(true);
+      const recommendations = generateOutfitRecommendations(fashionDNA, transformedPosts);
+      setRecommendedPosts(recommendations);
+      setLoadingRecommendations(false);
+    }
+  } else {
+    setPosts([]);
+    setRecommendedPosts([]);
+  }
+}, [postsQuery, fashionDNA, activeTab]);
 
   useEffect(() => {
     const handler = setTimeout(() => {
@@ -250,6 +336,140 @@ export default function FriendList() {
                 })}
             </>
           )}
+{activeTab === 'explore' && (
+  <View style={styles.exploreSection}>
+    {/* Fashion DNA Summary */}
+    {fashionDNA && (
+      <View style={styles.dnaCard}>
+        <LinearGradient
+          colors={['rgba(137, 0, 185, 0.3)', 'rgba(255, 255, 255, 0.1)']}
+          style={styles.dnaGradient}
+        >
+          <View style={styles.dnaHeader}>
+            <Text style={styles.dnaTitle}>🧬 Your Fashion DNA</Text>
+            <Pressable onPress={() => router.push('/account/fashionDNA')}>
+              <Text style={styles.dnaEditText}>Edit</Text>
+            </Pressable>
+          </View>
+          
+        <View style={styles.dnaPreferences}>
+          {fashionDNA.style_data?.slice(0, 3).map((styleData: any, index: number) => {
+            // Extract the actual style string
+            const style = typeof styleData === 'string' 
+              ? styleData 
+              : styleData?.style || styleData?.name || 'Unknown';
+            
+            return (
+              <View key={`dna-tag-${index}`} style={styles.dnaTag}>
+                <Text style={styles.dnaTagText}>{style}</Text>
+              </View>
+            );
+          })}
+        </View>
+        </LinearGradient>
+      </View>
+    )}
+
+    {/* Personalized Recommendations */}
+    <View style={styles.recommendationsSection}>
+      <Text style={[styles.sectionTitle, { color: colors.text }]}>
+        ✨ Recommended for You
+      </Text>
+      
+      {!fashionDNA ? (
+        <View style={styles.noDnaCard}>
+          <Text style={styles.noDnaTitle}>Complete your Fashion DNA</Text>
+          <Text style={styles.noDnaDesc}>
+            Get personalized outfit recommendations based on your style preferences
+          </Text>
+          <Pressable 
+            style={styles.dnaCta}
+            onPress={() => router.push('/account/fashionDNA')}
+          >
+            <Text style={styles.dnaCtaText}>Start Fashion DNA</Text>
+          </Pressable>
+        </View>
+      ) : loadingRecommendations ? (
+        <View style={styles.loadingContainer}>
+          <Text style={[styles.loadingText, { color: colors.text }]}>
+            Generating recommendations...
+          </Text>
+        </View>
+      ) : recommendedPosts.length > 0 ? (
+        recommendedPosts.map((post: PostWithProfile) => (
+          <View key={post.id} style={styles.recommendedPost}>
+            <View style={styles.recommendationBadge}>
+              <Text style={styles.recommendationBadgeText}>
+                {Math.round(post.recommendationScore || 0)}% Match
+              </Text>
+            </View>
+            <Post
+              post={post}
+              avatarSize={46}
+              usernameFontSize={22}
+              isSnatchCircle={!!post.is_close_friends}
+            />
+          </View>
+        ))
+      ) : (
+        <View style={styles.noRecommendationsCard}>
+          <Text style={styles.noRecommendationsTitle}>No recommendations yet</Text>
+          <Text style={styles.noRecommendationsDesc}>
+            Try updating your Fashion DNA preferences or follow more users
+          </Text>
+        </View>
+      )}
+    </View>
+
+    {/* Trending Styles Based on DNA */}
+    {fashionDNA?.style_data && (
+      <View style={styles.trendingStylesSection}>
+        <Text style={[styles.sectionTitle, { color: colors.text }]}>
+          🔥 Trending in Your Styles
+        </Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+          {fashionDNA.style_data?.slice(0, 5).map((styleData: any, index: number) => {
+            // Extract the actual style string
+            const style = typeof styleData === 'string' 
+              ? styleData 
+              : styleData?.style || styleData?.name;
+            
+            // Skip if no valid style
+            if (!style || typeof style !== 'string') return null;
+            
+            const matchingCategory = styleCategories.find(cat => 
+              cat.style.toLowerCase() === style.toLowerCase()
+            );
+            
+            if (!matchingCategory) return null;
+            
+            return (
+              <Pressable
+                key={`${style}-${index}`} // Add index to ensure unique keys
+                style={[styles.trendingStyleCard, { borderColor: matchingCategory.color }]}
+                onPress={() => {
+                  setActiveTab('tags');
+                  setActiveStyle(style);
+                }}
+              >
+                <LinearGradient
+                  colors={[matchingCategory.color, `${matchingCategory.color}60`]}
+                  style={styles.trendingStyleGradient}
+                >
+                  <Text style={styles.trendingStyleEmoji}>{matchingCategory.emoji}</Text>
+                  <Text style={styles.trendingStyleName}>{style}</Text>
+                  <Text style={styles.trendingStyleCount}>
+                    {posts.filter(p => p.styles?.includes(style)).length} posts
+                  </Text>
+                </LinearGradient>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      </View>
+    )}
+  </View>
+)}
         </>
       )}
 
@@ -574,5 +794,208 @@ categoriesSection: {
   suggestionText: {
     color: 'white',
     fontSize: 12,
+  },
+  exploreSection: {
+    marginTop: 20,
+    backgroundColor: 'transparent',
+  },
+  
+  dnaCard: {
+    marginHorizontal: 5,
+    marginBottom: 20,
+    borderRadius: 16,
+    overflow: 'hidden',
+    shadowColor: '#8900b9',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 8,
+  },
+  
+  dnaGradient: {
+    padding: 16,
+  },
+  
+  dnaHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 12,
+    backgroundColor: 'transparent',
+  },
+  
+  dnaTitle: {
+    color: 'white',
+    fontSize: 18,
+    fontWeight: 'bold',
+  },
+  
+  dnaEditText: {
+    color: '#8900b9',
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  
+  dnaPreferences: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    backgroundColor: 'transparent'
+  },
+  
+  dnaTag: {
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.3)',
+  },
+  
+  dnaTagText: {
+    color: 'white',
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  
+  recommendationsSection: {
+    backgroundColor: 'transparent',
+  },
+  
+  noDnaCard: {
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    borderRadius: 16,
+    padding: 20,
+    marginHorizontal: 5,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.1)',
+  },
+  
+  noDnaTitle: {
+    color: 'white',
+    fontSize: 18,
+    fontWeight: 'bold',
+    marginBottom: 8,
+    textAlign: 'center',
+  },
+  
+  noDnaDesc: {
+    color: 'rgba(255, 255, 255, 0.8)',
+    fontSize: 14,
+    textAlign: 'center',
+    marginBottom: 16,
+    lineHeight: 20,
+  },
+  
+  dnaCta: {
+    backgroundColor: '#8900b9',
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+    borderRadius: 16,
+  },
+  
+  dnaCtaText: {
+    color: 'white',
+    fontSize: 16,
+    fontWeight: 'bold',
+  },
+  
+  loadingContainer: {
+    paddingVertical: 40,
+    alignItems: 'center',
+  },
+  
+  loadingText: {
+    fontSize: 16,
+  },
+  
+  recommendedPost: {
+    position: 'relative',
+    marginBottom: 20,
+  },
+  
+  recommendationBadge: {
+    position: 'absolute',
+    top: 10,
+    right: 10,
+    backgroundColor: '#8900b9',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 16,
+    zIndex: 10,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.3,
+    shadowRadius: 4,
+    elevation: 5,
+  },
+  
+  recommendationBadgeText: {
+    color: 'white',
+    fontSize: 12,
+    fontWeight: 'bold',
+  },
+  
+  noRecommendationsCard: {
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    borderRadius: 16,
+    padding: 20,
+    marginHorizontal: 5,
+    alignItems: 'center',
+  },
+  
+  noRecommendationsTitle: {
+    color: 'white',
+    fontSize: 16,
+    fontWeight: 'bold',
+    marginBottom: 8,
+  },
+  
+  noRecommendationsDesc: {
+    color: 'rgba(255, 255, 255, 0.8)',
+    fontSize: 14,
+    textAlign: 'center',
+  },
+  
+  trendingStylesSection: {
+    marginTop: 20,
+    backgroundColor: 'transparent',
+  },
+  
+  trendingStyleCard: {
+    width: 120,
+    height: 100,
+    borderRadius: 16,
+    marginRight: 12,
+    marginLeft: 5,
+    overflow: 'hidden',
+    borderWidth: 2,
+  },
+  
+  trendingStyleGradient: {
+    flex: 1,
+    padding: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  
+  trendingStyleEmoji: {
+    fontSize: 24,
+    marginBottom: 4,
+  },
+  
+  trendingStyleName: {
+    color: 'white',
+    fontSize: 12,
+    fontWeight: 'bold',
+    textAlign: 'center',
+    marginBottom: 2,
+  },
+  
+  trendingStyleCount: {
+    color: 'rgba(255, 255, 255, 0.8)',
+    fontSize: 10,
+    textAlign: 'center',
   },
 });

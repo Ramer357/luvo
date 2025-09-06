@@ -245,7 +245,7 @@ export default function TabTwoScreen() {
   const engagementRate = followers1 > 0 ? avgLikes / followers1 : avgLikes;
 
   // Influence score balances reach (followers) with engagement
-  const influenceScore = (engagementRate * 0.6 + avgLikes * 0.4) * Math.log10(followers1 + 10);
+  const influenceScore = ((engagementRate * 0.6 + avgLikes * 0.4) * Math.log10(followers1 + 10));
 
 
   useEffect(() => {
@@ -499,7 +499,7 @@ export default function TabTwoScreen() {
                       <TouchableOpacity style={styles.scoreBadge} onPress={() => router.push('/(user)/account/influence')}>
                         <Ionicons name="trending-up" size={16} color="#F59E0B" />
                         <Text style={styles.scoreText}>
-                          {formatCount(influenceScore)} Influence
+                          {parseFloat(formatCount(influenceScore)).toFixed(2)} Influence
                         </Text>
                       </TouchableOpacity>
                     ) : (
