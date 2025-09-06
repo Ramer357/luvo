@@ -9,8 +9,13 @@ import { useAuth } from '@/providers/AuthProvider'
 // import { Skeleton } from 'moti/skeleton';
 
 type Profile = Tables<'profiles'>;
+type ShortProfile = {
+  id: string,
+  username: string,
+  avatar_url: string | null,
+}
 type Props = {
-  user: Profile,
+  user: ShortProfile,
   avatarSize: number,
   usernameFontSize: number,
   weeklyTheme?: boolean;

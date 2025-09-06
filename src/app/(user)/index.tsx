@@ -19,11 +19,17 @@ import BottomSheet, { BottomSheetView } from '@gorhom/bottom-sheet';
 import useReportPost from '@/api/reports';
 import Toast from 'react-native-toast-message';
 import { useGetIsFriend } from '@/api/close-friends';
+import { useGetAllPosts } from '@/api/posts';
+import Colors from '@/constants/Colors';
 
 
 type PostType = Tables<'posts'>;
-type Profile = Tables<'profiles'>
-type PostWithProfile = PostType & { profiles: Profile };
+type ShortProfile = {
+  id: string,
+  username: string,
+  avatar_url: string | null,
+}
+type PostWithProfile = PostType & { profiles: ShortProfile };
 
 type ReportReasonProps = {
   text: string,
@@ -43,8 +49,8 @@ export default function TabOneScreen() {
   const router = useRouter();
   // const { session, profile, isAdmin } = useAuth();
   const { colors } = useTheme();
-  const [posts, setPosts] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+  // const [posts, setPosts] = useState<any[]>([]);
+  // const [loading, setLoading] = useState(true);
   const [swiperKey, setSwiperKey] = useState(0);
   const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL;
   const [likedPosts, setLikedPosts] = useState<{ [key: string]: boolean }>({});
@@ -55,8 +61,6 @@ export default function TabOneScreen() {
   const [reportStep, setReportStep] = useState<'select' | 'details'>('select');
   const [additionalReason, setAdditionalReason] = useState<string>('');
   const [reportReason, setReportReason] = useState<string>('');
-  const [updatePending, setUpdatePending] = useState(false);
-  const [refreshing, setRefreshing] = useState(false);
   const navigation = useNavigation() as BottomTabNavigationProp<any>;
   const scrollRef = useRef<ScrollView>(null);
   const bottomSheetRef = useRef<BottomSheet>(null);
@@ -202,114 +206,17 @@ export default function TabOneScreen() {
     });
     return influenceMap;
   };
-
-  const fetchPosts = async () => {
-    try {
-      setLoading(true);
-
-      const userId = session?.user?.id;
-
-      // 1. Fetch all posts, most recent first
-      let { data: posts, error } = await supabase
-        .from('posts')
-        .select('*, profiles(username, avatar_url, id)')
-        .order('created_at', { ascending: false });
-
-      if (error) {
-        console.error('❌ Supabase error:', error);
-        setLoading(false);
-        return;
-      }
-
-      if (!userId) {
-        setPosts(posts || []);
-        setLoading(false);
-        return;
-      }
-
-      const influenceMap = await fetchInfluenceScores();
-
-      // 2. Fetch user's liked/saved/reported posts
-      const { data: liked } = await supabase
-        .from('likes')
-        .select('post_id')
-        .eq('user_id', userId);
-
-      const { data: saved } = await supabase
-        .from('saved')
-        .select('post_id')
-        .eq('user_id', userId);
-
-      const { data: reported } = await supabase
-        .from('post-reports')
-        .select('post_id')
-        .eq('user_id', userId);
-
-      // 3. Fetch users the current user follows
-      const { data: following } = await supabase
-        .from('follows')
-        .select('following_id')
-        .eq('follower_id', userId);
-
-      const followedIds = following?.map(f => f.following_id) || [];
-      const interactedPostIds = [
-        ...(liked?.map(l => l.post_id) || []),
-        ...(saved?.map(s => s.post_id) || []),
-        ...(reported?.map(r => r.post_id) || []),
-      ];
-
-      // 4. Fetch close friends user IDs
-      const { data: closeFriends } = await supabase
-        .from('close-friends')
-        .select('user_id')
-        .eq('friend_id', userId);
-
-      const closeFriendUserIds = closeFriends?.map(f => f.user_id) || [];
-
-      // 5. Filter posts from close friends with is_close_friends true
-      const visiblePosts = (posts || []).filter(post => {
-        if (!post.is_close_friends) return true;
-
-        return post.user_id === userId || closeFriendUserIds.includes(post.user_id);
-      })
-
-      // 6. Score posts for boosting
-      const scoredPosts = (visiblePosts || []).map(post => {
-        let score = 0;
-        if (!interactedPostIds.includes(post.id)) score += 2; // boost not interacted
-        if (followedIds.includes(post.profiles?.id)) score += 1; // boost followed users
-        if (
-          post.is_close_friends === true &&
-          closeFriendUserIds.includes(post.user_id)
-        )
-          score += 4; // extra boost for close friends
-        score += Math.max(0, 10000 - (Date.now() - new Date(post.created_at).getTime()) / 1000); // boost recentposts?.splice(posts?.findIndex((p) => p = post), 2);
-        const influence = influenceMap[post.profiles?.id] ?? 0;
-        score += influence * 2
-        return { ...post, _score: score };
-      });
-
-      // 7. Sort by score (descending), then by recency
-      scoredPosts.sort((a, b) => b._score - a._score);
-
-      setPosts(scoredPosts);
-      setLoading(false);
-    } catch (err) {
-      console.error('💥 Unexpected error:', err);
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchPosts();
-  }, []);
+  const { 
+    data: posts = [], 
+    isLoading: loading, 
+    error,
+    refetch,
+    isRefetching: refetching 
+  } = useGetAllPosts();
 
   const onRefresh = useCallback(() => {
-    setRefreshing(true);
-    fetchPosts()
-      .then(() => setRefreshing(false))
-      .catch(() => setRefreshing(false));
-  }, []);
+    refetch();
+  }, [refetch]);
 
   useEffect(() => {
     const unsubscribe = navigation.addListener('tabPress', (e) => {
@@ -357,6 +264,16 @@ export default function TabOneScreen() {
       </View>
     );
   }
+  if (error) {
+    return (
+      <View style={styles.center}>
+        <Text style={{ color: 'white' }}>Error loading posts</Text>
+        <Pressable onPress={() => refetch()} style={{ marginTop: 10 }}>
+          <Text style={{ color: '#8900b9' }}>Retry</Text>
+        </Pressable>
+      </View>
+    );
+  }
 
   if (!posts.length) {
     return (
@@ -376,7 +293,12 @@ export default function TabOneScreen() {
             contentContainerStyle={{ paddingTop: 110, paddingBottom: 120, alignItems: 'center' }}
             showsVerticalScrollIndicator={false}
             refreshControl={
-              <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+                <RefreshControl 
+                  refreshing={refetching} 
+                  onRefresh={onRefresh}
+                  tintColor={Colors.light.tint}
+                  progressViewOffset={110}
+                />
             }
           >
 
@@ -384,7 +306,7 @@ export default function TabOneScreen() {
               <Post
                 key={post.id}
                 post={post}
-                avatarSize={46}
+                avatarSize={32}
                 usernameFontSize={22}
                 onReport={() => handleReportPost(post)}
                 isSnatchCircle={!!post.is_close_friends}
@@ -432,9 +354,9 @@ export default function TabOneScreen() {
                 <Text style={{ color: colors.text, fontSize: 20, textAlign: 'center', fontWeight: '600', marginBottom: 24 }}>
                   Would you like to add any additional details?
                 </Text>
-                <View style={{ backgroundColor: colors.card, width: '92%', alignSelf: 'center', borderRadius: 16, height: '70%', padding: 10, paddingBottom: 0 }}>
-                  <TextInput value={additionalReason} onChangeText={setAdditionalReason} placeholder='Optional details' textAlignVertical='top' placeholderTextColor={colors.cardElement} multiline style={{ height: 200, color: colors.text }} />
-                  <Text style={{ alignSelf: "flex-end", marginRight: 8, color: additionalReason.length <= 50 ? colors.cardElement : 'red' }}>{additionalReason.length}/50</Text>
+                <View style={{ backgroundColor: colors.card, width: '92%', alignSelf: 'center', borderRadius: 16, height: '64%', padding: 10, paddingBottom: 0 }}>
+                  <TextInput value={additionalReason} onChangeText={setAdditionalReason} placeholder='Optional details' textAlignVertical='top' placeholderTextColor={colors.cardElement} style={{ height: 32, color: colors.text }} />
+                  <Text style={{ position: 'absolute',bottom: 16,right: 16, marginRight: 8, color: additionalReason.length <= 50 ? colors.cardElement : 'red' }}>{additionalReason.length}/50</Text>
                 </View>
                 <Pressable style={{ alignSelf: "flex-end", marginRight: 20, top: 32 }} onPress={handleSendReport}>
                   <Text style={{ color: 'red', fontWeight: '600', fontSize: 16 }}>Send Report</Text>

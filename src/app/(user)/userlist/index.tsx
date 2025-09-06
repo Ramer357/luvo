@@ -1,4 +1,4 @@
-import { Animated, FlatList, Image, Pressable, StyleSheet, TextInput } from 'react-native';
+import { Animated, FlatList, Image, Pressable, ScrollView, StyleSheet, TextInput } from 'react-native';
 
 import EditScreenInfo from '@/components/EditScreenInfo';
 import { Text, View } from '@/components/Themed';
@@ -16,11 +16,20 @@ import * as Haptic from 'expo-haptics';
 import { useRemoveFriend } from '@/api/close-friends';
 import { supabase } from '@/lib/supabase';
 import { NotificationHelpers } from '@/api/notificationAPI';
+import { useGetAllPosts } from '@/api/posts';
+import Post from '@/components/Post';
+import { LinearGradient } from 'expo-linear-gradient';
 
-type Profile = Tables<'profiles'>;
+type ShortProfile = {
+  id: string,
+  username: string,
+  avatar_url: string | null,
+};
 type User = {
-  item: Profile
+  item: ShortProfile
 }
+type PostType = Tables<'posts'>;
+type PostWithProfile = PostType&{profiles: ShortProfile};
 
 export default function FriendList() {
 
@@ -40,8 +49,12 @@ export default function FriendList() {
 
   const filteredUsers = users?.filter(user => user.id !== session?.user.id) ?? [];
   const [debouncedSearch, setDebouncedSearch] = useState(search);
+  const [activeTab, setActiveTab] = useState<'explore' | 'tags' | 'trending' | 'sales' >('tags');
+  const [tabsVisible, setTabsVisible] = useState<boolean>(true);
+  const [activeStyle, setActiveStyle] = useState<string | null>(null);
   const filteredUsersBySearch = filteredUsers.filter((item) => item.username.toLowerCase().includes(debouncedSearch.toLowerCase().trim()));
   const [isFollowing, setIsFollowing] = useState<boolean>(false);
+  const [posts, setPosts] = useState<PostWithProfile[]>([]);
 
   const [bothFollow, setBothFollow] = useState<boolean>(false);
 
@@ -53,6 +66,41 @@ export default function FriendList() {
 
   const { data: myFollowing } = useGetFollowingListById(session?.user.id ?? '');
   const myFollowingIds = myFollowing?.map(f => f.following_id) ?? [];
+
+  const styleCategories = [
+      { emoji: '👔', style: 'Business', color: '#3B82F6' },
+      { emoji: '👗', style: 'Classy', color: '#ffb700' },
+      { emoji: '👟', style: 'Casual', color: '#10B981' },
+      { emoji: '🔥', style: 'Streetwear', color: '#343434' },
+      { emoji: '🌟', style: 'Glam', color: '#8B5CF6' },
+      { emoji: '🎨', style: 'Artistic', color: '#EF4444' },
+      { emoji: '🏖️', style: 'Beach', color: '#06B6D4' },
+      { emoji: '🎭', style: 'Vintage', color: '#84CC16' },
+      { emoji: '🌸', style: 'Soft', color: '#F472B6' },
+      { emoji: '🖤', style: 'Gothic', color: '#1F2937' },
+      { emoji: '☀️', style: 'Summer', color: '#FBBF24' }
+];
+
+  const {data: postsQuery} = useGetAllPosts();
+
+  useEffect(() => {
+    if (postsQuery) {
+      // Transform postsQuery to match the expected PostWithProfile type
+      setPosts(
+        postsQuery.map((post: PostWithProfile) => ({
+          ...post,
+          profiles: {
+            id: post.profiles.id ?? '',
+            avatar_url: post.profiles.avatar_url ?? null,
+            username: post.profiles.username ?? '',
+          }
+        }))
+      );
+    } else {
+      setPosts([]);
+    }
+
+  }, [postsQuery]);
 
   useEffect(() => {
     const handler = setTimeout(() => {
@@ -76,19 +124,26 @@ export default function FriendList() {
     .slice(0, 50);
 
   return (
-    <View style={{ ...styles.container, backgroundColor: colors.background }}>
+    <ScrollView scrollEnabled={tabsVisible} style={{ ...styles.container, backgroundColor: colors.background }} contentContainerStyle={{paddingBottom: 110}} >
       <Stack.Screen options={
         {
           headerSearchBarOptions: {
             placeholder: "Search",
+            hideWhenScrolling: true,
+            onFocus(){
+              setTabsVisible(false);
+            },
+            onBlur(){
+              setTabsVisible(true);
+            },
             onChangeText(e) {
               setSearch(e.nativeEvent.text);
             },
           },
-          headerLargeTitle: false,
+          headerLargeTitle: true,
           headerTitle: 'Discover',
           headerStyle: {
-            backgroundColor: 'transparent'
+            backgroundColor: colors.background,
           }
         }} />
 
@@ -103,30 +158,100 @@ export default function FriendList() {
           contentContainerStyle={{ gap: 15, marginTop: 20, marginLeft: 5 }}
         />
       )}
-
-      <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 99, marginRight:17, backgroundColor:'transparent'}}>
-        {['Explore', 'Tags', 'Trending','Sales', ].map((label) => (
-          <Pressable
-            key={label}
-            style={{
-              flex: 1,
-              alignItems: 'center',
-              paddingVertical: 7,
-              marginHorizontal: 4,
-              backgroundColor: 'rgba(106, 0, 205, 1)',
-              borderRadius: 56,
-            }}
-            onPress={() => {
-              // TODO: handle navigation or filtering for each section
-              // Example: setActiveSection(label)
-            }}
-          >
-            <Text style={{ color: colors.text, fontSize: 13, fontWeight: "600" }}>
-              {label}
-            </Text>
-          </Pressable>
-        ))}
-      </View>
+      {tabsVisible && (
+        <>
+          <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 168, marginRight:17, backgroundColor:'transparent'}}>
+            {['Explore', 'Tags', 'Trending','Sales', ].map((label : string) => (
+              <Pressable
+                key={label}
+                style={{
+                  flex: 1,
+                  alignItems: 'center',
+                  paddingVertical: 7,
+                  marginHorizontal: 4,
+                  backgroundColor: activeTab === label.toLowerCase() ? 'rgba(106, 0, 205, 1)' : 'rgba(106, 0, 205, 0.5)',
+                  borderRadius: 56,
+                }}
+                onPress={() => {
+                  setActiveTab(label.toLowerCase() as 'explore' | 'tags' | 'trending' | 'sales');
+                }}
+              >
+                <Text style={{ color: colors.text, fontSize: 13, fontWeight: "600" }}>
+                  {label}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+          {activeTab === 'tags' && (
+            <>
+              <View style={styles.categoriesSection}>
+                <Text style={[styles.sectionTitle, { color: colors.text }]}>
+                  🎨 Browse by Style
+                </Text>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+              {styleCategories.map((category) => (
+                <Pressable
+                  key={category.style}
+                  style={[
+                    styles.categoryCard,
+                    {
+                      borderColor: category.color,
+                      borderWidth: 2,
+                      // Add subtle background glow when selected
+                      backgroundColor: activeStyle === category.style 
+                        ? `${category.color}20` // 20% opacity of the color
+                        : 'rgba(255, 255, 255, 0.05)',
+                    }
+                  ]}
+                  onPress={() => {
+                    setActiveStyle(activeStyle === category.style ? null : category.style);
+                    Haptic.impactAsync(Haptic.ImpactFeedbackStyle.Light);
+                  }}
+                >
+                  {activeStyle === category.style ? (
+                    <LinearGradient
+                      colors={[category.color, `${category.color}60`]}
+                      start={{ x: 0, y: 0 }}
+                      end={{ x: 1, y: 1 }}
+                      style={styles.categoryGradient}
+                    >
+                      <Text style={styles.categoryEmoji}>{category.emoji}</Text>
+                      <Text style={[styles.categoryName, { color: 'white' }]}>
+                        {category.style}
+                      </Text>
+                      
+                      <View style={styles.selectedIndicator}>
+                        <AntDesign name="check" size={12} color="white" />
+                      </View>
+                    </LinearGradient>
+                  ) : (
+                    <View style={styles.categoryContent}>
+                      <Text style={styles.categoryEmoji}>{category.emoji}</Text>
+                      <Text style={[styles.categoryName, { color: 'white' }]}>
+                        {category.style}
+                      </Text>
+                    </View>
+                  )}
+                </Pressable>
+              ))}
+                </ScrollView>
+              </View>
+              {activeStyle && posts.map((post: PostWithProfile) => {
+                if(post.styles?.includes(activeStyle))
+                return (
+                  <Post
+                    key={post.id}
+                    post={post}
+                    avatarSize={46}
+                    usernameFontSize={22}
+                    isSnatchCircle={!!post.is_close_friends}
+                  />
+                )
+                })}
+            </>
+          )}
+        </>
+      )}
 
       <View style={{ marginTop: 20, backgroundColor: 'transparent', }}>
         {!debouncedSearch.trim() && recommendedUsers.length > 0 && (
@@ -211,7 +336,7 @@ export default function FriendList() {
           </View>
         )}
       </View>
-    </View>
+    </ScrollView>
   );
 }
 
@@ -237,5 +362,217 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     width: '95%',
     justifyContent: 'space-between'
+  },
+sectionTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    marginLeft: 5,
+    marginBottom: 12,
+    marginTop: 20,
+  },
+
+  // Categories
+categoriesSection: {
+  marginTop: 20,
+  backgroundColor: 'transparent',
+  paddingHorizontal: 5,
+},
+  categoryCard: {
+    width: 90,
+    height: 90,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 16,
+    marginLeft: 5,
+    marginBottom: 8,
+    // Enhanced shadow
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.25,
+    shadowRadius: 12,
+    elevation: 10,
+    // Background for unselected state
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+  },
+  
+  categoryGradient: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    position: 'relative',
+  },
+  
+  // Add this new style for non-selected content
+  categoryContent: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'transparent',
+  },
+  
+  categoryEmoji: {
+    fontSize: 32,
+    marginBottom: 8,
+    textShadowColor: 'rgba(0, 0, 0, 0.4)',
+    textShadowOffset: { width: 1, height: 2 },
+    textShadowRadius: 3,
+  },
+  
+  categoryName: {
+    fontSize: 12,
+    fontWeight: '700',
+    textAlign: 'center',
+    letterSpacing: 0.3,
+    textShadowColor: 'rgba(0, 0, 0, 0.6)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 2,
+    // Color will be set conditionally in the component
+  },
+  
+  selectedIndicator: {
+    position: 'absolute',
+    top: 6,
+    right: 6,
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: 'rgba(255, 255, 255, 0.3)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: 'white',
+  },
+
+  // Trending outfits
+  trendingSection: {
+    marginTop: 20,
+    backgroundColor: 'transparent',
+  },
+  outfitGrid: {
+    paddingHorizontal: 5,
+  },
+  outfitCard: {
+    flex: 1,
+    margin: 4,
+    borderRadius: 12,
+    overflow: 'hidden',
+  },
+  outfitImage: {
+    width: '100%',
+    height: 180,
+  },
+  outfitOverlay: {
+    position: 'absolute',
+    bottom: 8,
+    right: 8,
+    backgroundColor: 'rgba(0,0,0,0.7)',
+    borderRadius: 12,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+  outfitLikes: {
+    color: 'white',
+    fontSize: 12,
+    fontWeight: '600',
+  },
+
+  // Tags
+  tagsSection: {
+    marginTop: 20,
+    backgroundColor: 'transparent',
+  },
+  tagsGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    paddingHorizontal: 5,
+  },
+  tagChip: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  tagText: {
+    color: 'white',
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  tagCount: {
+    color: 'rgba(255,255,255,0.8)',
+    fontSize: 10,
+  },
+
+  // Challenge card
+  challengeCard: {
+    marginHorizontal: 5,
+    marginTop: 20,
+    borderRadius: 16,
+    overflow: 'hidden',
+  },
+  challengeContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 16,
+    backgroundColor: 'transparent',
+  },
+  challengeEmoji: {
+    fontSize: 32,
+    marginRight: 12,
+  },
+  challengeText: {
+    flex: 1,
+    backgroundColor: 'transparent',
+  },
+  challengeTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    marginBottom: 4,
+  },
+  challengeDesc: {
+    fontSize: 14,
+    opacity: 0.8,
+  },
+  challengeBtn: {
+    backgroundColor: '#8900b9',
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 12,
+  },
+  challengeBtnText: {
+    color: 'white',
+    fontSize: 14,
+    fontWeight: '600',
+  },
+
+  // Search suggestions
+  searchSuggestions: {
+    marginTop: 20,
+    backgroundColor: 'transparent',
+  },
+  suggestionsGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    paddingHorizontal: 5,
+  },
+  suggestionChip: {
+    backgroundColor: 'rgba(255,255,255,0.1)',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.2)',
+  },
+  suggestionText: {
+    color: 'white',
+    fontSize: 12,
   },
 });

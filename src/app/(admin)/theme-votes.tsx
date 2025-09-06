@@ -23,8 +23,11 @@ import Toast from 'react-native-toast-message';
 
 const { width } = Dimensions.get('window');
 
-type ThemeVote = Tables<'theme_votes'>;
-
+type ThemeVote = {
+  theme_id: string,
+  vote_count: number,
+  emoji: string | null,
+};
 const THEME_NAMES: { [key: string]: string } = {
   'streetwear': 'Streetwear',
   'vintage': 'Vintage Vibes', 
