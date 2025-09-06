@@ -19,6 +19,8 @@ import LottieView from 'lottie-react-native';
 import Colors from '@/constants/Colors';
 import { NotificationHelpers, NotificationService } from '@/api/notificationAPI';
 import { router } from 'expo-router';
+import { Share, Linking } from 'react-native';
+import * as Clipboard from 'expo-clipboard';
 
 
 type Post = Tables<'posts'>;
@@ -64,6 +66,194 @@ function formatCount(n: number): string {
   if (n < 1_000_000) return (n / 1000).toFixed(n % 1000 === 0 ? 0 : 1) + 'K';
   return (n / 1_000_000).toFixed(n % 1_000_000 === 0 ? 0 : 1) + 'M';
 }
+
+  const getTypeColor = (type: string) => {
+    switch (type) {
+      case 'top': return '#FF6B6B';
+      case 'bottom': return '#4ECDC4';
+      case 'shoes': return '#45B7D1';
+      case 'other': return '#FFA07A';
+      default: return 'rgba(106, 0, 205, 1)';
+    }
+  };
+
+
+// Add this component after the OutfitPartsInlineMenu component
+const ProductDetailsModal = ({
+  visible,
+  onClose,
+  product
+}: {
+  visible: boolean;
+  onClose: () => void;
+  product: any;
+}) => {
+  const [copied, setCopied] = useState(false);
+
+  const handleCopyLink = async () => {
+    if (product?.link) {
+      await Clipboard.setStringAsync(product.link);
+      setCopied(true);
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      setTimeout(() => setCopied(false), 2000);
+    }
+  };
+
+  const handleShare = async () => {
+    try {
+      await Share.share({
+        message: `Check out this ${product?.title || 'item'}: ${product?.link || ''}`,
+        url: product?.link,
+        title: product?.title,
+      });
+    } catch (error) {
+      console.error('Error sharing:', error);
+    }
+  };
+
+  const handleBuyNow = () => {
+    if (product?.link) {
+      Linking.openURL(product.link);
+    }
+  };
+
+  if (!visible || !product) return null;
+
+  return (
+    <Modal
+      visible={visible}
+      transparent
+      animationType="slide"
+      onRequestClose={onClose}
+      statusBarTranslucent={true}
+    >
+      <Pressable style={styles.productModalOverlay} onPress={onClose}>
+        <Animated.View 
+          style={styles.productModalContainer}
+          entering={FadeInUp.springify()}
+          exiting={FadeOutDown.duration(200)}
+        >
+          <BlurView intensity={30} tint="dark" style={styles.productModalBlur}>
+            <LinearGradient
+              colors={[
+                'rgba(137, 0, 185, 0.4)',
+                'rgba(255, 255, 255, 0.1)',
+                'rgba(0, 0, 0, 0.3)'
+              ]}
+              style={StyleSheet.absoluteFill}
+            />
+            
+            {/* Header */}
+            <View style={styles.productModalHeader}>
+              <Text style={styles.productModalTitle}>Product Details</Text>
+              <Pressable onPress={onClose} style={styles.productModalClose}>
+                <Ionicons name="close" size={24} color="white" />
+              </Pressable>
+            </View>
+
+            <ScrollView style={styles.productModalContent} showsVerticalScrollIndicator={false}>
+              {/* Product Image */}
+              {product.image && (
+                <View style={styles.productImageContainer}>
+                  <Image
+                    source={{ uri: product.image }}
+                    style={styles.productModalImage}
+                    resizeMode="cover"
+                  />
+                </View>
+              )}
+
+              {/* Product Info */}
+              <View style={styles.productInfo}>
+                <Text style={styles.productTitle}>{product.title || 'Untitled Item'}</Text>
+                
+                {product.brand && (
+                  <View style={styles.productBrandContainer}>
+                    <MaterialCommunityIcons name="store" size={16} color="white" />
+                    <Text style={styles.productBrand}>{product.brand}</Text>
+                  </View>
+                )}
+
+                {/* Product Type Tag */}
+                <View style={styles.productTypeContainer}>
+                  <View style={[styles.productTypeTag, { backgroundColor: getTypeColor(guessType(product.title)) }]}>
+                    <Text style={styles.productTypeText}>{product.type || 'other'}</Text>
+                  </View>
+                </View>
+
+                {/* Product Description */}
+                <View style={styles.productDescription}>
+                  <Text style={styles.productDescriptionTitle}>Details</Text>
+                  <Text style={styles.productDescriptionText}>
+                    {product.description || 'A stylish piece from your favorite outfit collection.'}
+                  </Text>
+                </View>
+
+                {/* Additional Tags */}
+                <View style={styles.productTags}>
+                  <Text style={styles.productTagsTitle}>Tags</Text>
+                  <View style={styles.productTagsContainer}>
+                    <View style={styles.productTag}>
+                      <Text style={styles.productTagText}>#{product.type || 'fashion'}</Text>
+                    </View>
+                    <View style={styles.productTag}>
+                      <Text style={styles.productTagText}>#outfit</Text>
+                    </View>
+                    <View style={styles.productTag}>
+                      <Text style={styles.productTagText}>#style</Text>
+                    </View>
+                    {product.brand && (
+                      <View style={styles.productTag}>
+                        <Text style={styles.productTagText}>#{product.brand.toLowerCase()}</Text>
+                      </View>
+                    )}
+                  </View>
+                </View>
+              </View>
+            </ScrollView>
+
+            {/* Action Buttons */}
+            <View style={styles.productModalActions}>
+              {/* Share and Copy Row */}
+              <View style={styles.productActionRow}>
+                <Pressable onPress={handleShare} style={styles.productActionButton}>
+                  <Feather name="share" size={20} color="white" />
+                  <Text style={styles.productActionText}>Share</Text>
+                </Pressable>
+
+                <Pressable onPress={handleCopyLink} style={styles.productActionButton}>
+                  <MaterialCommunityIcons 
+                    name={copied ? "check" : "content-copy"} 
+                    size={20} 
+                    color={copied ? "#4CAF50" : "white"} 
+                  />
+                  <Text style={[styles.productActionText, { color: copied ? "#4CAF50" : "white" }]}>
+                    {copied ? "Copied!" : "Copy Link"}
+                  </Text>
+                </Pressable>
+              </View>
+
+              {/* Buy Now Button */}
+              {product.link && (
+                <Pressable onPress={handleBuyNow} style={styles.buyNowButton}>
+                  <LinearGradient
+                    colors={['#8900b9', '#d946ef']}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 0 }}
+                    style={styles.buyNowGradient}
+                  >
+                    <MaterialCommunityIcons name="shopping" size={24} color="white" />
+                    <Text style={styles.buyNowText}>Buy Now</Text>
+                  </LinearGradient>
+                </Pressable>
+              )}
+            </View>
+          </BlurView>
+        </Animated.View>
+      </Pressable>
+    </Modal>
+  );
+};
 
 // Skeleton Loader Component
 const PostSkeleton = () => {
@@ -290,17 +480,6 @@ function guessType(title: string) {
   if (t.includes('shirt') || t.includes('tee') || t.includes('top') || t.includes('hoodie') || t.includes('jacket') || t.includes('short-sleeved')) return 'top';
   return 'other';
 }
-function extractNameFromLink(link: string) {
-  try {
-    const url = new URL(link);
-    const parts = url.pathname.split('/');
-    let name = parts[parts.length - 1] || link;
-    name = decodeURIComponent(name.replace(/[-_]/g, ' ')).split('.')[0];
-    return name;
-  } catch {
-    return link;
-  }
-}
 
 function extractBrandFromLink(link: string) {
   try {
@@ -330,35 +509,55 @@ const OutfitPartsInlineMenu = ({
   showOutfitPartsMenu,
   outfitParts,
   closeOutfitPartsMenu,
-  post
+  post,
+  setSelectedProduct,
+  setShowProductDetails
 }: {
   menuHeight: any;
   menuOpacity: any;
   showOutfitPartsMenu: boolean;
   outfitParts: any[];
   closeOutfitPartsMenu: () => void;
-  post: PostWithProfile,
+  post: PostWithProfile;
+  setSelectedProduct: (product: any) => void;
+  setShowProductDetails: (show: boolean) => void;
 }) => {
   const animatedStyle = useAnimatedStyle(() => ({
     height: menuHeight.value,
     opacity: menuOpacity.value,
   }));
+
   if (!showOutfitPartsMenu) return null;
 
   return (
     <Animated.View style={[styles.inlineMenuContainer, animatedStyle]}>
-      <BlurView intensity={25} tint="dark" style={styles.inlineMenuBlur}>
+      <BlurView intensity={35} tint="dark" style={styles.inlineMenuBlur}>
         <LinearGradient
           colors={[
-            'rgba(137, 0, 185, 0.3)',
-            'rgba(255, 255, 255, 0.1)',
-            'rgba(0, 0, 0, 0.2)'
+            'rgba(137, 0, 185, 0.4)',
+            'rgba(255, 255, 255, 0.15)',
+            'rgba(0, 0, 0, 0.3)'
           ]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
           style={StyleSheet.absoluteFill}
         />
         
+        {/* Subtle border overlay */}
+        <View style={[StyleSheet.absoluteFill, {
+          borderRadius: 20,
+          borderWidth: 1,
+          borderColor: 'rgba(255, 255, 255, 0.25)',
+        }]} />
+        
         <View style={styles.inlineMenuHeader}>
-          <Text style={styles.inlineMenuTitle}>Outfit Parts</Text>
+          <View style={styles.menuHeaderLeft}>
+            <MaterialCommunityIcons name="hanger" size={20} color="white" />
+            <Text style={styles.inlineMenuTitle}>Outfit Parts</Text>
+            <View style={styles.partsBadge}>
+              <Text style={styles.partsBadgeText}>{outfitParts.length}</Text>
+            </View>
+          </View>
           <Pressable onPress={closeOutfitPartsMenu} style={styles.inlineMenuClose}>
             <Ionicons name="close" size={20} color="white" />
           </Pressable>
@@ -369,6 +568,9 @@ const OutfitPartsInlineMenu = ({
           showsHorizontalScrollIndicator={false}
           style={styles.inlineMenuScroll}
           contentContainerStyle={styles.inlineMenuContent}
+          decelerationRate="fast"
+          snapToInterval={168} // Width of item + gap
+          snapToAlignment="start"
         >
           {outfitParts.map((part, index) => (
             <Animated.View
@@ -376,39 +578,76 @@ const OutfitPartsInlineMenu = ({
               style={styles.inlinePartItem}
               entering={FadeInUp.delay(index * 100).springify()}
             >
-              <View style={styles.inlinePartContent}>
-                <Image 
-                  source={{uri: part.image}}
-                  style={{width: 100, aspectRatio: 1}}
-                />
-                <Text style={styles.inlinePartName} numberOfLines={2}>
-                  {part.title || `Item ${index + 1}`}
-                </Text>
-                {/* {part.brand && (
-                  <Text style={styles.inlinePartBrand} numberOfLines={1}>
-                    {part.brand}
+              <Pressable
+                style={styles.inlinePartContent}
+                onPress={() => {
+                  setSelectedProduct(part);
+                  setShowProductDetails(true);
+                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                }}
+              >
+                <View style={styles.partImageContainer}>
+                  {part.image ? (
+                    <Image 
+                      source={{ uri: part.image }}
+                      style={styles.partImage}
+                      resizeMode="cover"
+                    />
+                  ) : (
+                    <View style={styles.placeholderImage}>
+                      <MaterialCommunityIcons name="tshirt-crew" size={40} color="rgba(255,255,255,0.5)" />
+                    </View>
+                  )}
+                  
+                  {/* Product type badge */}
+                  <View style={[styles.typeBadge, { backgroundColor: getTypeColor(part.type) }]}>
+                    <Text style={styles.typeBadgeText}>{part.type}</Text>
+                  </View>
+                </View>
+
+                <View style={styles.partInfo}>
+                  <Text style={styles.inlinePartName} numberOfLines={2}>
+                    {part.title || `Item ${index + 1}`}
                   </Text>
-                )}
-                {part.price && (
-                  <Text style={styles.inlinePartPrice}>${part.price}</Text>
-                )} */}
-                {part.link && (
-                  <Pressable
-                    style={styles.inlinePartButton}
-                    onPress={() => {
-                      console.log('Opening link:', part.link);
-                    }}
-                  >
-                    <Entypo name="link" size={14} color="white" />
+                  
+                  {part.brand && (
+                    <View style={styles.brandContainer}>
+                      <MaterialCommunityIcons name="store" size={12} color="rgba(255,255,255,0.7)" />
+                      <Text style={styles.inlinePartBrand} numberOfLines={1}>
+                        {part.brand}
+                      </Text>
+                    </View>
+                  )}
+                </View>
+
+                {/* Action buttons */}
+                <View style={styles.partActions}>
+                  {part.link && (
+                    <Pressable
+                      style={styles.linkButton}
+                      onPress={(e) => {
+                        e.stopPropagation();
+                        Linking.openURL(part.link);
+                        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+                      }}
+                    >
+                      <Entypo name="link" size={16} color="white" />
+                    </Pressable>
+                  )}
+                  
+                  <Pressable style={styles.viewButton}>
+                    <MaterialCommunityIcons name="eye" size={16} color="white" />
                   </Pressable>
-                )}
-              </View>
+                </View>
+              </Pressable>
             </Animated.View>
           ))}
           
           {outfitParts.length === 0 && (
             <View style={styles.inlineMenuEmpty}>
+              <MaterialCommunityIcons name="hanger" size={48} color="rgba(255,255,255,0.3)" />
               <Text style={styles.inlineMenuEmptyText}>No outfit parts available</Text>
+              <Text style={styles.inlineMenuEmptySubtext}>Add product links to your post</Text>
             </View>
           )}
         </ScrollView>
@@ -416,8 +655,6 @@ const OutfitPartsInlineMenu = ({
     </Animated.View>
   );
 };
-
-
 
 const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false, onReport = () => { return; }, onLikeAnimations }: PostProps) => {
   const { session } = useAuth();
@@ -434,6 +671,8 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false, onRe
 
   const [isZoomingState, setIsZoomingState] = useState(false);
 
+  const [showProductDetails, setShowProductDetails] = useState(false);
+  const [selectedProduct, setSelectedProduct] = useState<any>(null);
 
   const [showLikesModal, setShowLikesModal] = useState(false);
   const [showReactionsModal, setShowReactionsModal] = useState(false);
@@ -466,7 +705,6 @@ const menuHeight = useSharedValue(0);
 const menuOpacity = useSharedValue(0);
 
 const openOutfitPartsMenu = () => {
-  console.log('🚀 Opening outfit parts menu');
   
   // Parse the product links to get outfit parts
     const productLinks = Array.isArray(post.product_link)
@@ -1640,7 +1878,14 @@ const closeOutfitPartsMenu = () => {
         showOutfitPartsMenu={showOutfitPartsMenu}
         outfitParts={outfitParts}
         closeOutfitPartsMenu={closeOutfitPartsMenu}
+        setSelectedProduct={setSelectedProduct}
+        setShowProductDetails={setShowProductDetails}
         post={post}
+      />
+      <ProductDetailsModal
+        visible={showProductDetails}
+        onClose={() => setShowProductDetails(false)}
+        product={selectedProduct}
       />
     </Animated.View>
 
@@ -2025,13 +2270,14 @@ const styles = StyleSheet.create({
 inlineMenuContainer: {
     width: 350,
     alignSelf: 'center',
-    borderRadius: 20,
+    marginTop: 8,
+    borderRadius: 24,
     overflow: 'hidden',
     shadowColor: '#8900b9',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 8,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.4,
+    shadowRadius: 16,
+    elevation: 12,
   },
   inlineMenuBlur: {
     flex: 1,
@@ -2041,81 +2287,363 @@ inlineMenuContainer: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingTop: 12,
-    paddingBottom: 8,
+    paddingHorizontal: 20,
+    paddingTop: 16,
+    paddingBottom: 12,
+  },
+  menuHeaderLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
   },
   inlineMenuTitle: {
     color: 'white',
-    fontSize: 16,
-    fontWeight: 'bold',
+    fontSize: 18,
+    fontWeight: '700',
+    letterSpacing: 0.5,
+  },
+  partsBadge: {
+    backgroundColor: 'rgba(137, 0, 185, 0.8)',
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 12,
+    marginLeft: 4,
+  },
+  partsBadgeText: {
+    color: 'white',
+    fontSize: 12,
+    fontWeight: '600',
   },
   inlineMenuClose: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: 'rgba(255, 255, 255, 0.15)',
     alignItems: 'center',
     justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.2)',
   },
   inlineMenuScroll: {
     flex: 1,
   },
   inlineMenuContent: {
-    paddingHorizontal: 16,
-    paddingBottom: 12,
-    gap: 12,
+    paddingHorizontal: 20,
+    paddingBottom: 20,
+    gap: 16,
   },
   inlinePartItem: {
-    width: 150,
-    height: 200,
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
-    borderRadius: 12,
-    padding: 12,
+    width: 152,
+    height: 176,
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    borderRadius: 16,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.1)',
+    borderColor: 'rgba(255, 255, 255, 0.15)',
+    overflow: 'hidden',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.2,
+    shadowRadius: 8,
+    elevation: 4,
   },
   inlinePartContent: {
-    gap: 6,
+    flex: 1,
+    padding: 12,
+  },
+  partImageContainer: {
+    position: 'relative',
+    width: '100%',
+    height: 120,
+    borderRadius: 12,
+    overflow: 'hidden',
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    marginBottom: 12,
+  },
+  partImage: {
+    width: '100%',
+    height: '100%',
+  },
+  placeholderImage: {
+    width: '100%',
+    height: '100%',
     alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+  },
+  typeBadge: {
+    position: 'absolute',
+    top: 8,
+    right: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 8,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.3,
+    shadowRadius: 4,
+    elevation: 4,
+  },
+  typeBadgeText: {
+    color: 'white',
+    fontSize: 10,
+    fontWeight: '700',
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+  },
+  partInfo: {
+    flex: 1,
+    gap: 6,
+    marginBottom: 12,
   },
   inlinePartName: {
     color: 'white',
     fontSize: 14,
     fontWeight: '600',
-    textAlign: 'center',
+    lineHeight: 18,
+  },
+  brandContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
   },
   inlinePartBrand: {
-    color: 'rgba(255, 255, 255, 0.8)',
+    color: 'rgba(255, 255, 255, 0.7)',
     fontSize: 12,
-    textAlign: 'center',
+    fontWeight: '500',
   },
-  inlinePartPrice: {
-    color: '#8900b9',
-    fontSize: 14,
-    fontWeight: 'bold',
-    textAlign: 'center',
+  partActions: {
+    flexDirection: 'row',
+    gap: 8,
+    justifyContent: 'flex-end',
+    bottom: 16,
   },
-  inlinePartButton: {
+  linkButton: {
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: 'rgba(137, 0, 185, 0.6)',
+    backgroundColor: 'rgba(137, 0, 185, 0.7)',
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 4,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.2)',
+    shadowColor: '#8900b9',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.4,
+    shadowRadius: 4,
+    elevation: 4,
+  },
+  viewButton: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: 'rgba(255, 255, 255, 0.15)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.2)',
   },
   inlineMenuEmpty: {
-    width: 200,
+    width: 280,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 20,
+    paddingVertical: 40,
+    paddingHorizontal: 20,
   },
   inlineMenuEmptyText: {
-    color: 'rgba(255, 255, 255, 0.6)',
+    color: 'rgba(255, 255, 255, 0.8)',
+    fontSize: 16,
+    fontWeight: '600',
+    textAlign: 'center',
+    marginTop: 12,
+  },
+  inlineMenuEmptySubtext: {
+    color: 'rgba(255, 255, 255, 0.5)',
     fontSize: 14,
     textAlign: 'center',
+    marginTop: 4,
   },
+productModalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.7)',
+    justifyContent: 'flex-end',
+  },
+  productModalContainer: {
+    height: '85%',
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    overflow: 'hidden',
+    shadowColor: '#8900b9',
+    shadowOffset: { width: 0, height: -4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 16,
+    elevation: 12,
+  },
+  productModalBlur: {
+    flex: 1,
+  },
+  productModalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    padding: 20,
+    paddingTop: 30,
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(255, 255, 255, 0.1)',
+  },
+  productModalTitle: {
+    color: 'white',
+    fontSize: 22,
+    fontWeight: 'bold',
+  },
+  productModalClose: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  productModalContent: {
+    flex: 1,
+    paddingHorizontal: 20,
+  },
+  productImageContainer: {
+    height: 300,
+    borderRadius: 20,
+    overflow: 'hidden',
+    marginBottom: 24,
+    position: 'relative',
+  },
+  productModalImage: {
+    width: '100%',
+    height: '100%',
+  },
+  productInfo: {
+    gap: 16,
+  },
+  productTitle: {
+    color: 'white',
+    fontSize: 24,
+    fontWeight: 'bold',
+    lineHeight: 30,
+  },
+  productBrandContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  productBrand: {
+    color: 'rgba(255, 255, 255, 0.8)',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  productTypeContainer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+  },
+  productTypeTag: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 16,
+    marginRight: 8,
+  },
+  productTypeText: {
+    color: 'white',
+    fontSize: 14,
+    fontWeight: '600',
+    textTransform: 'capitalize',
+  },
+  productDescription: {
+    gap: 8,
+  },
+  productDescriptionTitle: {
+    color: 'white',
+    fontSize: 18,
+    fontWeight: 'bold',
+  },
+  productDescriptionText: {
+    color: 'rgba(255, 255, 255, 0.8)',
+    fontSize: 16,
+    lineHeight: 24,
+  },
+  productTags: {
+    gap: 12,
+  },
+  productTagsTitle: {
+    color: 'white',
+    fontSize: 18,
+    fontWeight: 'bold',
+  },
+  productTagsContainer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  productTag: {
+    backgroundColor: 'rgba(137, 0, 185, 0.3)',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.2)',
+  },
+  productTagText: {
+    color: 'white',
+    fontSize: 14,
+    fontWeight: '500',
+  },
+  productModalActions: {
+    padding: 20,
+    paddingTop: 16,
+    gap: 16,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255, 255, 255, 0.1)',
+  },
+  productActionRow: {
+    flexDirection: 'row',
+    gap: 16,
+  },
+  productActionButton: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    paddingVertical: 14,
+    paddingHorizontal: 20,
+    borderRadius: 16,
+    gap: 8,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.2)',
+  },
+  productActionText: {
+    color: 'white',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  buyNowButton: {
+    borderRadius: 16,
+    overflow: 'hidden',
+    shadowColor: '#8900b9',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 8,
+  },
+  buyNowGradient: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 16,
+    paddingHorizontal: 24,
+    gap: 8,
+  },
+  buyNowText: {
+    color: 'white',
+    fontSize: 18,
+    fontWeight: 'bold',
+  },
+
 });
 
 export default Post

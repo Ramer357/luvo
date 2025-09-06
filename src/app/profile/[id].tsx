@@ -238,12 +238,12 @@ export default function ProfilePage() {
 
   const handleFollowingList = () => {
     Haptic.impactAsync(Haptic.ImpactFeedbackStyle.Light);
-    router.push(`/(user)/userlist/following/${id}`);
+    router.push(`/following/${id}`);
   }
 
   const handleFollowerList = () => {
     Haptic.impactAsync(Haptic.ImpactFeedbackStyle.Light);
-    router.push(`/(user)/userlist/followers/${id}`);
+    router.push(`/followers/${id}`);
   }
 
   const colorScheme = useColorScheme();
