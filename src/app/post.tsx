@@ -19,6 +19,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { BlurView } from 'expo-blur';
 import React from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import * as Location from 'expo-location';
 
 const { width, height } = Dimensions.get('window');
 
@@ -41,6 +42,21 @@ export default function Post() {
   const [searchLoading, setSearchLoading] = useState(false);
   const [selectedStyles, setSelectedStyles] = useState<string[]>([]);
   const queryClient = useQueryClient();
+
+  const [selectedLocation, setSelectedLocation] = useState<{
+    name: string;
+    coordinates?: { latitude: number; longitude: number };
+    shortName?: string;
+  } | null>(null);
+  const [locationLoading, setLocationLoading] = useState(false);
+  const [showLocationSelector, setShowLocationSelector] = useState(false);
+  const locationOpacity = useSharedValue(0);
+  const locationScale = useSharedValue(0.8);
+
+  const locationAnimatedStyle = useAnimatedStyle(() => ({
+    opacity: locationOpacity.value,
+    transform: [{ scale: locationScale.value }],
+  }));
 
   const [lensImageUrl, setLensImageUrl] = useState('');
   const [lensResults, setLensResults] = useState<any>({});
@@ -92,13 +108,13 @@ export default function Post() {
     "hm", "h&m", "zara", "shein", "primark", "bershka", "stradivarius", "pullandbear", "massimodutti", "uniqlo",
     "nike", "adidas", "puma", "reebok", "fila", "vans", "converse", "newbalance", "ugg", "timberland",
     "gucci", "prada", "dior", "balenciaga", "burberry", "fendi", "versace", "valentino", "hermes", "saintlaurent", "ysl", "moncler", "lacoste",
-    "supreme", "offwhite", "bape", "farfetch", "footlocker", "jd", "jd sports","aboutyou",
+    "supreme", "offwhite", "bape", "farfetch", "footlocker", "jd", "jd sports", "aboutyou",
     "lululemon", "columbia",
     "levis", "dockers",
 
     // European multi-brand
     'yoox', '24s', 'flannels', 'courir', 'snipes', 'deichmann', 'otrium', 'spartoo',
-    'zalora', 'lamoda', 'vinted','capodopera12',
+    'zalora', 'lamoda', 'vinted', 'capodopera12',
 
     // Romanian fashion e-shops & marketplaces
     'fashiondays', 'answear', 'epantofi', 'ccc', 'sizeer', 'buzzsneakers', 'sportvision',
@@ -119,6 +135,10 @@ export default function Post() {
   const [showStyleSelector, setShowStyleSelector] = useState(false);
   const styleSelectorOpacity = useSharedValue(0);
   const styleSelectorScale = useSharedValue(0.8);
+
+  const [locationSuggestions, setLocationSuggestions] = useState<any[]>([]);
+  const [locationSearchQuery, setLocationSearchQuery] = useState('');
+  const [showLocationSuggestions, setShowLocationSuggestions] = useState(false);
 
   const [isScanning, setIsScanning] = useState(false);
   const scanLineY = useSharedValue(0);
@@ -523,6 +543,216 @@ export default function Post() {
     });
   };
 
+  // Add these functions before your savePostToSupabase function
+  const getCurrentLocation = async () => {
+    setLocationLoading(true);
+    try {
+      // Check if location services are enabled
+      const serviceEnabled = await Location.hasServicesEnabledAsync();
+      if (!serviceEnabled) {
+        Toast.show({
+          type: 'error',
+          text1: 'Location services disabled',
+          text2: 'Please enable location services in your device settings',
+        });
+        setLocationLoading(false);
+        return;
+      }
+
+      const { status } = await Location.requestForegroundPermissionsAsync();
+      if (status !== 'granted') {
+        Toast.show({
+          type: 'error',
+          text1: 'Permission denied',
+          text2: 'Location access is required to tag your location',
+        });
+        setLocationLoading(false);
+        return;
+      }
+
+      // Get more accurate location
+      const location = await Location.getCurrentPositionAsync({
+        accuracy: Location.Accuracy.High,
+      });
+
+      const address = await Location.reverseGeocodeAsync({
+        latitude: location.coords.latitude,
+        longitude: location.coords.longitude,
+      });
+
+      if (address.length > 0) {
+        const place = address[0];
+        // Create more detailed location name
+        const locationParts = [
+          place.name,
+          place.street,
+          place.streetNumber,
+          place.district,
+          place.city,
+          place.region,
+          place.country
+        ].filter(Boolean);
+
+        const detailedLocationName = locationParts.slice(0, 3).join(', '); // First 3 non-empty parts
+        const shortLocationName = `${place.city || place.district || place.subregion}, ${place.region || place.country}`;
+
+        setSelectedLocation({
+          name: detailedLocationName,
+          coordinates: {
+            latitude: location.coords.latitude,
+            longitude: location.coords.longitude,
+          },
+        });
+
+        Toast.show({
+          type: 'success',
+          text1: 'Location added!',
+          text2: detailedLocationName,
+        });
+      }
+    } catch (error) {
+      Toast.show({
+        type: 'error',
+        text1: 'Location error',
+        text2: 'Unable to get your current location',
+      });
+    }
+    setLocationLoading(false);
+  };
+
+  const searchLocationAutocomplete = async (query: string) => {
+    if (!query.trim() || query.length < 2) {
+      setLocationSuggestions([]);
+      setShowLocationSuggestions(false);
+      return;
+    }
+
+    try {
+      // Use Google Places API for better autocomplete (you'll need to enable this)
+      const response = await fetch(
+        `https://maps.googleapis.com/maps/api/place/autocomplete/json?input=${encodeURIComponent(query)}&key=AIzaSyDe5nUC7KKAhkysUfBB9ofQ2FKRM9rE_Qc&types=establishment|geocode`
+      );
+
+      if (response.ok) {
+        const data = await response.json();
+        if (data.predictions) {
+          setLocationSuggestions(data.predictions.slice(0, 8));
+          setShowLocationSuggestions(true);
+          return;
+        }
+      }
+    } catch (error) {
+      console.log('Google Places API failed, falling back to geocoding...');
+    }
+
+    // Fallback to Expo Location geocoding
+    try {
+      const results = await Location.geocodeAsync(query);
+      const locationPromises = results.slice(0, 5).map(async (result) => {
+        const address = await Location.reverseGeocodeAsync({
+          latitude: result.latitude,
+          longitude: result.longitude,
+        });
+
+        if (address.length > 0) {
+          const place = address[0];
+          const locationParts = [
+            place.name,
+            place.street,
+            place.district,
+            place.city,
+            place.region,
+            place.country
+          ].filter(Boolean);
+
+          return {
+            description: locationParts.slice(0, 3).join(', '),
+            structured_formatting: {
+              main_text: place.name || place.street || place.city,
+              secondary_text: locationParts.slice(1, 3).join(', '),
+            },
+            coordinates: {
+              latitude: result.latitude,
+              longitude: result.longitude,
+            },
+            details: place,
+          };
+        }
+        return null;
+      });
+
+      const locations = await Promise.all(locationPromises);
+      const validLocations = locations.filter(Boolean);
+      setLocationSuggestions(validLocations);
+      setShowLocationSuggestions(validLocations.length > 0);
+    } catch (error) {
+      console.error('Location search error:', error);
+      setLocationSuggestions([]);
+      setShowLocationSuggestions(false);
+    }
+  };
+
+  const selectLocationFromSuggestion = async (suggestion: any) => {
+    try {
+      let coordinates = suggestion.coordinates;
+      let details = suggestion.details;
+
+      // If using Google Places API suggestion, get more details
+      if (suggestion.place_id && !coordinates) {
+        const detailsResponse = await fetch(
+          `https://maps.googleapis.com/maps/api/place/details/json?place_id=${suggestion.place_id}&key=${process.env.GOOGLE_API}&fields=geometry,address_components,formatted_address`
+        );
+
+        if (detailsResponse.ok) {
+          const detailsData = await detailsResponse.json();
+          if (detailsData.result) {
+            coordinates = {
+              latitude: detailsData.result.geometry.location.lat,
+              longitude: detailsData.result.geometry.location.lng,
+            };
+
+            // Convert Google address components to Expo format
+            const components = detailsData.result.address_components;
+            details = {
+              name: components.find((c: any) => c.types.includes('establishment'))?.long_name,
+              street: components.find((c: any) => c.types.includes('route'))?.long_name,
+              streetNumber: components.find((c: any) => c.types.includes('street_number'))?.long_name,
+              city: components.find((c: any) => c.types.includes('locality'))?.long_name,
+              district: components.find((c: any) => c.types.includes('sublocality'))?.long_name,
+              region: components.find((c: any) => c.types.includes('administrative_area_level_1'))?.long_name,
+              country: components.find((c: any) => c.types.includes('country'))?.long_name,
+            };
+          }
+        }
+      }
+
+      const locationName = suggestion.description || suggestion.structured_formatting?.main_text || 'Selected Location';
+      const shortName = suggestion.structured_formatting?.secondary_text || locationName;
+
+      setSelectedLocation({
+        name: locationName,
+        coordinates: coordinates,
+      });
+
+      setLocationSearchQuery(locationName);
+      setShowLocationSuggestions(false);
+      setLocationSuggestions([]);
+
+      Toast.show({
+        type: 'success',
+        text1: 'Location selected!',
+        text2: locationName,
+      });
+    } catch (error) {
+      console.error('Error selecting location:', error);
+      Toast.show({
+        type: 'error',
+        text1: 'Error',
+        text2: 'Could not select this location',
+      });
+    }
+  };
+
   const savePostToSupabase = async () => {
     if (!photoUri) {
       alert('No photo!');
@@ -630,6 +860,7 @@ export default function Post() {
         .from('images')
         .getPublicUrl(filePath);
 
+      // In your savePostToSupabase function, update the insert statement
       const { data: postData, error: postError } = await supabase
         .from('posts')
         .insert({
@@ -643,7 +874,9 @@ export default function Post() {
           created_at: new Date().toISOString(),
           is_weekly_theme: isWeeklyTheme,
           is_close_friends: isSnatchCircle,
-          styles: selectedStyles
+          styles: selectedStyles,
+          location_name: selectedLocation?.name || null,
+          location_coordinates: selectedLocation?.coordinates || null,
         })
         .select()
         .single();
@@ -851,14 +1084,214 @@ export default function Post() {
                   autoFocus={true}
                 />
               </BlurView>
+            </Animated.View>
+          )}
 
-              {/* Next Button */}
+          {/* Add this after your Caption Input Step and before Link Options */}
+          {showCaption && !showLocationSelector && !showLinkOptions && (
+            <TouchableOpacity
+              style={styles.continueButton}
+              onPress={() => {
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+                captionOpacity.value = withTiming(0, { duration: 600 });
+                setTimeout(() => {
+                  setShowLocationSelector(true);
+                  locationOpacity.value = withTiming(1, { duration: 600 });
+                  locationScale.value = withTiming(1, { duration: 600, easing: Easing.out(Easing.back(1.2)) });
+                }, 600);
+              }}
+              activeOpacity={0.8}
+            >
+              <LinearGradient
+                colors={['rgba(106, 0, 205, 1)', 'rgba(106, 0, 205, 1)']}
+                style={styles.continueButtonGradient}
+              >
+                <Text style={styles.continueButtonText}>Next</Text>
+                <Ionicons name="arrow-forward" size={16} color="white" />
+              </LinearGradient>
+            </TouchableOpacity>
+          )}
+
+          {/* Location Selector Step */}
+          {showLocationSelector && !showLinkOptions && (
+            <Animated.View style={[styles.introCaptionStepContainer2, locationAnimatedStyle]}>
+              <Text style={styles.introStyleTitle}>📍 Add Location</Text>
+
+              {/* Current Location Button */}
               <TouchableOpacity
-                style={styles.continueButton}
+                style={styles.locationOptionCard}
+                onPress={getCurrentLocation}
+                disabled={locationLoading}
+                activeOpacity={0.8}
+              >
+                <LinearGradient
+                  colors={['rgba(16, 185, 129, 1)', 'rgba(5, 150, 105, 1)']}
+                  style={styles.linkOptionGradient}
+                >
+                  <View style={styles.linkOptionIcon}>
+                    {locationLoading ? (
+                      <ActivityIndicator size={24} color="white" />
+                    ) : (
+                      <Ionicons name="location" size={32} color="white" />
+                    )}
+                  </View>
+                  <Text style={styles.linkOptionTitle}>Use Current Location</Text>
+                  <Text style={styles.linkOptionSubtitle}>Get exact address automatically</Text>
+                </LinearGradient>
+              </TouchableOpacity>
+
+              {/* Enhanced Search Location with Autocomplete */}
+              <View style={styles.locationSearchWrapper}>
+                <BlurView intensity={0} tint="dark" style={styles.locationSearchContainer}>
+                  <View style={styles.searchInputContainer2}>
+                    <Ionicons name="search" size={20} color="rgba(255,255,255,0.6)" style={{ marginRight: 12 }} />
+                    <TextInput
+                      style={styles.locationSearchInput}
+                      placeholder="Search for exact location..."
+                      placeholderTextColor="rgba(255,255,255,0.5)"
+                      value={locationSearchQuery}
+                      onChangeText={(text) => {
+                        setLocationSearchQuery(text);
+                        searchLocationAutocomplete(text);
+                      }}
+                      onFocus={() => {
+                        if (locationSuggestions.length > 0) {
+                          setShowLocationSuggestions(true);
+                        }
+                      }}
+                    />
+                    {locationSearchQuery.length > 0 && (
+                      <TouchableOpacity
+                        onPress={() => {
+                          setLocationSearchQuery('');
+                          setLocationSuggestions([]);
+                          setShowLocationSuggestions(false);
+                        }}
+                        style={styles.clearSearchButton}
+                      >
+                        <AntDesign name="close" size={16} color="rgba(255,255,255,0.6)" />
+                      </TouchableOpacity>
+                    )}
+                  </View>
+                </BlurView>
+
+                {/* Autocomplete Suggestions */}
+                {showLocationSuggestions && locationSuggestions.length > 0 && (
+                  <BlurView intensity={10} tint="dark" style={styles.locationSuggestionsContainer}>
+                    <ScrollView
+                      style={styles.locationSuggestionsScroll}
+                      keyboardShouldPersistTaps="handled"
+                      nestedScrollEnabled={true}
+                    >
+                      {locationSuggestions.map((suggestion, index) => (
+                        <TouchableOpacity
+                          key={index}
+                          style={styles.locationSuggestionItem}
+                          onPress={() => selectLocationFromSuggestion(suggestion)}
+                          activeOpacity={0.8}
+                        >
+                          <View style={styles.locationSuggestionContent}>
+                            <Ionicons name="location-outline" size={16} color="rgba(106, 0, 205, 1)" />
+                            <View style={styles.locationSuggestionText}>
+                              <Text style={styles.locationSuggestionMain}>
+                                {suggestion.structured_formatting?.main_text || suggestion.description?.split(',')[0] || 'Location'}
+                              </Text>
+                              <Text style={styles.locationSuggestionSecondary}>
+                                {suggestion.structured_formatting?.secondary_text ||
+                                  suggestion.description?.split(',').slice(1).join(',').trim() ||
+                                  'Exact address'}
+                              </Text>
+                            </View>
+                            <Ionicons name="arrow-forward" size={14} color="rgba(255,255,255,0.4)" />
+                          </View>
+                        </TouchableOpacity>
+                      ))}
+                    </ScrollView>
+                  </BlurView>
+                )}
+              </View>
+
+              {/* Selected Location Display - Enhanced */}
+              {selectedLocation && (
+                <BlurView intensity={10} tint="dark" style={styles.selectedLocationContainer}>
+                  <View style={styles.selectedLocationContent}>
+                    <Ionicons name="location" size={20} color="rgba(106, 0, 205, 1)" />
+                    <View style={styles.selectedLocationTextContainer}>
+                      <Text style={styles.selectedLocationText}>{selectedLocation.name}</Text>
+                      {selectedLocation.shortName && selectedLocation.shortName !== selectedLocation.name && (
+                        <Text style={styles.selectedLocationSubtext}>{selectedLocation.shortName}</Text>
+                      )}
+                    </View>
+                    <TouchableOpacity
+                      onPress={() => {
+                        setSelectedLocation(null);
+                        setLocationSearchQuery('');
+                        setLocationSuggestions([]);
+                        setShowLocationSuggestions(false);
+                      }}
+                      style={styles.removeLocationButton}
+                    >
+                      <AntDesign name="close" size={16} color="white" />
+                    </TouchableOpacity>
+                  </View>
+                </BlurView>
+              )}
+
+              {/* Action Buttons */}
+              <View style={styles.locationActions}>
+                <TouchableOpacity
+                  style={[styles.linkOptionCard, { flex: 1, marginRight: 10 }]}
+                  onPress={() => {
+                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                    locationOpacity.value = withTiming(0, { duration: 600 });
+                    setTimeout(() => {
+                      setShowLocationSelector(false);
+                      setShowCaption(true);
+                      captionOpacity.value = withTiming(1, { duration: 600 });
+                      captionScale.value = withTiming(1, { duration: 600, easing: Easing.out(Easing.back(1.2)) });
+                    }, 600);
+                  }}
+                  activeOpacity={0.8}
+                >
+                  <LinearGradient
+                    colors={['rgba(75, 85, 99, 1)', 'rgba(55, 65, 81, 1)']}
+                    style={[styles.linkOptionGradient, { padding: 12, minHeight: 45 }]}
+                  >
+                    <Text style={[styles.linkOptionTitle, { fontSize: 14 }]}>Back</Text>
+                  </LinearGradient>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={[styles.linkOptionCard, { flex: 1, marginLeft: 10 }]}
+                  onPress={() => {
+                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+                    locationOpacity.value = withTiming(0, { duration: 600 });
+                    setTimeout(() => {
+                      setShowLocationSelector(false);
+                      setShowLinkOptions(true);
+                      linkOptionsOpacity.value = withTiming(1, { duration: 600 });
+                      linkOptionsScale.value = withTiming(1, { duration: 600, easing: Easing.out(Easing.back(1.2)) });
+                    }, 600);
+                  }}
+                  activeOpacity={0.8}
+                >
+                  <LinearGradient
+                    colors={['rgba(106, 0, 205, 1)', 'rgba(106, 0, 205, 1)']}
+                    style={[styles.linkOptionGradient, { padding: 12, minHeight: 45 }]}
+                  >
+                    <Text style={[styles.linkOptionTitle, { fontSize: 14 }]}>Next</Text>
+                  </LinearGradient>
+                </TouchableOpacity>
+              </View>
+
+              {/* Skip Button */}
+              <TouchableOpacity
+                style={styles.skipButton}
                 onPress={() => {
-                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-                  captionOpacity.value = withTiming(0, { duration: 600 });
+                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                  locationOpacity.value = withTiming(0, { duration: 600 });
                   setTimeout(() => {
+                    setShowLocationSelector(false);
                     setShowLinkOptions(true);
                     linkOptionsOpacity.value = withTiming(1, { duration: 600 });
                     linkOptionsScale.value = withTiming(1, { duration: 600, easing: Easing.out(Easing.back(1.2)) });
@@ -866,13 +1299,7 @@ export default function Post() {
                 }}
                 activeOpacity={0.8}
               >
-                <LinearGradient
-                  colors={['rgba(106, 0, 205, 1)', 'rgba(106, 0, 205, 1)']}
-                  style={styles.continueButtonGradient}
-                >
-                  <Text style={styles.continueButtonText}>Next</Text>
-                  <Ionicons name="arrow-forward" size={16} color="white" />
-                </LinearGradient>
+                <Text style={styles.skipButtonText}>Skip location</Text>
               </TouchableOpacity>
             </Animated.View>
           )}
@@ -1811,6 +2238,43 @@ export default function Post() {
                     </TouchableOpacity>
                   </BlurView>
 
+                  {/* Location Section */}
+                  <BlurView intensity={15} tint="dark" style={styles.optionsContainer}>
+                    <Text style={styles.sectionTitle}>📍 Location</Text>
+
+                    {selectedLocation ? (
+                      <View style={styles.selectedLocationDisplay}>
+                        <Ionicons name="location" size={20} color="rgba(106, 0, 205, 1)" />
+                        <Text style={styles.selectedLocationDisplayText}>{selectedLocation.name}</Text>
+                        <TouchableOpacity
+                          onPress={() => setSelectedLocation(null)}
+                          style={styles.removeLocationButton}
+                        >
+                          <AntDesign name="close" size={16} color="white" />
+                        </TouchableOpacity>
+                      </View>
+                    ) : (
+                      <TouchableOpacity
+                        style={styles.addLocationButton}
+                        onPress={getCurrentLocation}
+                        disabled={locationLoading}
+                        activeOpacity={0.8}
+                      >
+                        <LinearGradient
+                          colors={['rgba(106, 0, 205, 1)', 'rgba(106, 0, 205, 0.8)']}
+                          style={styles.addLocationGradient}
+                        >
+                          {locationLoading ? (
+                            <ActivityIndicator size={20} color="white" />
+                          ) : (
+                            <Ionicons name="location-outline" size={20} color="white" />
+                          )}
+                          <Text style={styles.addLocationText}>Add Location</Text>
+                        </LinearGradient>
+                      </TouchableOpacity>
+                    )}
+                  </BlurView>
+
                   {/* Enhanced Product Links */}
                   {links.some(link => link.link.trim()) && (
                     <View style={styles.sectionContainer}>
@@ -2479,6 +2943,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 40,
   },
+  introCaptionStepContainer2: {
+    marginTop: -500,
+    width: '100%',
+    alignItems: 'center',
+    paddingHorizontal: 40,
+  },
   linkOptionsContainer: {
     width: '100%',
     marginTop: 40,
@@ -2527,6 +2997,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
     textAlign: 'center',
     textDecorationLine: 'underline',
+    marginTop:20
   },
   scanningContainer: {
     flex: 1,
@@ -2791,5 +3262,160 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.2)',
+  },
+  // Add these to your StyleSheet
+  locationOptionCard: {
+    borderRadius: 20,
+    overflow: 'hidden',
+    marginBottom: 20,
+    marginTop:20,
+    shadowColor: 'rgba(16, 185, 129, 1)',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.3,
+    shadowRadius: 15,
+    elevation: 10,
+  },
+  locationSearchContainer: {
+    width: '100%',
+    borderRadius: 20,
+    overflow: 'hidden',
+    marginBottom: 20,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.1)',
+    backgroundColor: 'rgba(0,0,0,0.3)',
+  },
+  locationSearchInput: {
+    flex: 1,
+    color: 'white',
+    fontSize: 16,
+    backgroundColor: 'transparent',
+  },
+  selectedLocationContainer: {
+    width: '100%',
+    borderRadius: 15,
+    overflow: 'hidden',
+    marginBottom: 20,
+    borderWidth: 1,
+    borderColor: 'rgba(106, 0, 205, 0.3)',
+  },
+  selectedLocationContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 15,
+    backgroundColor: 'transparent',
+  },
+  selectedLocationText: {
+    flex: 1,
+    color: 'white',
+    fontSize: 20,
+    fontWeight: '600',
+    marginLeft: 10,
+  },
+  removeLocationButton: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: 'rgba(255,0,0,0.2)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  locationActions: {
+    flexDirection: 'row',
+    width: '100%',
+    marginTop: 20,
+  },
+  selectedLocationDisplay: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 15,
+    backgroundColor: 'rgba(106, 0, 205, 0.1)',
+    borderRadius: 15,
+    borderWidth: 1,
+    borderColor: 'rgba(106, 0, 205, 0.3)',
+  },
+  selectedLocationDisplayText: {
+    flex: 1,
+    color: 'white',
+    fontSize: 14,
+    fontWeight: '600',
+    marginLeft: 10,
+  },
+  addLocationButton: {
+    borderRadius: 15,
+    overflow: 'hidden',
+  },
+  addLocationGradient: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 15,
+    gap: 8,
+  },
+  addLocationText: {
+    color: 'white',
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  // Add these new styles to your StyleSheet
+  locationSearchWrapper: {
+    width: '100%',
+    position: 'relative',
+    zIndex: 1000,
+  },
+  locationSuggestionsContainer: {
+    position: 'absolute',
+    top: '100%',
+    left: 0,
+    right: 0,
+    borderRadius: 15,
+    overflow: 'hidden',
+    marginTop: 5,
+    borderWidth: 1,
+    borderColor: 'rgba(106, 0, 205, 0.3)',
+    maxHeight: 200,
+    zIndex: 1001,
+  },
+  locationSuggestionsScroll: {
+    maxHeight: 200,
+  },
+  locationSuggestionItem: {
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(255,255,255,0.1)',
+  },
+  locationSuggestionContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 12,
+    backgroundColor: 'transparent',
+  },
+  locationSuggestionText: {
+    flex: 1,
+    marginLeft: 10,
+    backgroundColor: 'transparent',
+  },
+  locationSuggestionMain: {
+    color: 'white',
+    fontSize: 14,
+    fontWeight: '600',
+    marginBottom: 2,
+  },
+  locationSuggestionSecondary: {
+    color: 'rgba(255,255,255,0.6)',
+    fontSize: 12,
+  },
+  clearSearchButton: {
+    padding: 4,
+    borderRadius: 10,
+    backgroundColor: 'rgba(255,255,255,0.1)',
+  },
+  selectedLocationTextContainer: {
+    flex: 1,
+    marginLeft: 10,
+    backgroundColor: 'transparent',
+  },
+  selectedLocationSubtext: {
+    color: 'rgba(255,255,255,0.6)',
+    fontSize: 12,
+    marginTop: 2,
   },
 });
