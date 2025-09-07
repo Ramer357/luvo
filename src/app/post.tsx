@@ -86,37 +86,24 @@ export default function Post() {
     transform: [{ scale: captionScale.value }],
   }));
 
+
   const allowedRetailers = [
     // Global brands & marketplaces
-    'farfetch', 'hm', 'h&m', 'zara', 'nike', 'adidas', 'uniqlo', 'asos', 'urbanoutfitters',
-    'footlocker', 'sneakers', 'shop', 'fashion', 'moda', 'hbx', 'editorialist',
-    'net-a-porter', 'matchesfashion', 'ssense', 'revolve', 'nordstrom', 'bloomingdales', 'macys',
-    'saksfifthavenue', 'shopbop', 'mytheresa', 'luisaviaroma', 'endclothing', 'mrporter', 'ralphlauren',
-    'tommyhilfiger', 'calvinklein', 'gap', 'oldnavy', 'bananarepublic', 'jcrew', 'madewell', 'everlane',
-    'allsaints', 'cosstores', 'weekday', 'monki', 'aritzia', 'anthropologie', 'freepeople', 'patagonia',
-    'columbia', 'rei', 'canadagoose', 'theoutnet', 'boohoo', 'prettylittlething', 'shein', 'zalando',
-    'aboutyou', 'bershka', 'stradivarius', 'pullandbear', 'massimodutti', 'cottonon', 'superdry',
-    'newlook', 'riverisland', 'topshop', 'topman', 'primark', 'next', 'jd', 'jd sports', 'finishline',
-    'footasylum', 'off---white', 'balenciaga', 'gucci', 'prada', 'dior', 'burberry', 'fendi', 'versace',
-    'valentino', 'hermes', 'celine', 'saintlaurent', 'ysl', 'moncler', 'stoneisland', 'lacoste', 'fila',
-    'reebok', 'puma', 'vans', 'converse', 'newbalance', 'drmartens', 'ugg', 'timberland', 'levis',
-    'dockers', 'carhartt', 'patta', 'supreme', 'palaceskateboards', 'stussy', 'kith', 'offwhite',
-    'fearofgod', 'essentials', 'noahny', 'bape', 'aimeleondore', 'alexanderwang', 'alexandermcqueen',
-    'rag-bone', 'toryburch', 'kate spade', 'coach', 'michaelkors', 'victoriassecret', 'lululemon',
-    'gymshark', 'alo yoga', 'on-running', 'arcteryx', 'uniqlo', 'muji', 'unitedarrows', 'beams',
-    'gu', 'baycrews', 'zozotown', 'rakuten', 'mercari', 'grailed', 'depop', 'poshmark',
+    "hm", "h&m", "zara", "shein", "primark", "bershka", "stradivarius", "pullandbear", "massimodutti", "uniqlo",
+    "nike", "adidas", "puma", "reebok", "fila", "vans", "converse", "newbalance", "ugg", "timberland",
+    "gucci", "prada", "dior", "balenciaga", "burberry", "fendi", "versace", "valentino", "hermes", "saintlaurent", "ysl", "moncler", "lacoste",
+    "supreme", "offwhite", "bape", "farfetch", "footlocker", "jd", "jd sports","aboutyou",
+    "lululemon", "columbia",
+    "levis", "dockers",
 
     // European multi-brand
     'yoox', '24s', 'flannels', 'courir', 'snipes', 'deichmann', 'otrium', 'spartoo',
-    'zalora', 'lamoda', 'vinted',
+    'zalora', 'lamoda', 'vinted','capodopera12',
 
     // Romanian fashion e-shops & marketplaces
     'fashiondays', 'answear', 'epantofi', 'ccc', 'sizeer', 'buzzsneakers', 'sportvision',
     'sportcouture', 'modivo', 'starshiners', 'dyfashion', 'hainedelight', 'outmag',
     'fashionup', 'ereto', 'b-mall', 'somproduct', 'mycloset', 'newyorker',
-
-    // Romanian general marketplaces with fashion categories
-    'emag', 'altex', 'cel', 'flanco', 'vivre', 'kaufland', 'carrefour',
 
     // Romanian sport/outdoor
     'intersport', 'decathlon', 'hervis', 'sportisimo',
@@ -643,7 +630,7 @@ export default function Post() {
         .from('images')
         .getPublicUrl(filePath);
 
-      const { data, error } = await supabase
+      const { data: postData, error: postError } = await supabase
         .from('posts')
         .insert({
           user_id: session.user.id,
@@ -657,17 +644,41 @@ export default function Post() {
           is_weekly_theme: isWeeklyTheme,
           is_close_friends: isSnatchCircle,
           styles: selectedStyles
-        });
+        })
+        .select()
+        .single();
 
-      if (!error) {
-        queryClient.invalidateQueries({queryKey: ['posts']});
-      }
-
-      if (error) {
-        console.error('Supabase insert error:', error);
+      if (postError) {
+        console.error('Supabase insert error:', postError);
         alert('Failed to save post!');
         setIsUploading(false);
         return;
+      }
+
+      // **FIXED: Use postData instead of data**
+      if (postData) {
+        // **NEW: Automatically save the user's own post to their saved posts**
+        try {
+          const { error: saveError } = await supabase
+            .from('saved')
+            .insert({
+              user_id: session.user.id,
+              post_id: postData.id, // **FIXED: Use postData.id**
+              created_at: new Date().toISOString()
+            });
+
+          if (saveError) {
+            console.error('Failed to auto-save post:', saveError);
+            // Don't fail the post if auto-save fails
+          } else {
+            console.log('Successfully auto-saved post to user\'s saved posts');
+          }
+        } catch (autoSaveErr) {
+          console.error('Auto-save error:', autoSaveErr);
+        }
+
+        queryClient.invalidateQueries({ queryKey: ['posts'] });
+        queryClient.invalidateQueries({ queryKey: ['saved_posts'] }); // Refresh saved posts
       }
 
       router.replace("/(user)");
@@ -675,7 +686,7 @@ export default function Post() {
       Toast.show({
         type: 'success',
         text1: "Your fit just hit the grid! 🔥",
-        text2: "Your fit is posted! 💯👗👟"
+        text2: "Post saved to your collection! 💯👗👟"
       });
 
       setLinks([{ link: '', title: '', image: '' }]);
@@ -711,6 +722,27 @@ export default function Post() {
       {showIntro ? (
         // Intro Screen
         <Animated.View style={[styles.introContainer, introAnimatedStyle]}>
+
+          {/* X Button */}
+          <TouchableOpacity
+            style={styles.introCloseButton}
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              setShowIntro(false);
+              router.replace('/(user)')
+              pageOpacity.value = withTiming(1, { duration: 800 });
+              imageTranslateY.value = withTiming(0, {
+                duration: 1200,
+                easing: Easing.out(Easing.cubic)
+              });
+              imageOpacity.value = withTiming(1, { duration: 800 });
+            }}
+            activeOpacity={0.8}
+          >
+            <BlurView intensity={0} tint="dark" style={styles.introCloseButtonBlur}>
+              <AntDesign name="close" size={20} color="white" />
+            </BlurView>
+          </TouchableOpacity>
 
           {!showStyleSelector && (
             <View style={{ alignItems: 'center' }}>
@@ -868,7 +900,7 @@ export default function Post() {
                       <Ionicons name="sparkles" size={32} color="white" />
                     </View>
                     <Text style={styles.linkOptionTitle}>Auto-Generate</Text>
-                    <Text style={styles.linkOptionSubtitle}>AI will scan your outfit and find matching products</Text>
+                    <Text style={styles.linkOptionSubtitle}> Our AI assistant will scan your outfit and find matching products</Text>
                   </LinearGradient>
                 </TouchableOpacity>
 
@@ -921,7 +953,7 @@ export default function Post() {
 
           {/* Manual Search Step - SEPARATE SECTION */}
           {showManualSearch && (
-            <Animated.View style={[styles.introCaptionStepContainer, manualSearchAnimatedStyle, { position: 'absolute', width: '100%', height: '100%', backgroundColor: 'rgba(0, 0, 0, 1)', justifyContent: 'center', alignItems: 'center', alignSelf: 'center', zIndex: 1000 }]}>
+            <Animated.View style={[styles.introCaptionStepContainer, manualSearchAnimatedStyle, { position: 'absolute', width: '110%', height: '100%', backgroundColor: 'rgba(0, 0, 0, 1)', justifyContent: 'center', alignItems: 'center', alignSelf: 'center', zIndex: 1000 }]}>
               <Text style={styles.introStyleTitle2}>Search Products</Text>
 
               {/* Search Input */}
@@ -1046,6 +1078,7 @@ export default function Post() {
                     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
                     // Go to post options instead of finishing
                     setShowPostOptions(true);
+                    setShowManualSearch(false);
                     postOptionsOpacity.value = withTiming(1, { duration: 600 });
                     postOptionsScale.value = withTiming(1, { duration: 600, easing: Easing.out(Easing.back(1.2)) });
                   }}
@@ -1161,7 +1194,7 @@ export default function Post() {
           {/* Results in Intro */}
           {!isScanning && lensResults.variants?.length > 0 && showLinkOptions && (
             <View style={styles.introResultsContainer}>
-              <Text style={styles.introStyleTitle}> Found Products</Text>
+              <Text style={styles.introStyleTitle3}> Found Products</Text>
 
               <ScrollView style={styles.resultsScrollView} contentContainerStyle={styles.resultsContainer}>
                 {lensResults.variants.map((item: any, idx: number) => {
@@ -2328,14 +2361,15 @@ const styles = StyleSheet.create({
   },
   introStyleTitle: {
     color: 'white',
-    fontSize: 25,
+    fontSize: 32,
     fontWeight: 'bold',
-    marginTop: 20,
-    marginBottom: 30,
+    marginTop: 80,
+    marginBottom: 10,
     textAlign: 'center',
     textShadowColor: 'rgba(106, 0, 205, 0.5)',
     textShadowOffset: { width: 0, height: 2 },
     textShadowRadius: 4,
+    width: 400,
   },
   introStyleTitle2: {
     color: 'white',
@@ -2344,6 +2378,19 @@ const styles = StyleSheet.create({
     marginTop: -200,
     marginBottom: 0,
     textAlign: 'center',
+    textShadowColor: 'rgba(106, 0, 205, 0.5)',
+    textShadowOffset: { width: 0, height: 2 },
+    textShadowRadius: 4,
+    width: 300
+  },
+  introStyleTitle3: {
+    color: 'white',
+    fontSize: 35,
+    fontWeight: 'bold',
+    marginTop: 80,
+    marginBottom: 0,
+    marginLeft: 8,
+    marginRight: 30,
     textShadowColor: 'rgba(106, 0, 205, 0.5)',
     textShadowOffset: { width: 0, height: 2 },
     textShadowRadius: 4,
@@ -2375,7 +2422,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   continueButton: {
-    marginTop: 100,
+    marginTop: 60,
     borderRadius: 25,
     overflow: 'hidden',
     shadowColor: 'rgba(106, 0, 205, 1)',
@@ -2416,6 +2463,7 @@ const styles = StyleSheet.create({
     marginTop: 120,
     borderWidth: 1,
     borderColor: 'transparent',
+    marginBottom: -10
   },
   introCaptionInput: {
     padding: 20,
@@ -2726,5 +2774,22 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.3)',
     borderRadius: 15,
     padding: 5,
+  },
+  introCloseButton: {
+    position: 'absolute',
+    top: 60,
+    left: 30,
+    zIndex: 1000,
+    borderRadius: 20,
+    overflow: 'hidden',
+  },
+  introCloseButtonBlur: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.2)',
   },
 });

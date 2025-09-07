@@ -67,15 +67,15 @@ function formatCount(n: number): string {
   return (n / 1_000_000).toFixed(n % 1_000_000 === 0 ? 0 : 1) + 'M';
 }
 
-  const getTypeColor = (type: string) => {
-    switch (type) {
-      case 'top': return '#FF6B6B';
-      case 'bottom': return '#4ECDC4';
-      case 'shoes': return '#45B7D1';
-      case 'other': return '#FFA07A';
-      default: return 'rgba(106, 0, 205, 1)';
-    }
-  };
+const getTypeColor = (type: string) => {
+  switch (type) {
+    case 'top': return '#FF6B6B';
+    case 'bottom': return '#4ECDC4';
+    case 'shoes': return '#45B7D1';
+    case 'other': return '#FFA07A';
+    default: return 'rgba(106, 0, 205, 1)';
+  }
+};
 
 
 // Add this component after the OutfitPartsInlineMenu component
@@ -128,7 +128,7 @@ const ProductDetailsModal = ({
       statusBarTranslucent={true}
     >
       <Pressable style={styles.productModalOverlay} onPress={onClose}>
-        <Animated.View 
+        <Animated.View
           style={styles.productModalContainer}
           entering={FadeInUp.springify()}
           exiting={FadeOutDown.duration(200)}
@@ -142,7 +142,7 @@ const ProductDetailsModal = ({
               ]}
               style={StyleSheet.absoluteFill}
             />
-            
+
             {/* Header */}
             <View style={styles.productModalHeader}>
               <Text style={styles.productModalTitle}>Product Details</Text>
@@ -166,7 +166,7 @@ const ProductDetailsModal = ({
               {/* Product Info */}
               <View style={styles.productInfo}>
                 <Text style={styles.productTitle}>{product.title || 'Untitled Item'}</Text>
-                
+
                 {product.brand && (
                   <View style={styles.productBrandContainer}>
                     <MaterialCommunityIcons name="store" size={16} color="white" />
@@ -222,10 +222,10 @@ const ProductDetailsModal = ({
                 </Pressable>
 
                 <Pressable onPress={handleCopyLink} style={styles.productActionButton}>
-                  <MaterialCommunityIcons 
-                    name={copied ? "check" : "content-copy"} 
-                    size={20} 
-                    color={copied ? "#4CAF50" : "white"} 
+                  <MaterialCommunityIcons
+                    name={copied ? "check" : "content-copy"}
+                    size={20}
+                    color={copied ? "#4CAF50" : "white"}
                   />
                   <Text style={[styles.productActionText, { color: copied ? "#4CAF50" : "white" }]}>
                     {copied ? "Copied!" : "Copy Link"}
@@ -542,14 +542,14 @@ const OutfitPartsInlineMenu = ({
           end={{ x: 1, y: 1 }}
           style={StyleSheet.absoluteFill}
         />
-        
+
         {/* Subtle border overlay */}
         <View style={[StyleSheet.absoluteFill, {
-          borderRadius: 20,
+          borderRadius: 25,
           borderWidth: 1,
           borderColor: 'rgba(255, 255, 255, 0.25)',
         }]} />
-        
+
         <View style={styles.inlineMenuHeader}>
           <View style={styles.menuHeaderLeft}>
             <MaterialCommunityIcons name="hanger" size={20} color="white" />
@@ -563,8 +563,8 @@ const OutfitPartsInlineMenu = ({
           </Pressable>
         </View>
 
-        <ScrollView 
-          horizontal 
+        <ScrollView
+          horizontal
           showsHorizontalScrollIndicator={false}
           style={styles.inlineMenuScroll}
           contentContainerStyle={styles.inlineMenuContent}
@@ -588,7 +588,7 @@ const OutfitPartsInlineMenu = ({
               >
                 <View style={styles.partImageContainer}>
                   {part.image ? (
-                    <Image 
+                    <Image
                       source={{ uri: part.image }}
                       style={styles.partImage}
                       resizeMode="cover"
@@ -598,7 +598,7 @@ const OutfitPartsInlineMenu = ({
                       <MaterialCommunityIcons name="tshirt-crew" size={40} color="rgba(255,255,255,0.5)" />
                     </View>
                   )}
-                  
+
                   {/* Product type badge */}
                   <View style={[styles.typeBadge, { backgroundColor: getTypeColor(part.type) }]}>
                     <Text style={styles.typeBadgeText}>{part.type}</Text>
@@ -609,7 +609,7 @@ const OutfitPartsInlineMenu = ({
                   <Text style={styles.inlinePartName} numberOfLines={2}>
                     {part.title || `Item ${index + 1}`}
                   </Text>
-                  
+
                   {part.brand && (
                     <View style={styles.brandContainer}>
                       <MaterialCommunityIcons name="store" size={12} color="rgba(255,255,255,0.7)" />
@@ -634,7 +634,7 @@ const OutfitPartsInlineMenu = ({
                       <Entypo name="link" size={16} color="white" />
                     </Pressable>
                   )}
-                  
+
                   <Pressable style={styles.viewButton}>
                     <MaterialCommunityIcons name="eye" size={16} color="white" />
                   </Pressable>
@@ -642,7 +642,7 @@ const OutfitPartsInlineMenu = ({
               </Pressable>
             </Animated.View>
           ))}
-          
+
           {outfitParts.length === 0 && (
             <View style={styles.inlineMenuEmpty}>
               <MaterialCommunityIcons name="hanger" size={48} color="rgba(255,255,255,0.3)" />
@@ -696,20 +696,20 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false, onRe
     return reactions.length > 3 ? getRandomSubset(reactions, 3) : reactions;
   }, [reactions]);
   const username = post.profiles?.username || 'Unknown';
-// Add this with your other state declarations
-const [showOutfitPartsMenu, setShowOutfitPartsMenu] = useState(false);
-const [outfitParts, setOutfitParts] = useState<any[]>([]);
+  // Add this with your other state declarations
+  const [showOutfitPartsMenu, setShowOutfitPartsMenu] = useState(false);
+  const [outfitParts, setOutfitParts] = useState<any[]>([]);
 
-// Add animation values for the inline menu
-const menuHeight = useSharedValue(0);
-const menuOpacity = useSharedValue(0);
+  // Add animation values for the inline menu
+  const menuHeight = useSharedValue(0);
+  const menuOpacity = useSharedValue(0);
 
-const openOutfitPartsMenu = () => {
-  
-  // Parse the product links to get outfit parts
+  const openOutfitPartsMenu = () => {
+
+    // Parse the product links to get outfit parts
     const productLinks = Array.isArray(post.product_link)
-    ? post.product_link
-    : (() => {
+      ? post.product_link
+      : (() => {
         try {
           return JSON.parse(post.product_link || '[]');
         } catch {
@@ -717,9 +717,9 @@ const openOutfitPartsMenu = () => {
         }
       })();
 
-  const productImages = Array.isArray(post.product_image)
-    ? post.product_image
-    : (() => {
+    const productImages = Array.isArray(post.product_image)
+      ? post.product_image
+      : (() => {
         try {
           return JSON.parse(post.product_image || '[]');
         } catch {
@@ -727,54 +727,54 @@ const openOutfitPartsMenu = () => {
         }
       })();
 
-  const productTitles = Array.isArray(post.product_title)
-    ? post.product_title
-    : (() => {
+    const productTitles = Array.isArray(post.product_title)
+      ? post.product_title
+      : (() => {
         try {
           return JSON.parse(post.product_title || '[]');
         } catch {
           return [];
         }
       })();
-  const parts = [];
+    const parts = [];
 
-  // Create parts array by combining the three arrays
-  const maxLength = Math.max(
-    productLinks.length, 
-    productImages.length, 
-    productTitles.length
-  );
+    // Create parts array by combining the three arrays
+    const maxLength = Math.max(
+      productLinks.length,
+      productImages.length,
+      productTitles.length
+    );
 
-  for (let i = 0; i < maxLength; i++) {
-    parts.push({
-      id: i,
-      title: productTitles[i] || `Item ${i + 1}`,
-      image: productImages[i] || null,
-      link: productLinks[i] || null,
-      // Add any additional properties you might need
-      brand: productLinks[i] ? extractBrandFromLink(productLinks[i]) : null,
-      type: productTitles[i] ? guessType(productTitles[i]) : 'other',
-    });
-  }
-  setOutfitParts(parts);
-  setShowOutfitPartsMenu(true);
-  
-  // Animate menu in
-  menuHeight.value = withSpring(250, { duration: 400 });
-  menuOpacity.value = withTiming(1, { duration: 300 });
-  
-  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-};
+    for (let i = 0; i < maxLength; i++) {
+      parts.push({
+        id: i,
+        title: productTitles[i] || `Item ${i + 1}`,
+        image: productImages[i] || null,
+        link: productLinks[i] || null,
+        // Add any additional properties you might need
+        brand: productLinks[i] ? extractBrandFromLink(productLinks[i]) : null,
+        type: productTitles[i] ? guessType(productTitles[i]) : 'other',
+      });
+    }
+    setOutfitParts(parts);
+    setShowOutfitPartsMenu(true);
 
-const closeOutfitPartsMenu = () => {
-  // Animate menu out
-  menuHeight.value = withTiming(0, { duration: 300 });
-  menuOpacity.value = withTiming(0, { duration: 200 });
-  
-  setTimeout(() => {
-    setShowOutfitPartsMenu(false);
-  }, 300);
-};
+    // Animate menu in
+    menuHeight.value = withSpring(250, { duration: 400 });
+    menuOpacity.value = withTiming(1, { duration: 300 });
+
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+  };
+
+  const closeOutfitPartsMenu = () => {
+    // Animate menu out
+    menuHeight.value = withTiming(0, { duration: 300 });
+    menuOpacity.value = withTiming(0, { duration: 200 });
+
+    setTimeout(() => {
+      setShowOutfitPartsMenu(false);
+    }, 300);
+  };
 
   const bounceStyle = useAnimatedStyle(() => ({
     transform: [{ scale: bounce.value }],
@@ -1601,7 +1601,7 @@ const closeOutfitPartsMenu = () => {
               />
             </Modal>
             <View style={[
-              styles.topHeaderContainer, 
+              styles.topHeaderContainer,
               {
                 left: dynamicOffset,
                 right: dynamicOffset,
@@ -1623,17 +1623,17 @@ const closeOutfitPartsMenu = () => {
                   end={{ x: 1, y: 1 }}
                   style={[StyleSheet.absoluteFill, { borderRadius: 40 }]}
                 />
-                
+
                 {/* Subtle border */}
                 <View style={[StyleSheet.absoluteFill, {
                   borderRadius: 40,
                   borderWidth: 1,
                   borderColor: 'rgba(255, 255, 255, 0.2)',
                 }]} />
-                
+
                 <View style={styles.topCardContent}>
                   <UserComponent user={post.profiles} avatarSize={avatarSize} usernameFontSize={usernameFontSize} />
-                  <Pressable onPress={() => onReport()} style={{marginTop:5}}>
+                  <Pressable onPress={() => onReport()} style={{ marginTop: 5 }}>
                     <Octicons name='report' size={20} color={'white'} />
                   </Pressable>
                 </View>
@@ -1788,12 +1788,12 @@ const closeOutfitPartsMenu = () => {
               {!isZoomingState && Array.isArray(productLinks) && productLinks.length > 0 && (
                 <Pressable
                   onPress={openOutfitPartsMenu}
-                  style={[styles.circleExclusive, { 
-                    marginTop: -55, 
-                    marginLeft: -20, 
-                    shadowColor: 'black', 
-                    shadowOpacity: 0.1, 
-                    shadowOffset: { width: 0, height: 0 } 
+                  style={[styles.circleExclusive, {
+                    marginTop: -55,
+                    marginLeft: -20,
+                    shadowColor: 'black',
+                    shadowOpacity: 0.1,
+                    shadowOffset: { width: 0, height: 0 }
                   }]}
                 >
                   <Image
@@ -1823,7 +1823,12 @@ const closeOutfitPartsMenu = () => {
                         marginRight: 6,
                         marginBottom: 4,
                         marginTop: 7,
-                        left: 3
+                        left: 3,
+                        shadowColor: '#000',
+                        shadowOffset: { width: 0, height: 2 },
+                        shadowOpacity: 0.3,
+                        shadowRadius: 4,
+                        elevation: 4,
                       }}
                     >
                       <Text style={{ color: '#fff', fontSize: 13 }}>{tag}</Text>
@@ -2267,10 +2272,10 @@ const styles = StyleSheet.create({
   simpleReactionEmoji: {
     fontSize: 28,
   },
-inlineMenuContainer: {
+  inlineMenuContainer: {
     width: 350,
     alignSelf: 'center',
-    marginTop: 8,
+    marginTop: 15,
     borderRadius: 24,
     overflow: 'hidden',
     shadowColor: '#8900b9',
@@ -2462,7 +2467,7 @@ inlineMenuContainer: {
     textAlign: 'center',
     marginTop: 4,
   },
-productModalOverlay: {
+  productModalOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0, 0, 0, 0.7)',
     justifyContent: 'flex-end',
