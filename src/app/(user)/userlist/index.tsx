@@ -20,6 +20,7 @@ import { useGetAllPosts } from '@/api/posts';
 import Post from '@/components/Post';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useGetFashionDNA } from '@/api/fashionDNA';
+import { BlurView } from 'expo-blur';
 
 type ShortProfile = {
   id: string,
@@ -76,8 +77,7 @@ const generateOutfitRecommendations = (userDNA: any, allPosts: PostWithProfile[]
       ? styleData 
       : styleData?.style || styleData?.name;
   }).filter(Boolean) || []; // Filter out undefined values
-  
-  const userBrands = userDNA.brand_preferences || [];
+  // const userBrands = userDNA.brand_preferences || [];
 
   // Filter out user's own posts first
   const otherUsersPosts = allPosts.filter(post => post.user_id !== session?.user?.id);
@@ -96,25 +96,6 @@ const generateOutfitRecommendations = (userDNA: any, allPosts: PostWithProfile[]
         )
       ).length;
       score += styleMatches * 10;
-    }
-
-    // Brand matching (if available in post data)
-    if (post.product_link && userBrands.length > 0) {
-      try {
-        const productLinks = Array.isArray(post.product_link) 
-          ? post.product_link 
-          : JSON.parse(post.product_link || '[]');
-        
-        const brandMatches = productLinks.filter((link: any) => {
-          const linkStr = typeof link === 'string' ? link : (link.url || link.link || '');
-          return userBrands.some((brand: string) => 
-            brand && linkStr && linkStr.toLowerCase().includes(brand.toLowerCase())
-          );
-        }).length;
-        score += brandMatches * 5;
-      } catch (error) {
-        // Handle JSON parse error
-      }
     }
 
     // Boost newer posts slightly
@@ -246,27 +227,40 @@ useEffect(() => {
       )}
       {tabsVisible && (
         <>
-          <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 168, marginRight:17, backgroundColor:'transparent'}}>
-            {['Explore', 'Tags', 'Trending','Sales', ].map((label : string) => (
-              <Pressable
-                key={label}
-                style={{
-                  flex: 1,
-                  alignItems: 'center',
-                  paddingVertical: 7,
-                  marginHorizontal: 4,
-                  backgroundColor: activeTab === label.toLowerCase() ? 'rgba(106, 0, 205, 1)' : 'rgba(106, 0, 205, 0.5)',
-                  borderRadius: 56,
-                }}
-                onPress={() => {
-                  setActiveTab(label.toLowerCase() as 'explore' | 'tags' | 'trending' | 'sales');
-                }}
-              >
-                <Text style={{ color: colors.text, fontSize: 13, fontWeight: "600" }}>
-                  {label}
-                </Text>
-              </Pressable>
-            ))}
+          <View style={styles.premiumTabsContainer}>
+            {/* <BlurView intensity={25} tint="dark" style={styles.tabsBlur}> */}
+              <View style={styles.tabsRowPremium}>
+                {['Explore', 'Tags', 'Trending', 'Sales'].map((label: string) => (
+                  <Pressable
+                    key={label}
+                    style={[
+                      styles.premiumTabButton,
+                      activeTab === label.toLowerCase() && styles.activeTabButton
+                    ]}
+                    onPress={() => {
+                      setActiveTab(label.toLowerCase() as 'explore' | 'tags' | 'trending' | 'sales');
+                    }}
+                  >
+                    {activeTab === label.toLowerCase() && (
+                      <LinearGradient
+                        colors={['rgba(137, 0, 185, 0.8)', 'rgba(137, 0, 185, 0.5)']}
+                        style={StyleSheet.absoluteFill}
+                      />
+                    )}
+                    
+                    <Text style={[
+                      styles.premiumTabText,
+                      { 
+                        color: activeTab === label.toLowerCase() ? 'white' : 'rgba(255, 255, 255, 0.8)',
+                        fontWeight: activeTab === label.toLowerCase() ? '700' : '600'
+                      }
+                    ]}>
+                      {label}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+            {/* </BlurView> */}
           </View>
           {activeTab === 'tags' && (
             <>
@@ -275,51 +269,51 @@ useEffect(() => {
                   🎨 Browse by Style
                 </Text>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-              {styleCategories.map((category) => (
-                <Pressable
-                  key={category.style}
-                  style={[
-                    styles.categoryCard,
-                    {
-                      borderColor: category.color,
-                      borderWidth: 2,
-                      // Add subtle background glow when selected
-                      backgroundColor: activeStyle === category.style 
-                        ? `${category.color}20` // 20% opacity of the color
-                        : 'rgba(255, 255, 255, 0.05)',
-                    }
-                  ]}
-                  onPress={() => {
-                    setActiveStyle(activeStyle === category.style ? null : category.style);
-                    Haptic.impactAsync(Haptic.ImpactFeedbackStyle.Light);
-                  }}
-                >
-                  {activeStyle === category.style ? (
-                    <LinearGradient
-                      colors={[category.color, `${category.color}60`]}
-                      start={{ x: 0, y: 0 }}
-                      end={{ x: 1, y: 1 }}
-                      style={styles.categoryGradient}
+                  {styleCategories.map((category) => (
+                    <Pressable
+                      key={category.style}
+                      style={[
+                        styles.categoryCard,
+                        {
+                          borderColor: category.color,
+                          borderWidth: 2,
+                          // Add subtle background glow when selected
+                          backgroundColor: activeStyle === category.style 
+                            ? `${category.color}20` // 20% opacity of the color
+                            : 'rgba(255, 255, 255, 0.05)',
+                        }
+                      ]}
+                      onPress={() => {
+                        setActiveStyle(activeStyle === category.style ? null : category.style);
+                        Haptic.impactAsync(Haptic.ImpactFeedbackStyle.Light);
+                      }}
                     >
-                      <Text style={styles.categoryEmoji}>{category.emoji}</Text>
-                      <Text style={[styles.categoryName, { color: 'white' }]}>
-                        {category.style}
-                      </Text>
-                      
-                      <View style={styles.selectedIndicator}>
-                        <AntDesign name="check" size={12} color="white" />
-                      </View>
-                    </LinearGradient>
-                  ) : (
-                    <View style={styles.categoryContent}>
-                      <Text style={styles.categoryEmoji}>{category.emoji}</Text>
-                      <Text style={[styles.categoryName, { color: 'white' }]}>
-                        {category.style}
-                      </Text>
-                    </View>
-                  )}
-                </Pressable>
-              ))}
+                      {activeStyle === category.style ? (
+                        <LinearGradient
+                          colors={[category.color, `${category.color}60`]}
+                          start={{ x: 0, y: 0 }}
+                          end={{ x: 1, y: 1 }}
+                          style={styles.categoryGradient}
+                        >
+                          <Text style={styles.categoryEmoji}>{category.emoji}</Text>
+                          <Text style={[styles.categoryName, { color: 'white' }]}>
+                            {category.style}
+                          </Text>
+                          
+                          <View style={styles.selectedIndicator}>
+                            <AntDesign name="check" size={12} color="white" />
+                          </View>
+                        </LinearGradient>
+                      ) : (
+                        <View style={styles.categoryContent}>
+                          <Text style={styles.categoryEmoji}>{category.emoji}</Text>
+                          <Text style={[styles.categoryName, { color: 'white' }]}>
+                            {category.style}
+                          </Text>
+                        </View>
+                      )}
+                    </Pressable>
+                  ))}
                 </ScrollView>
               </View>
               {activeStyle && posts.map((post: PostWithProfile) => {
@@ -336,140 +330,140 @@ useEffect(() => {
                 })}
             </>
           )}
-{activeTab === 'explore' && (
-  <View style={styles.exploreSection}>
-    {/* Fashion DNA Summary */}
-    {fashionDNA && (
-      <View style={styles.dnaCard}>
-        <LinearGradient
-          colors={['rgba(137, 0, 185, 0.3)', 'rgba(255, 255, 255, 0.1)']}
-          style={styles.dnaGradient}
-        >
-          <View style={styles.dnaHeader}>
-            <Text style={styles.dnaTitle}>🧬 Your Fashion DNA</Text>
-            <Pressable onPress={() => router.push('/account/fashionDNA')}>
-              <Text style={styles.dnaEditText}>Edit</Text>
-            </Pressable>
-          </View>
-          
-        <View style={styles.dnaPreferences}>
-          {fashionDNA.style_data?.slice(0, 3).map((styleData: any, index: number) => {
-            // Extract the actual style string
-            const style = typeof styleData === 'string' 
-              ? styleData 
-              : styleData?.style || styleData?.name || 'Unknown';
-            
-            return (
-              <View key={`dna-tag-${index}`} style={styles.dnaTag}>
-                <Text style={styles.dnaTagText}>{style}</Text>
-              </View>
-            );
-          })}
-        </View>
-        </LinearGradient>
-      </View>
-    )}
-
-    {/* Personalized Recommendations */}
-    <View style={styles.recommendationsSection}>
-      <Text style={[styles.sectionTitle, { color: colors.text }]}>
-        ✨ Recommended for You
-      </Text>
-      
-      {!fashionDNA ? (
-        <View style={styles.noDnaCard}>
-          <Text style={styles.noDnaTitle}>Complete your Fashion DNA</Text>
-          <Text style={styles.noDnaDesc}>
-            Get personalized outfit recommendations based on your style preferences
-          </Text>
-          <Pressable 
-            style={styles.dnaCta}
-            onPress={() => router.push('/account/fashionDNA')}
-          >
-            <Text style={styles.dnaCtaText}>Start Fashion DNA</Text>
-          </Pressable>
-        </View>
-      ) : loadingRecommendations ? (
-        <View style={styles.loadingContainer}>
-          <Text style={[styles.loadingText, { color: colors.text }]}>
-            Generating recommendations...
-          </Text>
-        </View>
-      ) : recommendedPosts.length > 0 ? (
-        recommendedPosts.map((post: PostWithProfile) => (
-          <View key={post.id} style={styles.recommendedPost}>
-            <View style={styles.recommendationBadge}>
-              <Text style={styles.recommendationBadgeText}>
-                {Math.round(post.recommendationScore || 0)}% Match
-              </Text>
-            </View>
-            <Post
-              post={post}
-              avatarSize={46}
-              usernameFontSize={22}
-              isSnatchCircle={!!post.is_close_friends}
-            />
-          </View>
-        ))
-      ) : (
-        <View style={styles.noRecommendationsCard}>
-          <Text style={styles.noRecommendationsTitle}>No recommendations yet</Text>
-          <Text style={styles.noRecommendationsDesc}>
-            Try updating your Fashion DNA preferences or follow more users
-          </Text>
-        </View>
-      )}
-    </View>
-
-    {/* Trending Styles Based on DNA */}
-    {fashionDNA?.style_data && (
-      <View style={styles.trendingStylesSection}>
-        <Text style={[styles.sectionTitle, { color: colors.text }]}>
-          🔥 Trending in Your Styles
-        </Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-          {fashionDNA.style_data?.slice(0, 5).map((styleData: any, index: number) => {
-            // Extract the actual style string
-            const style = typeof styleData === 'string' 
-              ? styleData 
-              : styleData?.style || styleData?.name;
-            
-            // Skip if no valid style
-            if (!style || typeof style !== 'string') return null;
-            
-            const matchingCategory = styleCategories.find(cat => 
-              cat.style.toLowerCase() === style.toLowerCase()
-            );
-            
-            if (!matchingCategory) return null;
-            
-            return (
-              <Pressable
-                key={`${style}-${index}`} // Add index to ensure unique keys
-                style={[styles.trendingStyleCard, { borderColor: matchingCategory.color }]}
-                onPress={() => {
-                  setActiveTab('tags');
-                  setActiveStyle(style);
-                }}
-              >
+        {activeTab === 'explore' && (
+          <View style={styles.exploreSection}>
+            {/* Fashion DNA Summary */}
+            {fashionDNA && (
+              <View style={styles.dnaCard}>
                 <LinearGradient
-                  colors={[matchingCategory.color, `${matchingCategory.color}60`]}
-                  style={styles.trendingStyleGradient}
+                  colors={['rgba(137, 0, 185, 0.3)', 'rgba(255, 255, 255, 0.1)']}
+                  style={styles.dnaGradient}
                 >
-                  <Text style={styles.trendingStyleEmoji}>{matchingCategory.emoji}</Text>
-                  <Text style={styles.trendingStyleName}>{style}</Text>
-                  <Text style={styles.trendingStyleCount}>
-                    {posts.filter(p => p.styles?.includes(style)).length} posts
-                  </Text>
+                  <View style={styles.dnaHeader}>
+                    <Text style={styles.dnaTitle}>🧬 Your Fashion DNA</Text>
+                    <Pressable onPress={() => router.push('/account/fashionDNA')}>
+                      <Text style={styles.dnaEditText}>Edit</Text>
+                    </Pressable>
+                  </View>
+                  
+                <View style={styles.dnaPreferences}>
+                  {fashionDNA.style_data?.slice(0, 3).map((styleData: any, index: number) => {
+                    // Extract the actual style string
+                    const style = typeof styleData === 'string' 
+                      ? styleData 
+                      : styleData?.style || styleData?.name || 'Unknown';
+                    
+                    return (
+                      <View key={`dna-tag-${index}`} style={styles.dnaTag}>
+                        <Text style={styles.dnaTagText}>{style}</Text>
+                      </View>
+                    );
+                  })}
+                </View>
                 </LinearGradient>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
-      </View>
-    )}
-  </View>
-)}
+              </View>
+            )}
+
+            {/* Personalized Recommendations */}
+            <View style={styles.recommendationsSection}>
+              <Text style={[styles.sectionTitle, { color: colors.text }]}>
+                ✨ Recommended for You
+              </Text>
+              
+              {!fashionDNA ? (
+                <View style={styles.noDnaCard}>
+                  <Text style={styles.noDnaTitle}>Complete your Fashion DNA</Text>
+                  <Text style={styles.noDnaDesc}>
+                    Get personalized outfit recommendations based on your style preferences
+                  </Text>
+                  <Pressable 
+                    style={styles.dnaCta}
+                    onPress={() => router.push('/account/fashionDNA')}
+                  >
+                    <Text style={styles.dnaCtaText}>Start Fashion DNA</Text>
+                  </Pressable>
+                </View>
+              ) : loadingRecommendations ? (
+                <View style={styles.loadingContainer}>
+                  <Text style={[styles.loadingText, { color: colors.text }]}>
+                    Generating recommendations...
+                  </Text>
+                </View>
+              ) : recommendedPosts.length > 0 ? (
+                recommendedPosts.map((post: PostWithProfile) => (
+                  <View key={post.id} style={styles.recommendedPost}>
+                    <View style={styles.recommendationBadge}>
+                      <Text style={styles.recommendationBadgeText}>
+                        {Math.round(post.recommendationScore || 0)}% Match
+                      </Text>
+                    </View>
+                    <Post
+                      post={post}
+                      avatarSize={46}
+                      usernameFontSize={22}
+                      isSnatchCircle={!!post.is_close_friends}
+                    />
+                  </View>
+                ))
+              ) : (
+                <View style={styles.noRecommendationsCard}>
+                  <Text style={styles.noRecommendationsTitle}>No recommendations yet</Text>
+                  <Text style={styles.noRecommendationsDesc}>
+                    Try updating your Fashion DNA preferences or follow more users
+                  </Text>
+                </View>
+              )}
+            </View>
+
+            {/* Trending Styles Based on DNA */}
+            {fashionDNA?.style_data && (
+              <View style={styles.trendingStylesSection}>
+                <Text style={[styles.sectionTitle, { color: colors.text }]}>
+                  🔥 Trending in Your Styles
+                </Text>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                  {fashionDNA.style_data?.slice(0, 5).map((styleData: any, index: number) => {
+                    // Extract the actual style string
+                    const style = typeof styleData === 'string' 
+                      ? styleData 
+                      : styleData?.style || styleData?.name;
+                    
+                    // Skip if no valid style
+                    if (!style || typeof style !== 'string') return null;
+                    
+                    const matchingCategory = styleCategories.find(cat => 
+                      cat.style.toLowerCase() === style.toLowerCase()
+                    );
+                    
+                    if (!matchingCategory) return null;
+                    
+                    return (
+                      <Pressable
+                        key={`${style}-${index}`} // Add index to ensure unique keys
+                        style={[styles.trendingStyleCard, { borderColor: matchingCategory.color }]}
+                        onPress={() => {
+                          setActiveTab('tags');
+                          setActiveStyle(style);
+                        }}
+                      >
+                        <LinearGradient
+                          colors={[matchingCategory.color, `${matchingCategory.color}60`]}
+                          style={styles.trendingStyleGradient}
+                        >
+                          <Text style={styles.trendingStyleEmoji}>{matchingCategory.emoji}</Text>
+                          <Text style={styles.trendingStyleName}>{style}</Text>
+                          <Text style={styles.trendingStyleCount}>
+                            {posts.filter(p => p.styles?.includes(style)).length} posts
+                          </Text>
+                        </LinearGradient>
+                      </Pressable>
+                    );
+                  })}
+                </ScrollView>
+              </View>
+            )}
+          </View>
+        )}
         </>
       )}
 
@@ -590,6 +584,59 @@ sectionTitle: {
     marginBottom: 12,
     marginTop: 20,
   },
+  //Tabs
+premiumTabsContainer: {
+  marginTop: 168,
+  marginHorizontal: 8,
+  marginBottom: 12,
+  borderRadius: 20,
+  overflow: 'hidden',
+  shadowColor: '#8900b9',
+  shadowOffset: { width: 0, height: 8 },
+  shadowOpacity: 0.3,
+  shadowRadius: 16,
+  elevation: 12,
+  paddingVertical: 6,
+  paddingHorizontal: 6,
+  backgroundColor: 'transparent'
+},
+
+tabsBlur: {
+  paddingVertical: 6,
+  paddingHorizontal: 6,
+},
+
+tabsRowPremium: {
+  flexDirection: 'row',
+  gap: 4,
+  backgroundColor: 'transparent',
+},
+
+premiumTabButton: {
+  flex: 1,
+  borderRadius: 16,
+  overflow: 'hidden',
+  position: 'relative',
+  borderWidth: 1,
+  borderColor: 'rgba(255, 255, 255, 0.1)',
+},
+
+activeTabButton: {
+  borderColor: 'rgba(255, 255, 255, 0.3)',
+  shadowColor: '#8900b9',
+  shadowOffset: { width: 0, height: 4 },
+  shadowOpacity: 0.4,
+  shadowRadius: 8,
+  elevation: 6,
+},
+
+premiumTabText: {
+  fontSize: 13,
+  letterSpacing: 0.5,
+  textAlign: 'center',
+  paddingVertical: 12,
+  paddingHorizontal: 8,
+},
 
   // Categories
 categoriesSection: {
