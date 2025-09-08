@@ -33,6 +33,12 @@ type User = {
 type PostType = Tables<'posts'>;
 type PostWithProfile = PostType & { profiles: ShortProfile, recommendationScore?: number };
 
+  function formatCount(n: number): string {
+    if (n < 1000) return n.toString();
+    if (n < 1_000_000) return (n / 1000).toFixed(n % 1000 === 0 ? 0 : 1) + 'K';
+    return (n / 1_000_000).toFixed(n % 1_000_000 === 0 ? 0 : 1) + 'M';
+  }
+
 export default function FriendList() {
 
   const { colors } = useTheme();
@@ -51,23 +57,26 @@ export default function FriendList() {
 
   const filteredUsers = users?.filter(user => user.id !== session?.user.id) ?? [];
   const [debouncedSearch, setDebouncedSearch] = useState(search);
-  const [activeTab, setActiveTab] = useState<'explore' | 'tags' | 'trending' | 'sales'>('tags');
+  const [activeTab, setActiveTab] = useState<'explore' | 'tags' | 'trending' | 'sales'>('explore');
   const [tabsVisible, setTabsVisible] = useState<boolean>(true);
   const [activeStyle, setActiveStyle] = useState<string | null>(null);
   const filteredUsersBySearch = filteredUsers.filter((item) => item.username.toLowerCase().includes(debouncedSearch.toLowerCase().trim()));
   const [isFollowing, setIsFollowing] = useState<boolean>(false);
   const [posts, setPosts] = useState<PostWithProfile[]>([]);
 
+  // Add these with your existing state
+  const [trendingPosts, setTrendingPosts] = useState<PostWithProfile[]>([]);
+  const [trendingTimeframe, setTrendingTimeframe] = useState<'today' | 'week' | 'month'>('week');
+  const [loadingTrending, setLoadingTrending] = useState(false);
+
   const [bothFollow, setBothFollow] = useState<boolean>(false);
 
   const [recommendedPosts, setRecommendedPosts] = useState<PostWithProfile[]>([]);
   const [loadingRecommendations, setLoadingRecommendations] = useState(false);
 
-  // Get user's fashion DNA
   const { data: fashionDNA } = useGetFashionDNA(session?.user?.id ?? '');
 
-  // Add this function inside your component
-  // Add this function inside your component
+  //Outfit recomandations function:
   const generateOutfitRecommendations = (userDNA: any, allPosts: PostWithProfile[]) => {
     if (!userDNA || !allPosts.length) return [];
 
@@ -117,11 +126,91 @@ export default function FriendList() {
       .slice(0, 20); // Limit to top 20 recommendations
   };
 
-  function formatCount(n: number): string {
-    if (n < 1000) return n.toString();
-    if (n < 1_000_000) return (n / 1000).toFixed(n % 1000 === 0 ? 0 : 1) + 'K';
-    return (n / 1_000_000).toFixed(n % 1_000_000 === 0 ? 0 : 1) + 'M';
-  }
+  const parsePostStyles = (styles: any): string[] => {
+    if (!styles) return [];
+    if (Array.isArray(styles)) return styles;
+    if (typeof styles === 'string') {
+      try {
+        return JSON.parse(styles);
+      } catch {
+        return [styles];
+      }
+    }
+    return [];
+  };
+
+  // Add this function inside your component
+const calculateTrendingPosts = (allPosts: PostWithProfile[], timeframe: 'today' | 'week' | 'month') => {
+  if (!allPosts.length) return [];
+
+  const now = Date.now();
+  const timeframeDays = {
+    today: 1,
+    week: 7,
+    month: 30
+  };
+
+  // Filter posts by timeframe
+  const recentPosts = allPosts.filter(post => {
+    const postAge = (now - new Date(post.created_at).getTime()) / (1000 * 60 * 60 * 24);
+    return postAge <= timeframeDays[timeframe];
+  });
+
+  // Calculate trending score for each post
+  const scoredPosts = recentPosts.map(post => {
+    let trendingScore = 0;
+    
+    // Engagement metrics (weighted by recency)
+    const daysSincePost = (now - new Date(post.created_at).getTime()) / (1000 * 60 * 60 * 24);
+    const recencyMultiplier = Math.max(0.1, 1 - (daysSincePost / timeframeDays[timeframe]));
+    
+    // Likes with recency boost
+    const likes = post.likes_count || 0;
+    trendingScore += likes * recencyMultiplier * 10;
+    
+    // Outfit parts boost (posts with shopping links tend to be more engaging)
+    if (post.product_link) {
+      try {
+        const productLinks = Array.isArray(post.product_link) 
+          ? post.product_link 
+          : JSON.parse(post.product_link || '[]');
+        if (productLinks.length > 0) {
+          trendingScore += productLinks.length * 5;
+        }
+      } catch (error) {
+        console.error(error);
+      }
+    }
+    
+    // Style diversity bonus (popular styles get boosted)
+    if (post.styles) {
+      const postStyles = parsePostStyles(post.styles);
+      // Count how many posts have similar styles (viral style detection)
+      const similarStylesCount = recentPosts.filter(p => {
+        const pStyles = parsePostStyles(p.styles);
+        return postStyles.some(style => pStyles.includes(style));
+      }).length;
+      
+      if (similarStylesCount > 5) { // If this style is trending
+        trendingScore += 20;
+      }
+    }
+    
+    // Velocity bonus (posts gaining engagement quickly)
+    if (daysSincePost < 1) {
+      trendingScore *= 1.5; // Recent posts get 50% boost
+    }
+    
+    return { ...post, trendingScore };
+  });
+
+  // Sort by trending score and return top results
+  return scoredPosts
+    .filter(post => post.trendingScore > 5) // Filter out low-engagement posts
+    .sort((a, b) => b.trendingScore - a.trendingScore)
+    .slice(0, 50); // Show top 50 trending posts
+};
+
 
   const { mutate: followUser } = useFollowUser();
   const { mutate: unfollowUser } = useUnFollowUser();
@@ -174,6 +263,17 @@ export default function FriendList() {
       setRecommendedPosts([]);
     }
   }, [postsQuery, fashionDNA, activeTab]);
+
+  // useEffect for trending posts
+  useEffect(() => {
+    if (postsQuery && activeTab === 'trending') {
+      setLoadingTrending(true);
+      const trending = calculateTrendingPosts(posts, trendingTimeframe);
+      setTrendingPosts(trending);
+      setLoadingTrending(false);
+    }
+  }, [postsQuery, activeTab, trendingTimeframe, posts]);
+
 
   useEffect(() => {
     const handler = setTimeout(() => {
@@ -328,8 +428,6 @@ export default function FriendList() {
                     <Post
                       key={post.id}
                       post={post}
-                      avatarSize={46}
-                      usernameFontSize={22}
                       isSnatchCircle={!!post.is_close_friends}
                     />
                   )
@@ -405,8 +503,6 @@ export default function FriendList() {
                     </View>
                     <Post
                       post={post}
-                      avatarSize={46}
-                      usernameFontSize={22}
                       isSnatchCircle={!!post.is_close_friends}
                     />
                   </View>
@@ -466,6 +562,129 @@ export default function FriendList() {
                     );
                   })}
                 </ScrollView>
+              </View>
+            )}
+          </View>
+        )}
+        {activeTab === 'trending' && (
+          <View style={styles.trendingSection}>
+            {/* Timeframe Selector */}
+            <View style={styles.timeframeSelector}>
+              <View style={styles.timeframeTabs}>
+                {(['today', 'week', 'month'] as const).map((timeframe) => (
+                  <Pressable
+                    key={timeframe}
+                    style={[
+                      styles.timeframeTab,
+                      {
+                        backgroundColor: trendingTimeframe === timeframe 
+                          ? '#8900b9' 
+                          : 'rgba(255, 255, 255, 0.1)'
+                      }
+                    ]}
+                    onPress={() => {
+                      setTrendingTimeframe(timeframe);
+                      Haptic.impactAsync(Haptic.ImpactFeedbackStyle.Light);
+                    }}
+                  >
+                    <Text style={[
+                      styles.timeframeTabText,
+                      {
+                        color: trendingTimeframe === timeframe ? 'white' : 'rgba(255, 255, 255, 0.7)',
+                        fontWeight: trendingTimeframe === timeframe ? '700' : '500'
+                      }
+                    ]}>
+                      {timeframe === 'today' ? 'Today' : timeframe === 'week' ? 'This Week' : 'This Month'}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+            </View>
+            {/* Trending Styles Quick View */}
+            <View style={styles.hotStylesSection}>
+              <Text style={[styles.sectionTitle, { color: colors.text, fontSize: 16 }]}>
+                🌶️ Hot Styles Right Now
+              </Text>
+              
+              <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                {Array.from(
+                  new Set(
+                    trendingPosts
+                      .flatMap(p => parsePostStyles(p.styles) || [])
+                      .filter(Boolean)
+                  )
+                ).slice(0, 8).map((style) => {
+                  const styleCount = trendingPosts.filter(p => p.styles?.includes(style)).length;
+                  const matchingCategory = styleCategories.find(cat => 
+                    cat.style.toLowerCase() === style.toLowerCase()
+                  );
+                  
+                  return (
+                    <Pressable
+                      key={style}
+                      style={[
+                        styles.hotStyleCard,
+                        { borderColor: matchingCategory?.color || '#8900b9' }
+                      ]}
+                      onPress={() => {
+                        setActiveTab('tags');
+                        setActiveStyle(style);
+                      }}
+                    >
+                      <LinearGradient
+                        colors={[
+                          matchingCategory?.color || '#8900b9',
+                          `${matchingCategory?.color || '#8900b9'}60`
+                        ]}
+                        style={styles.hotStyleGradient}
+                      >
+                        <Text style={styles.hotStyleEmoji}>
+                          {matchingCategory?.emoji || '🔥'}
+                        </Text>
+                        <Text style={styles.hotStyleName}>{style}</Text>
+                        <Text style={styles.hotStyleCount}>{styleCount}</Text>
+                      </LinearGradient>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+            </View>
+
+            {/* Trending Posts */}
+            {loadingTrending ? (
+              <View style={styles.loadingContainer}>
+                <Text style={[styles.loadingText, { color: colors.text }]}>
+                  Finding trending content...
+                </Text>
+              </View>
+            ) : trendingPosts.length > 0 ? (
+              trendingPosts.map((post, index) => (
+                <View key={post.id} style={styles.trendingPost}>
+                  {/* Trending Badge */}
+                  <View style={[
+                    styles.trendingBadge,
+                    {
+                      backgroundColor: index < 3 ? '#FFD700' : 
+                                    index < 10 ? '#FF6B6B' : '#8900b9'
+                    }
+                  ]}>
+                    <Text style={styles.trendingBadgeText}>
+                      #{index + 1}
+                    </Text>
+                  </View>
+                  
+                  <Post
+                    post={post}
+                    isSnatchCircle={!!post.is_close_friends}
+                  />
+                </View>
+              ))
+            ) : (
+              <View style={styles.noTrendingCard}>
+                <Text style={styles.noTrendingTitle}>No trending content yet</Text>
+                <Text style={styles.noTrendingDesc}>
+                  Be the first to create viral content for {trendingTimeframe}!
+                </Text>
               </View>
             )}
           </View>
@@ -607,7 +826,7 @@ export default function FriendList() {
                     fontWeight: '600',
                     marginTop: 2
                   }}>
-                    ⚡ {formatCount(item.influence_score)} 
+                    ⚡ {parseFloat(formatCount(item.influence_score)).toFixed(2)} 
                   </Text>
 
                   {/* Follow Button */}
@@ -775,7 +994,7 @@ const styles = StyleSheet.create({
   },
   //Tabs
 premiumTabsContainer: {
-  marginTop: 168,
+  marginTop: 160,
   marginHorizontal: 8,
   marginBottom: 12,
   borderRadius: 20,
@@ -902,39 +1121,6 @@ premiumTabText: {
     justifyContent: 'center',
     borderWidth: 1,
     borderColor: 'white',
-  },
-
-  // Trending outfits
-  trendingSection: {
-    marginTop: 20,
-    backgroundColor: 'transparent',
-  },
-  outfitGrid: {
-    paddingHorizontal: 5,
-  },
-  outfitCard: {
-    flex: 1,
-    margin: 4,
-    borderRadius: 12,
-    overflow: 'hidden',
-  },
-  outfitImage: {
-    width: '100%',
-    height: 180,
-  },
-  outfitOverlay: {
-    position: 'absolute',
-    bottom: 8,
-    right: 8,
-    backgroundColor: 'rgba(0,0,0,0.7)',
-    borderRadius: 12,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-  },
-  outfitLikes: {
-    color: 'white',
-    fontSize: 12,
-    fontWeight: '600',
   },
 
   // Tags
@@ -1149,11 +1335,12 @@ premiumTabText: {
   recommendedPost: {
     position: 'relative',
     marginBottom: 20,
+    backgroundColor: 'transparent'
   },
 
   recommendationBadge: {
     position: 'absolute',
-    top: 10,
+    top: 40,
     right: 10,
     backgroundColor: '#8900b9',
     paddingHorizontal: 12,
@@ -1193,7 +1380,7 @@ premiumTabText: {
     fontSize: 14,
     textAlign: 'center',
   },
-
+// Trending styles
   trendingStylesSection: {
     marginTop: 20,
     backgroundColor: 'transparent',
@@ -1232,6 +1419,136 @@ premiumTabText: {
   trendingStyleCount: {
     color: 'rgba(255, 255, 255, 0.8)',
     fontSize: 10,
+    textAlign: 'center',
+  },
+  
+  trendingSection: {
+    marginTop: 8,
+    backgroundColor: 'transparent',
+  },
+
+  timeframeSelector: {
+    marginHorizontal: 5,
+    // marginBottom: 20,
+  },
+
+  timeframeTabs: {
+    flexDirection: 'row',
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    borderRadius: 12,
+    padding: 4,
+    gap: 4,
+  },
+
+  timeframeTab: {
+    flex: 1,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+    alignItems: 'center',
+  },
+
+  timeframeTabText: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  hotStylesSection: {
+    marginBottom: 20,
+    backgroundColor: 'transparent',
+  },
+
+  hotStyleCard: {
+    width: 80,
+    height: 80,
+    borderRadius: 16,
+    marginRight: 12,
+    marginLeft: 5,
+    overflow: 'hidden',
+    borderWidth: 2,
+  },
+
+  hotStyleGradient: {
+    flex: 1,
+    padding: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  hotStyleEmoji: {
+    fontSize: 20,
+    marginBottom: 2,
+  },
+
+  hotStyleName: {
+    color: 'white',
+    fontSize: 10,
+    fontWeight: 'bold',
+    textAlign: 'center',
+    marginBottom: 2,
+  },
+
+  hotStyleCount: {
+    color: 'rgba(255, 255, 255, 0.9)',
+    fontSize: 9,
+    fontWeight: '600',
+  },
+
+  trendingPost: {
+    position: 'relative',
+    marginBottom: 20,
+    backgroundColor: 'transparent'
+  },
+
+  trendingBadge: {
+    position: 'absolute',
+    top: 24,
+    left: 24,
+    paddingHorizontal: 16,
+    paddingVertical: 6,
+    borderRadius: 16,
+    zIndex: 10,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.3,
+    shadowRadius: 4,
+    elevation: 5,
+    minWidth: 24,
+    minHeight: 24,
+  },
+
+  trendingBadgeText: {
+    color: 'white',
+    fontSize: 24,
+    fontWeight: 'bold',
+    textAlign: 'center',
+  },
+
+  trendingScore: {
+    color: 'white',
+    fontSize: 9,
+    fontWeight: '600',
+    textAlign: 'center',
+    marginTop: 2,
+  },
+
+  noTrendingCard: {
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    borderRadius: 16,
+    padding: 20,
+    marginHorizontal: 5,
+    alignItems: 'center',
+  },
+
+  noTrendingTitle: {
+    color: 'white',
+    fontSize: 16,
+    fontWeight: 'bold',
+    marginBottom: 8,
+  },
+
+  noTrendingDesc: {
+    color: 'rgba(255, 255, 255, 0.8)',
+    fontSize: 14,
     textAlign: 'center',
   },
 });

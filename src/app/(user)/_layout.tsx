@@ -147,7 +147,7 @@ const CustomTabBar = ({ state, descriptors, navigation }: { state: any, descript
                       size={40}
                     />
                   );
-                case 'userlist':
+                case 'discovery':
                   return (
                     <FontAwesome5
                       name="search"
@@ -232,7 +232,7 @@ export default function TabLayout() {
         }}
       >
         <Tabs.Screen name="index" />
-        <Tabs.Screen name="userlist" />
+        <Tabs.Screen name="discovery" />
         <Tabs.Screen
           name="takePhoto"
           options={{
