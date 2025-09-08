@@ -30,7 +30,7 @@ type ShortProfile = {
   username: string,
   avatar_url: string | null,
 }
-type PostWithProfile = Post & { profiles: ShortProfile };
+type PostWithProfile = Post & { profiles: ShortProfile; location_name?: string };
 type Reaction = {
   id: string;
   userId: string;
@@ -1640,6 +1640,18 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false, onRe
               </BlurView>
             </View>
 
+            {/* Location Display - Under Top Header */}
+            {post.location_name && (
+              <Animated.View style={[styles.locationContainer, fadedOutStyle]}>
+                <BlurView intensity={45} tint="dark" style={styles.locationBlur}>
+                  <Text style={styles.locationText} numberOfLines={1}>
+                    <Ionicons name="location" size={15} color="#ffffffff" />
+                    {" "}{post.location_name}
+                  </Text>
+                </BlurView>
+              </Animated.View>
+            )}
+
             {isSnatchCircle && (
               <BlurView intensity={45} tint="dark" style={styles.circleExclusive}>
                 <Text style={{ fontSize: 12, color: colors.text }}><FontAwesome5 name="user-friends" size={16} color="white" />  CIRCLE EXCLUSIVE</Text>
@@ -1720,7 +1732,7 @@ const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false, onRe
                           }}
                         />
                       ) : (
-                        <Animated.View style={[likeBounceStyle, { elevation: 10, shadowOpacity: 0.8, shadowOffset: { width: 0, height: 0 } }]}>
+                        <Animated.View style={[likeBounceStyle, { elevation: 10, shadowOpacity: 0.5, shadowOffset: { width: 0, height: 0 } }]}>
                           <MaterialCommunityIcons
                             name="heart"
                             size={32}
@@ -2648,7 +2660,34 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: 'bold',
   },
-
+  locationContainer: {
+    position: 'absolute',
+    top: 72, // Position it right under the top header (56px height + 16px margin)
+    left: 20,
+    right: 20,
+    zIndex: 15,
+  },
+  locationBlur: {
+    position: 'absolute',
+    marginTop: 20,
+    marginLeft: -10,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 24,
+    overflow: 'hidden',
+  },
+  locationContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: 'transparent',
+  },
+  locationText: {
+    color: 'white',
+    fontSize: 16,
+    fontWeight: 'bold',
+    flex: 1,
+  },
 });
 
 export default Post

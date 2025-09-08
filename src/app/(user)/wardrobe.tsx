@@ -830,29 +830,40 @@ export default function Wardrobe() {
         <FlatList
           data={
             Array.isArray(posts)
-              ? (posts.filter(
-                (item) =>
+              ? posts.filter((item) => {
+                return (
                   !!item.posts &&
                   typeof item.posts === 'object' &&
                   !('error' in item.posts) &&
                   'id' in item.posts &&
                   'caption' in item.posts
-              ) as SavedPostWithPost[])
+                );
+              }) as SavedPostWithPost[]
               : []
           }
           numColumns={1}
           keyExtractor={(item) => item.id}
           contentContainerStyle={{
             paddingBottom: 120,
-            alignItems: 'center',
+            paddingTop: 20, // Add top padding
           }}
-          renderItem={({ item }) => {
+          // Add these props to fix rendering issues
+          removeClippedSubviews={false}
+          windowSize={5}
+          initialNumToRender={3}
+          maxToRenderPerBatch={2}
+          updateCellsBatchingPeriod={50}
+          showsVerticalScrollIndicator={true}
+          bounces={true}
+          renderItem={({ item, index }) => {
+
             if (
               !item.posts ||
               typeof item.posts !== 'object' ||
               !('id' in item.posts) ||
               !('caption' in item.posts)
             ) {
+              console.log('Item filtered out:', item.id);
               return null;
             }
 
@@ -862,51 +873,17 @@ export default function Wardrobe() {
             let titles: string[] = typeof post.product_title === 'string' ? JSON.parse(post.product_title) : Array.isArray(post.product_title) ? post.product_title : [];
 
             return (
-              <View style={styles.savedPostCard}>
+              <View style={[styles.savedPostCard, {
+                width: width * 0.95, 
+                marginBottom: 0, 
+                minHeight: 600, 
+                alignSelf: 'center' 
+              }]}>
                 <Post
                   post={{ ...post, profiles: item.posts?.profiles }}
                   avatarSize={45}
                   usernameFontSize={22}
                 />
-
-                {Array.isArray(images) && images.length > 0 ? (
-                  <BlurView intensity={10} tint="dark" style={styles.productsContainer}>
-                    <Text style={styles.productsTitle}>🛍️ Shop this look</Text>
-                    <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                      <View style={styles.productsRow}>
-                        {images.map((imageLink, idx) => (
-                          <TouchableOpacity
-                            key={idx}
-                            onPress={() => {
-                              const part: OutfitPart = {
-                                image: imageLink,
-                                title: (titles && titles[idx]) || extractNameFromLink(imageLink),
-                                link: (links && links[idx]) || '',
-                                type: guessType((titles && titles[idx]) || ''),
-                              };
-                              showPartDetails(part);
-                            }}
-                            style={styles.productItem}
-                            activeOpacity={0.8}
-                          >
-                            <Image
-                              source={{ uri: imageLink }}
-                              style={styles.productImage}
-                              resizeMode="cover"
-                            />
-                            <Text style={styles.productTitle} numberOfLines={2}>
-                              {(titles && titles[idx]) || extractNameFromLink?.(imageLink)}
-                            </Text>
-                          </TouchableOpacity>
-                        ))}
-                      </View>
-                    </ScrollView>
-                  </BlurView>
-                ) : (
-                  <Text style={{ color: '#fff', marginTop: 10, textAlign: 'center' }}>
-                    No outfit parts available.
-                  </Text>
-                )}
               </View>
             );
           }}

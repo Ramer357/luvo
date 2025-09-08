@@ -22,6 +22,8 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.dvvidd.FitSnatch",
       "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "This app uses location to tag your posts with where they were taken.",
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "This app uses location to tag your posts with where they were taken.",
         "ITSAppUsesNonExemptEncryption": false,
         "CFBundleURLTypes": [
           {
@@ -39,6 +41,10 @@
         "foregroundImage": "./assets/images/adaptive-icon.png",
         "backgroundColor": "#ffffff"
       },
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION"
+      ],
       "intentFilters": [
         {
           "action": "VIEW",

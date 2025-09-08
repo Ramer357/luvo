@@ -31,7 +31,7 @@ type User = {
   item: ShortProfile
 }
 type PostType = Tables<'posts'>;
-type PostWithProfile = PostType&{profiles: ShortProfile, recommendationScore?: number};
+type PostWithProfile = PostType & { profiles: ShortProfile, recommendationScore?: number };
 
 export default function FriendList() {
 
@@ -51,7 +51,7 @@ export default function FriendList() {
 
   const filteredUsers = users?.filter(user => user.id !== session?.user.id) ?? [];
   const [debouncedSearch, setDebouncedSearch] = useState(search);
-  const [activeTab, setActiveTab] = useState<'explore' | 'tags' | 'trending' | 'sales' >('tags');
+  const [activeTab, setActiveTab] = useState<'explore' | 'tags' | 'trending' | 'sales'>('tags');
   const [tabsVisible, setTabsVisible] = useState<boolean>(true);
   const [activeStyle, setActiveStyle] = useState<string | null>(null);
   const filteredUsersBySearch = filteredUsers.filter((item) => item.username.toLowerCase().includes(debouncedSearch.toLowerCase().trim()));
@@ -60,16 +60,16 @@ export default function FriendList() {
 
   const [bothFollow, setBothFollow] = useState<boolean>(false);
 
-const [recommendedPosts, setRecommendedPosts] = useState<PostWithProfile[]>([]);
-const [loadingRecommendations, setLoadingRecommendations] = useState(false);
+  const [recommendedPosts, setRecommendedPosts] = useState<PostWithProfile[]>([]);
+  const [loadingRecommendations, setLoadingRecommendations] = useState(false);
 
-// Get user's fashion DNA
+  // Get user's fashion DNA
   const { data: fashionDNA } = useGetFashionDNA(session?.user?.id ?? '');
 
   // Add this function inside your component
-// Add this function inside your component
-const generateOutfitRecommendations = (userDNA: any, allPosts: PostWithProfile[]) => {
-  if (!userDNA || !allPosts.length) return [];
+  // Add this function inside your component
+  const generateOutfitRecommendations = (userDNA: any, allPosts: PostWithProfile[]) => {
+    if (!userDNA || !allPosts.length) return [];
 
   // Extract user's preferences from fashion DNA - fix the access
   const userStyles = userDNA.style_data?.map((styleData: any) => {
@@ -79,8 +79,8 @@ const generateOutfitRecommendations = (userDNA: any, allPosts: PostWithProfile[]
   }).filter(Boolean) || []; // Filter out undefined values
   // const userBrands = userDNA.brand_preferences || [];
 
-  // Filter out user's own posts first
-  const otherUsersPosts = allPosts.filter(post => post.user_id !== session?.user?.id);
+    // Filter out user's own posts first
+    const otherUsersPosts = allPosts.filter(post => post.user_id !== session?.user?.id);
 
   // Score posts based on fashion DNA alignment
   const scoredPosts = otherUsersPosts.map(post => {
@@ -98,24 +98,30 @@ const generateOutfitRecommendations = (userDNA: any, allPosts: PostWithProfile[]
       score += styleMatches * 10;
     }
 
-    // Boost newer posts slightly
-    const daysSincePost = (Date.now() - new Date(post.created_at).getTime()) / (1000 * 60 * 60 * 24);
-    if (daysSincePost < 7) score += 2;
-    if (daysSincePost < 1) score += 3;
+      // Boost newer posts slightly
+      const daysSincePost = (Date.now() - new Date(post.created_at).getTime()) / (1000 * 60 * 60 * 24);
+      if (daysSincePost < 7) score += 2;
+      if (daysSincePost < 1) score += 3;
 
-    // Boost posts with more engagement
-    const totalEngagement = (post.likes_count || 0);
-    score += Math.min(totalEngagement * 0.1, 5); // Cap engagement boost
+      // Boost posts with more engagement
+      const totalEngagement = (post.likes_count || 0);
+      score += Math.min(totalEngagement * 0.1, 5); // Cap engagement boost
 
-    return { ...post, recommendationScore: score };
-  });
+      return { ...post, recommendationScore: score };
+    });
 
-  // Filter out posts with very low scores and sort by score
-  return scoredPosts
-    .filter(post => post.recommendationScore > 3)
-    .sort((a, b) => b.recommendationScore - a.recommendationScore)
-    .slice(0, 20); // Limit to top 20 recommendations
-};
+    // Filter out posts with very low scores and sort by score
+    return scoredPosts
+      .filter(post => post.recommendationScore > 3)
+      .sort((a, b) => b.recommendationScore - a.recommendationScore)
+      .slice(0, 20); // Limit to top 20 recommendations
+  };
+
+  function formatCount(n: number): string {
+    if (n < 1000) return n.toString();
+    if (n < 1_000_000) return (n / 1000).toFixed(n % 1000 === 0 ? 0 : 1) + 'K';
+    return (n / 1_000_000).toFixed(n % 1_000_000 === 0 ? 0 : 1) + 'M';
+  }
 
   const { mutate: followUser } = useFollowUser();
   const { mutate: unfollowUser } = useUnFollowUser();
@@ -127,47 +133,47 @@ const generateOutfitRecommendations = (userDNA: any, allPosts: PostWithProfile[]
   const myFollowingIds = myFollowing?.map(f => f.following_id) ?? [];
 
   const styleCategories = [
-      { emoji: '👔', style: 'Business', color: '#3B82F6' },
-      { emoji: '👗', style: 'Classy', color: '#ffb700' },
-      { emoji: '👟', style: 'Casual', color: '#10B981' },
-      { emoji: '🔥', style: 'Streetwear', color: '#343434' },
-      { emoji: '🌟', style: 'Glam', color: '#8B5CF6' },
-      { emoji: '🎨', style: 'Artistic', color: '#EF4444' },
-      { emoji: '🏖️', style: 'Beach', color: '#06B6D4' },
-      { emoji: '🎭', style: 'Vintage', color: '#84CC16' },
-      { emoji: '🌸', style: 'Soft', color: '#F472B6' },
-      { emoji: '🖤', style: 'Gothic', color: '#1F2937' },
-      { emoji: '☀️', style: 'Summer', color: '#FBBF24' }
-];
+    { emoji: '👔', style: 'Business', color: '#3B82F6' },
+    { emoji: '👗', style: 'Classy', color: '#ffb700' },
+    { emoji: '👟', style: 'Casual', color: '#10B981' },
+    { emoji: '🔥', style: 'Streetwear', color: '#343434' },
+    { emoji: '🌟', style: 'Glam', color: '#8B5CF6' },
+    { emoji: '🎨', style: 'Artistic', color: '#EF4444' },
+    { emoji: '🏖️', style: 'Beach', color: '#06B6D4' },
+    { emoji: '🎭', style: 'Vintage', color: '#84CC16' },
+    { emoji: '🌸', style: 'Soft', color: '#F472B6' },
+    { emoji: '🖤', style: 'Gothic', color: '#1F2937' },
+    { emoji: '☀️', style: 'Summer', color: '#FBBF24' }
+  ];
 
-  const {data: postsQuery} = useGetAllPosts();
+  const { data: postsQuery } = useGetAllPosts();
 
-// Update your existing useEffect for posts
-useEffect(() => {
-  if (postsQuery) {
-    const transformedPosts = postsQuery.map((post: PostWithProfile) => ({
-      ...post,
-      profiles: {
-        id: post.profiles.id ?? '',
-        avatar_url: post.profiles.avatar_url ?? null,
-        username: post.profiles.username ?? '',
+  // Update your existing useEffect for posts
+  useEffect(() => {
+    if (postsQuery) {
+      const transformedPosts = postsQuery.map((post: PostWithProfile) => ({
+        ...post,
+        profiles: {
+          id: post.profiles.id ?? '',
+          avatar_url: post.profiles.avatar_url ?? null,
+          username: post.profiles.username ?? '',
+        }
+      }));
+
+      setPosts(transformedPosts);
+
+      // Generate recommendations if fashion DNA is available
+      if (fashionDNA && activeTab === 'explore') {
+        setLoadingRecommendations(true);
+        const recommendations = generateOutfitRecommendations(fashionDNA, transformedPosts);
+        setRecommendedPosts(recommendations);
+        setLoadingRecommendations(false);
       }
-    }));
-    
-    setPosts(transformedPosts);
-
-    // Generate recommendations if fashion DNA is available
-    if (fashionDNA && activeTab === 'explore') {
-      setLoadingRecommendations(true);
-      const recommendations = generateOutfitRecommendations(fashionDNA, transformedPosts);
-      setRecommendedPosts(recommendations);
-      setLoadingRecommendations(false);
+    } else {
+      setPosts([]);
+      setRecommendedPosts([]);
     }
-  } else {
-    setPosts([]);
-    setRecommendedPosts([]);
-  }
-}, [postsQuery, fashionDNA, activeTab]);
+  }, [postsQuery, fashionDNA, activeTab]);
 
   useEffect(() => {
     const handler = setTimeout(() => {
@@ -191,16 +197,16 @@ useEffect(() => {
     .slice(0, 50);
 
   return (
-    <ScrollView scrollEnabled={tabsVisible} style={{ ...styles.container, backgroundColor: colors.background }} contentContainerStyle={{paddingBottom: 110}} >
+    <ScrollView scrollEnabled={tabsVisible} style={{ ...styles.container, backgroundColor: colors.background }} contentContainerStyle={{ paddingBottom: 110 }} >
       <Stack.Screen options={
         {
           headerSearchBarOptions: {
             placeholder: "Search",
             hideWhenScrolling: true,
-            onFocus(){
+            onFocus() {
               setTabsVisible(false);
             },
-            onBlur(){
+            onBlur() {
               setTabsVisible(true);
             },
             onChangeText(e) {
@@ -317,17 +323,17 @@ useEffect(() => {
                 </ScrollView>
               </View>
               {activeStyle && posts.map((post: PostWithProfile) => {
-                if(post.styles?.includes(activeStyle))
-                return (
-                  <Post
-                    key={post.id}
-                    post={post}
-                    avatarSize={46}
-                    usernameFontSize={22}
-                    isSnatchCircle={!!post.is_close_friends}
-                  />
-                )
-                })}
+                if (post.styles?.includes(activeStyle))
+                  return (
+                    <Post
+                      key={post.id}
+                      post={post}
+                      avatarSize={46}
+                      usernameFontSize={22}
+                      isSnatchCircle={!!post.is_close_friends}
+                    />
+                  )
+              })}
             </>
           )}
         {activeTab === 'explore' && (
@@ -467,7 +473,190 @@ useEffect(() => {
         </>
       )}
 
-      <View style={{ marginTop: 20, backgroundColor: 'transparent', }}>
+      {/* Top Influencers Section */}
+      {!debouncedSearch.trim() && (
+        <View style={{ marginTop: 20, marginBottom: 0, backgroundColor: 'transparent' }}>
+          <Text style={{ color: colors.text, fontSize: 18, fontWeight: 'bold', marginLeft: 5, backgroundColor: 'transparent' }}>
+            🌟 Top Influencers
+          </Text>
+          <FlatList
+            data={filteredUsers
+              .filter(u => u.influence_score && u.influence_score > 0) // Only users with influence scores
+              .sort((a, b) => (b.influence_score || 0) - (a.influence_score || 0)) // Sort by influence score descending
+              .slice(0, 20) // Limit to top 20 influencers
+            }
+            keyExtractor={item => item.id}
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={{ gap: 12, paddingHorizontal: 5, paddingVertical: 8, backgroundColor: 'transparent' }}
+            renderItem={({ item, index }) => {
+              const isFollowingUser = myFollowing?.some(f => f.following_id === item.id);
+              const isLocallyFollowed = localFollowing.includes(item.id);
+
+              // Get crown/medal for top positions
+              const getPositionEmoji = (position: number) => {
+                if (position === 0) return '👑'; // Gold crown for #1
+                if (position === 1) return '🥈'; // Silver for #2
+                if (position === 2) return '🥉'; // Bronze for #3
+                return null;
+              };
+
+              const positionEmoji = getPositionEmoji(index);
+              const isTopThree = index < 3;
+
+              return (
+                <View style={{ alignItems: 'center', width: 90, backgroundColor: 'transparent' }}>
+                  {/* Rank Badge */}
+                  <View style={{
+                    position: 'absolute',
+                    top: 12,
+                    right: 5,
+                    backgroundColor: isTopThree ? '#FFD700' : 'rgba(106, 0, 205, 0.9)',
+                    borderRadius: 12,
+                    paddingHorizontal: 6,
+                    paddingVertical: 2,
+                    zIndex: 10,
+                    minWidth: 24,
+                    alignItems: 'center',
+                    borderWidth: isTopThree ? 1 : 0,
+                    borderColor: isTopThree ? '#FFA500' : 'transparent'
+                  }}>
+                    <Text style={{
+                      color: isTopThree ? '#000' : '#fff',
+                      fontSize: 10,
+                      fontWeight: 'bold'
+                    }}>
+                      #{index + 1}
+                    </Text>
+                  </View>
+
+                  {/* Crown/Medal for top 3 */}
+                  {positionEmoji && (
+                    <View style={{
+                      position: 'absolute',
+                      top: 2,
+                      left: 15,
+                      zIndex: 10,
+                      transform: [{ rotate: '-15deg' }],
+                      backgroundColor: 'transparent'
+                    }}>
+                      <Text style={{ fontSize: 22 }}>{positionEmoji}</Text>
+                    </View>
+                  )}
+
+                  {/* Avatar with glow effect for top 3 */}
+                  <View
+                    style={{
+                      width: 76,
+                      height: 76,
+                      borderRadius: 38,
+                      backgroundColor: 'transparent',
+                      overflow: 'hidden',
+                      marginBottom: 6,
+                      marginTop: 20,
+                      // Add special effects for top influencers
+                      ...(isTopThree && {
+                        shadowColor: index === 0 ? '#FFD700' : index === 1 ? '#C0C0C0' : '#CD7F32',
+                        shadowOffset: { width: 0, height: 0 },
+                        shadowOpacity: 0.8,
+                        shadowRadius: 10,
+                        elevation: 15,
+                        borderWidth: 2,
+                        borderColor: index === 0 ? '#FFD700' : index === 1 ? '#C0C0C0' : '#CD7F32',
+                      })
+                    }}
+                  >
+                    <Pressable
+                      onPress={() => router.push(`/profile/${item.id}`)}
+                      style={{
+                        width: 76,
+                        height: 76,
+                        borderRadius: 40,
+                        backgroundColor: 'transparent',
+                      }}
+                    >
+                      <Avatar
+                        size={76}
+                        url={item.avatar_url}
+                        showButton={false}
+                        onUpload={() => { }}
+                      />
+                    </Pressable>
+                  </View>
+
+                  {/* Username */}
+                  <Text style={{
+                    color: colors.text,
+                    fontSize: 13,
+                    textAlign: 'center',
+                    fontWeight: isTopThree ? 'bold' : 'normal',
+                    ...(isTopThree && {
+                      textShadowColor: 'rgba(255, 215, 0, 0.5)',
+                      textShadowOffset: { width: 0, height: 1 },
+                      textShadowRadius: 2,
+                    })
+                  }}>
+                    @{item.username}
+                  </Text>
+
+                  {/* Influence Score */}
+                  <Text style={{
+                    color: isTopThree ? '#FFD700' : 'rgba(255, 255, 255, 0.7)',
+                    fontSize: 11,
+                    textAlign: 'center',
+                    fontWeight: '600',
+                    marginTop: 2
+                  }}>
+                    ⚡ {formatCount(item.influence_score)} 
+                  </Text>
+
+                  {/* Follow Button */}
+                  <Pressable
+                    style={{
+                      marginTop: 8,
+                      width: 85,
+                      alignItems: 'center',
+                      backgroundColor: isFollowingUser || localFollowing.includes(item.id) ? '#888' :
+                        isTopThree ? '#FFD700' : 'rgba(106, 0, 205, 1)',
+                      borderRadius: 16,
+                      paddingHorizontal: 12,
+                      paddingVertical: 6,
+                      // Special styling for top 3
+                      ...(isTopThree && !isFollowingUser && !isLocallyFollowed && {
+                        shadowColor: '#FFD700',
+                        shadowOffset: { width: 0, height: 2 },
+                        shadowOpacity: 0.5,
+                        shadowRadius: 4,
+                        elevation: 5,
+                      })
+                    }}
+                    disabled={isFollowingUser || isLocallyFollowed}
+                    onPress={async () => {
+                      Haptic.impactAsync(Haptic.ImpactFeedbackStyle.Rigid);
+                      if (!isFollowingUser && !localFollowing.includes(item.id)) {
+                        followUser({ following_id: item.id });
+                        setLocalFollowing(prev => [...prev, item.id]);
+                      }
+                    }}
+                  >
+                    <Text style={{
+                      color: isTopThree && !isFollowingUser && !isLocallyFollowed ? '#000' : '#fff',
+                      fontWeight: 'bold',
+                      fontSize: 11,
+                      textAlign: 'center'
+                    }}>
+                      {isFollowingUser || isLocallyFollowed ? 'Following' : 'Follow'}
+                    </Text>
+                  </Pressable>
+                </View>
+              );
+            }}
+            style={{ marginBottom: 10, backgroundColor: 'transparent' }}
+          />
+        </View>
+      )}
+
+      <View style={{ marginTop: 10, backgroundColor: 'transparent', }}>
         {!debouncedSearch.trim() && recommendedUsers.length > 0 && (
           <View style={{ marginTop: 10, marginBottom: 10, backgroundColor: 'transparent' }}>
             <Text style={{ color: colors.text, fontSize: 18, fontWeight: 'bold', marginLeft: 5, backgroundColor: 'transparent' }}>
@@ -577,7 +766,7 @@ const styles = StyleSheet.create({
     width: '95%',
     justifyContent: 'space-between'
   },
-sectionTitle: {
+  sectionTitle: {
     fontSize: 18,
     fontWeight: 'bold',
     marginLeft: 5,
@@ -639,11 +828,11 @@ premiumTabText: {
 },
 
   // Categories
-categoriesSection: {
-  marginTop: 20,
-  backgroundColor: 'transparent',
-  paddingHorizontal: 5,
-},
+  categoriesSection: {
+    marginTop: 20,
+    backgroundColor: 'transparent',
+    paddingHorizontal: 5,
+  },
   categoryCard: {
     width: 90,
     height: 90,
@@ -662,7 +851,7 @@ categoriesSection: {
     // Background for unselected state
     backgroundColor: 'rgba(255, 255, 255, 0.05)',
   },
-  
+
   categoryGradient: {
     width: '100%',
     height: '100%',
@@ -671,7 +860,7 @@ categoriesSection: {
     justifyContent: 'center',
     position: 'relative',
   },
-  
+
   // Add this new style for non-selected content
   categoryContent: {
     width: '100%',
@@ -681,7 +870,7 @@ categoriesSection: {
     justifyContent: 'center',
     backgroundColor: 'transparent',
   },
-  
+
   categoryEmoji: {
     fontSize: 32,
     marginBottom: 8,
@@ -689,7 +878,7 @@ categoriesSection: {
     textShadowOffset: { width: 1, height: 2 },
     textShadowRadius: 3,
   },
-  
+
   categoryName: {
     fontSize: 12,
     fontWeight: '700',
@@ -700,7 +889,7 @@ categoriesSection: {
     textShadowRadius: 2,
     // Color will be set conditionally in the component
   },
-  
+
   selectedIndicator: {
     position: 'absolute',
     top: 6,
@@ -846,7 +1035,7 @@ categoriesSection: {
     marginTop: 20,
     backgroundColor: 'transparent',
   },
-  
+
   dnaCard: {
     marginHorizontal: 5,
     marginBottom: 20,
@@ -858,11 +1047,11 @@ categoriesSection: {
     shadowRadius: 8,
     elevation: 8,
   },
-  
+
   dnaGradient: {
     padding: 16,
   },
-  
+
   dnaHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -870,26 +1059,26 @@ categoriesSection: {
     marginBottom: 12,
     backgroundColor: 'transparent',
   },
-  
+
   dnaTitle: {
     color: 'white',
     fontSize: 18,
     fontWeight: 'bold',
   },
-  
+
   dnaEditText: {
     color: '#8900b9',
     fontSize: 14,
     fontWeight: '600',
   },
-  
+
   dnaPreferences: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 8,
     backgroundColor: 'transparent'
   },
-  
+
   dnaTag: {
     backgroundColor: 'rgba(255, 255, 255, 0.2)',
     paddingHorizontal: 12,
@@ -898,17 +1087,17 @@ categoriesSection: {
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.3)',
   },
-  
+
   dnaTagText: {
     color: 'white',
     fontSize: 12,
     fontWeight: '600',
   },
-  
+
   recommendationsSection: {
     backgroundColor: 'transparent',
   },
-  
+
   noDnaCard: {
     backgroundColor: 'rgba(255, 255, 255, 0.05)',
     borderRadius: 16,
@@ -918,7 +1107,7 @@ categoriesSection: {
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.1)',
   },
-  
+
   noDnaTitle: {
     color: 'white',
     fontSize: 18,
@@ -926,7 +1115,7 @@ categoriesSection: {
     marginBottom: 8,
     textAlign: 'center',
   },
-  
+
   noDnaDesc: {
     color: 'rgba(255, 255, 255, 0.8)',
     fontSize: 14,
@@ -934,34 +1123,34 @@ categoriesSection: {
     marginBottom: 16,
     lineHeight: 20,
   },
-  
+
   dnaCta: {
     backgroundColor: '#8900b9',
     paddingHorizontal: 24,
     paddingVertical: 12,
     borderRadius: 16,
   },
-  
+
   dnaCtaText: {
     color: 'white',
     fontSize: 16,
     fontWeight: 'bold',
   },
-  
+
   loadingContainer: {
     paddingVertical: 40,
     alignItems: 'center',
   },
-  
+
   loadingText: {
     fontSize: 16,
   },
-  
+
   recommendedPost: {
     position: 'relative',
     marginBottom: 20,
   },
-  
+
   recommendationBadge: {
     position: 'absolute',
     top: 10,
@@ -977,13 +1166,13 @@ categoriesSection: {
     shadowRadius: 4,
     elevation: 5,
   },
-  
+
   recommendationBadgeText: {
     color: 'white',
     fontSize: 12,
     fontWeight: 'bold',
   },
-  
+
   noRecommendationsCard: {
     backgroundColor: 'rgba(255, 255, 255, 0.05)',
     borderRadius: 16,
@@ -991,25 +1180,25 @@ categoriesSection: {
     marginHorizontal: 5,
     alignItems: 'center',
   },
-  
+
   noRecommendationsTitle: {
     color: 'white',
     fontSize: 16,
     fontWeight: 'bold',
     marginBottom: 8,
   },
-  
+
   noRecommendationsDesc: {
     color: 'rgba(255, 255, 255, 0.8)',
     fontSize: 14,
     textAlign: 'center',
   },
-  
+
   trendingStylesSection: {
     marginTop: 20,
     backgroundColor: 'transparent',
   },
-  
+
   trendingStyleCard: {
     width: 120,
     height: 100,
@@ -1019,19 +1208,19 @@ categoriesSection: {
     overflow: 'hidden',
     borderWidth: 2,
   },
-  
+
   trendingStyleGradient: {
     flex: 1,
     padding: 12,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  
+
   trendingStyleEmoji: {
     fontSize: 24,
     marginBottom: 4,
   },
-  
+
   trendingStyleName: {
     color: 'white',
     fontSize: 12,
@@ -1039,7 +1228,7 @@ categoriesSection: {
     textAlign: 'center',
     marginBottom: 2,
   },
-  
+
   trendingStyleCount: {
     color: 'rgba(255, 255, 255, 0.8)',
     fontSize: 10,
