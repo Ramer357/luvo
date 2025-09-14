@@ -41,8 +41,8 @@ type Reaction = {
 type PostProps =
   {
     post: PostWithProfile,
-    avatarSize: number,
-    usernameFontSize: number,
+    avatarSize?: number,
+    usernameFontSize?: number,
     isSnatchCircle?: boolean,
     onReport?: () => void,
     onLikeAnimations?: () => void  // Add callback for parent animations
@@ -656,7 +656,7 @@ const OutfitPartsInlineMenu = ({
   );
 };
 
-const Post = ({ post, avatarSize, usernameFontSize, isSnatchCircle = false, onReport = () => { return; }, onLikeAnimations }: PostProps) => {
+const Post = ({ post, avatarSize = 32, usernameFontSize = 22, isSnatchCircle = false, onReport = () => { return; }, onLikeAnimations }: PostProps) => {
   const { session } = useAuth();
   const getAvatarUrl = (avatarPath: string) => {
     if (!avatarPath) return 'https://ui-avatars.com/api/?name=User';

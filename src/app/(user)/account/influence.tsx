@@ -685,7 +685,7 @@ const renderPodiumUser = (user: Profile, position: number, animationStyle: any) 
 
               {scoreLoaded ? (
                 <Animated.Text style={[styles.scoreText, animatedTextStyle, { color: colors.text }]}>
-                  {influenceScore.toLocaleString()}
+                  {influenceScore.toFixed(2)}
                 </Animated.Text>
               ) : (
                 <View style={styles.loadingScore}>
