@@ -628,27 +628,127 @@ export default function Post() {
     }
 
     try {
-      // Use Google Places API for better autocomplete (you'll need to enable this)
-      const response = await fetch(
-        `https://maps.googleapis.com/maps/api/place/autocomplete/json?input=${encodeURIComponent(query)}&key=AIzaSyDe5nUC7KKAhkysUfBB9ofQ2FKRM9rE_Qc&types=establishment|geocode`
-      );
+      // First, try to get user's current location for proximity bias
+      let userLocation = null;
+      try {
+        const { status } = await Location.requestForegroundPermissionsAsync();
+        if (status === 'granted') {
+          const location = await Location.getCurrentPositionAsync({
+            accuracy: Location.Accuracy.Low,
+          });
+          userLocation = {
+            lat: location.coords.latitude,
+            lng: location.coords.longitude
+          };
+        }
+      } catch (locationError) {
+        console.log('Could not get user location for bias');
+      }
+
+      // Enhanced Google Places API call with establishment focus
+      let url = `https://maps.googleapis.com/maps/api/place/autocomplete/json?input=${encodeURIComponent(query)}&key=AIzaSyDe5nUC7KKAhkysUfBB9ofQ2FKRM9rE_Qc&types=establishment`;
+
+      // Add location bias if available
+      if (userLocation) {
+        url += `&location=${userLocation.lat},${userLocation.lng}&radius=50000`; // 50km radius
+      }
+
+      const response = await fetch(url);
 
       if (response.ok) {
         const data = await response.json();
-        if (data.predictions) {
-          setLocationSuggestions(data.predictions.slice(0, 8));
+        if (data.predictions && data.predictions.length > 0) {
+          // Filter and prioritize local establishments
+          const establishments = data.predictions.filter((prediction: any) => {
+            const types = prediction.types || [];
+            const description = prediction.description.toLowerCase();
+
+            // Prioritize specific local business types
+            const localBusinessTypes = [
+              'restaurant', 'cafe', 'bar', 'store', 'shopping_mall',
+              'clothing_store', 'shoe_store', 'jewelry_store', 'beauty_salon',
+              'gym', 'spa', 'hotel', 'tourist_attraction', 'museum',
+              'library', 'school', 'university', 'hospital', 'park',
+              'gas_station', 'bank', 'pharmacy', 'supermarket', 'bakery'
+            ];
+
+            // Check if it's a local business type or contains business keywords
+            const hasBusinessType = types.some((type: string) => localBusinessTypes.includes(type));
+            const hasBusinessKeywords = [
+              'cafe', 'coffee', 'restaurant', 'shop', 'store', 'mall', 'center',
+              'hotel', 'gym', 'spa', 'bar', 'pub', 'club', 'market', 'bakery',
+              'salon', 'clinic', 'pharmacy', 'bank', 'gas', 'station'
+            ].some(keyword => description.includes(keyword));
+
+            return hasBusinessType || hasBusinessKeywords;
+          });
+
+          if (establishments.length > 0) {
+            setLocationSuggestions(establishments.slice(0, 8));
+            setShowLocationSuggestions(true);
+            return;
+          }
+        }
+      }
+
+      // Secondary search with nearby places if first search yields no results
+      if (userLocation) {
+        const nearbyResponse = await fetch(
+          `https://maps.googleapis.com/maps/api/place/nearbysearch/json?location=${userLocation.lat},${userLocation.lng}&radius=10000&keyword=${encodeURIComponent(query)}&key=AIzaSyDe5nUC7KKAhkysUfBB9ofQ2FKRM9rE_Qc&type=establishment`
+        );
+
+        if (nearbyResponse.ok) {
+          const nearbyData = await nearbyResponse.json();
+          if (nearbyData.results && nearbyData.results.length > 0) {
+            const formattedResults = nearbyData.results.slice(0, 6).map((place: any) => ({
+              place_id: place.place_id,
+              description: `${place.name}, ${place.vicinity}`,
+              structured_formatting: {
+                main_text: place.name,
+                secondary_text: place.vicinity,
+              },
+              types: place.types,
+            }));
+
+            setLocationSuggestions(formattedResults);
+            setShowLocationSuggestions(true);
+            return;
+          }
+        }
+      }
+
+      // Fallback to text search for establishments
+      const textSearchResponse = await fetch(
+        `https://maps.googleapis.com/maps/api/place/textsearch/json?query=${encodeURIComponent(query)}&key=AIzaSyDe5nUC7KKAhkysUfBB9ofQ2FKRM9rE_Qc&type=establishment${userLocation ? `&location=${userLocation.lat},${userLocation.lng}&radius=20000` : ''}`
+      );
+
+      if (textSearchResponse.ok) {
+        const textData = await textSearchResponse.json();
+        if (textData.results && textData.results.length > 0) {
+          const formattedTextResults = textData.results.slice(0, 5).map((place: any) => ({
+            place_id: place.place_id,
+            description: `${place.name}, ${place.formatted_address}`,
+            structured_formatting: {
+              main_text: place.name,
+              secondary_text: place.formatted_address,
+            },
+            types: place.types,
+          }));
+
+          setLocationSuggestions(formattedTextResults);
           setShowLocationSuggestions(true);
           return;
         }
       }
+
     } catch (error) {
       console.log('Google Places API failed, falling back to geocoding...');
     }
 
-    // Fallback to Expo Location geocoding
+    // Enhanced fallback with location filtering
     try {
       const results = await Location.geocodeAsync(query);
-      const locationPromises = results.slice(0, 5).map(async (result) => {
+      const locationPromises = results.slice(0, 3).map(async (result) => {
         const address = await Location.reverseGeocodeAsync({
           latitude: result.latitude,
           longitude: result.longitude,
@@ -656,27 +756,31 @@ export default function Post() {
 
         if (address.length > 0) {
           const place = address[0];
-          const locationParts = [
-            place.name,
-            place.street,
-            place.district,
-            place.city,
-            place.region,
-            place.country
-          ].filter(Boolean);
 
-          return {
-            description: locationParts.slice(0, 3).join(', '),
-            structured_formatting: {
-              main_text: place.name || place.street || place.city,
-              secondary_text: locationParts.slice(1, 3).join(', '),
-            },
-            coordinates: {
-              latitude: result.latitude,
-              longitude: result.longitude,
-            },
-            details: place,
-          };
+          // Only include specific places, not generic addresses
+          if (place.name && place.name !== place.street) {
+            const locationParts = [
+              place.name,
+              place.street,
+              place.district,
+              place.city,
+              place.region,
+              place.country
+            ].filter(Boolean);
+
+            return {
+              description: locationParts.slice(0, 3).join(', '),
+              structured_formatting: {
+                main_text: place.name,
+                secondary_text: locationParts.slice(1, 3).join(', '),
+              },
+              coordinates: {
+                latitude: result.latitude,
+                longitude: result.longitude,
+              },
+              details: place,
+            };
+          }
         }
         return null;
       });
@@ -700,7 +804,7 @@ export default function Post() {
       // If using Google Places API suggestion, get more details
       if (suggestion.place_id && !coordinates) {
         const detailsResponse = await fetch(
-          `https://maps.googleapis.com/maps/api/place/details/json?place_id=${suggestion.place_id}&key=${process.env.GOOGLE_API}&fields=geometry,address_components,formatted_address`
+          `https://maps.googleapis.com/maps/api/place/details/json?place_id=${suggestion.place_id}&key=AIzaSyDe5nUC7KKAhkysUfBB9ofQ2FKRM9rE_Qc&fields=geometry,address_components,formatted_address,name`
         );
 
         if (detailsResponse.ok) {
@@ -714,7 +818,7 @@ export default function Post() {
             // Convert Google address components to Expo format
             const components = detailsData.result.address_components;
             details = {
-              name: components.find((c: any) => c.types.includes('establishment'))?.long_name,
+              name: detailsData.result.name || components.find((c: any) => c.types.includes('establishment'))?.long_name,
               street: components.find((c: any) => c.types.includes('route'))?.long_name,
               streetNumber: components.find((c: any) => c.types.includes('street_number'))?.long_name,
               city: components.find((c: any) => c.types.includes('locality'))?.long_name,
@@ -726,8 +830,7 @@ export default function Post() {
         }
       }
 
-      const locationName = suggestion.description || suggestion.structured_formatting?.main_text || 'Selected Location';
-      const shortName = suggestion.structured_formatting?.secondary_text || locationName;
+      const locationName = suggestion.structured_formatting?.main_text || suggestion.description || 'Selected Location';
 
       setSelectedLocation({
         name: locationName,
@@ -1145,21 +1248,27 @@ export default function Post() {
                 <BlurView intensity={0} tint="dark" style={styles.locationSearchContainer}>
                   <View style={styles.searchInputContainer2}>
                     <Ionicons name="search" size={20} color="rgba(255,255,255,0.6)" style={{ marginRight: 12 }} />
-                    <TextInput
-                      style={styles.locationSearchInput}
-                      placeholder="Search for exact location..."
-                      placeholderTextColor="rgba(255,255,255,0.5)"
-                      value={locationSearchQuery}
-                      onChangeText={(text) => {
-                        setLocationSearchQuery(text);
-                        searchLocationAutocomplete(text);
-                      }}
-                      onFocus={() => {
-                        if (locationSuggestions.length > 0) {
-                          setShowLocationSuggestions(true);
-                        }
-                      }}
-                    />
+                    <KeyboardAvoidingView
+                      style={{ flex: 1, width: '100%' }}
+                      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+                      keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 0}
+                    >
+                      <TextInput
+                        style={styles.locationSearchInput}
+                        placeholder="Search for exact location..."
+                        placeholderTextColor="rgba(255,255,255,0.5)"
+                        value={locationSearchQuery}
+                        onChangeText={(text) => {
+                          setLocationSearchQuery(text);
+                          searchLocationAutocomplete(text);
+                        }}
+                        onFocus={() => {
+                          if (locationSuggestions.length > 0) {
+                            setShowLocationSuggestions(true);
+                          }
+                        }}
+                      />
+                    </KeyboardAvoidingView>
                     {locationSearchQuery.length > 0 && (
                       <TouchableOpacity
                         onPress={() => {
@@ -1177,7 +1286,7 @@ export default function Post() {
 
                 {/* Autocomplete Suggestions */}
                 {showLocationSuggestions && locationSuggestions.length > 0 && (
-                  <BlurView intensity={10} tint="dark" style={styles.locationSuggestionsContainer}>
+                  <BlurView intensity={30} tint="dark" style={styles.locationSuggestionsContainer}>
                     <ScrollView
                       style={styles.locationSuggestionsScroll}
                       keyboardShouldPersistTaps="handled"
@@ -1238,69 +1347,73 @@ export default function Post() {
               )}
 
               {/* Action Buttons */}
-              <View style={styles.locationActions}>
-                <TouchableOpacity
-                  style={[styles.linkOptionCard, { flex: 1, marginRight: 10 }]}
-                  onPress={() => {
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                    locationOpacity.value = withTiming(0, { duration: 600 });
-                    setTimeout(() => {
-                      setShowLocationSelector(false);
-                      setShowCaption(true);
-                      captionOpacity.value = withTiming(1, { duration: 600 });
-                      captionScale.value = withTiming(1, { duration: 600, easing: Easing.out(Easing.back(1.2)) });
-                    }, 600);
-                  }}
-                  activeOpacity={0.8}
-                >
-                  <LinearGradient
-                    colors={['rgba(75, 85, 99, 1)', 'rgba(55, 65, 81, 1)']}
-                    style={[styles.linkOptionGradient, { padding: 12, minHeight: 45 }]}
-                  >
-                    <Text style={[styles.linkOptionTitle, { fontSize: 14 }]}>Back</Text>
-                  </LinearGradient>
-                </TouchableOpacity>
+              {!showLocationSuggestions && (
+                <>
+                  <View style={styles.locationActions}>
+                    <TouchableOpacity
+                      style={[styles.linkOptionCard, { flex: 1, marginRight: 10 }]}
+                      onPress={() => {
+                        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                        locationOpacity.value = withTiming(0, { duration: 600 });
+                        setTimeout(() => {
+                          setShowLocationSelector(false);
+                          setShowCaption(true);
+                          captionOpacity.value = withTiming(1, { duration: 600 });
+                          captionScale.value = withTiming(1, { duration: 600, easing: Easing.out(Easing.back(1.2)) });
+                        }, 600);
+                      }}
+                      activeOpacity={0.8}
+                    >
+                      <LinearGradient
+                        colors={['rgba(75, 85, 99, 1)', 'rgba(55, 65, 81, 1)']}
+                        style={[styles.linkOptionGradient, { padding: 12, minHeight: 45 }]}
+                      >
+                        <Text style={[styles.linkOptionTitle, { fontSize: 14 }]}>Back</Text>
+                      </LinearGradient>
+                    </TouchableOpacity>
 
-                <TouchableOpacity
-                  style={[styles.linkOptionCard, { flex: 1, marginLeft: 10 }]}
-                  onPress={() => {
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-                    locationOpacity.value = withTiming(0, { duration: 600 });
-                    setTimeout(() => {
-                      setShowLocationSelector(false);
-                      setShowLinkOptions(true);
-                      linkOptionsOpacity.value = withTiming(1, { duration: 600 });
-                      linkOptionsScale.value = withTiming(1, { duration: 600, easing: Easing.out(Easing.back(1.2)) });
-                    }, 600);
-                  }}
-                  activeOpacity={0.8}
-                >
-                  <LinearGradient
-                    colors={['rgba(106, 0, 205, 1)', 'rgba(106, 0, 205, 1)']}
-                    style={[styles.linkOptionGradient, { padding: 12, minHeight: 45 }]}
-                  >
-                    <Text style={[styles.linkOptionTitle, { fontSize: 14 }]}>Next</Text>
-                  </LinearGradient>
-                </TouchableOpacity>
-              </View>
+                    <TouchableOpacity
+                      style={[styles.linkOptionCard, { flex: 1, marginLeft: 10 }]}
+                      onPress={() => {
+                        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+                        locationOpacity.value = withTiming(0, { duration: 600 });
+                        setTimeout(() => {
+                          setShowLocationSelector(false);
+                          setShowLinkOptions(true);
+                          linkOptionsOpacity.value = withTiming(1, { duration: 600 });
+                          linkOptionsScale.value = withTiming(1, { duration: 600, easing: Easing.out(Easing.back(1.2)) });
+                        }, 600);
+                      }}
+                      activeOpacity={0.8}
+                    >
+                      <LinearGradient
+                        colors={['rgba(106, 0, 205, 1)', 'rgba(106, 0, 205, 1)']}
+                        style={[styles.linkOptionGradient, { padding: 12, minHeight: 45 }]}
+                      >
+                        <Text style={[styles.linkOptionTitle, { fontSize: 14 }]}>Next</Text>
+                      </LinearGradient>
+                    </TouchableOpacity>
+                  </View>
 
-              {/* Skip Button */}
-              <TouchableOpacity
-                style={styles.skipButton}
-                onPress={() => {
-                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                  locationOpacity.value = withTiming(0, { duration: 600 });
-                  setTimeout(() => {
-                    setShowLocationSelector(false);
-                    setShowLinkOptions(true);
-                    linkOptionsOpacity.value = withTiming(1, { duration: 600 });
-                    linkOptionsScale.value = withTiming(1, { duration: 600, easing: Easing.out(Easing.back(1.2)) });
-                  }, 600);
-                }}
-                activeOpacity={0.8}
-              >
-                <Text style={styles.skipButtonText}>Skip location</Text>
-              </TouchableOpacity>
+                  {/* Skip Button */}
+                  <TouchableOpacity
+                    style={styles.skipButton}
+                    onPress={() => {
+                      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                      locationOpacity.value = withTiming(0, { duration: 600 });
+                      setTimeout(() => {
+                        setShowLocationSelector(false);
+                        setShowLinkOptions(true);
+                        linkOptionsOpacity.value = withTiming(1, { duration: 600 });
+                        linkOptionsScale.value = withTiming(1, { duration: 600, easing: Easing.out(Easing.back(1.2)) });
+                      }, 600);
+                    }}
+                    activeOpacity={0.8}
+                  >
+                    <Text style={styles.skipButtonText}>Skip location</Text>
+                  </TouchableOpacity>
+                </>
+              )}
             </Animated.View>
           )}
 
@@ -2997,7 +3110,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
     textAlign: 'center',
     textDecorationLine: 'underline',
-    marginTop:20
+    marginTop: 20
   },
   scanningContainer: {
     flex: 1,
@@ -3268,7 +3381,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     overflow: 'hidden',
     marginBottom: 20,
-    marginTop:20,
+    marginTop: 20,
     shadowColor: 'rgba(16, 185, 129, 1)',
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.3,
