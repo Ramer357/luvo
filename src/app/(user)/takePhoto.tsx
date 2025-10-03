@@ -7,6 +7,8 @@ import {
   Dimensions,
   Animated,
   ActivityIndicator,
+  Linking,
+  ScrollView,
 } from 'react-native';
 import { Text, View } from '@/components/Themed';
 import { CameraView, useCameraPermissions } from 'expo-camera';
@@ -21,6 +23,7 @@ import { supabase } from '@/lib/supabase';
 import { Buffer } from 'buffer';
 import { Colors } from 'react-native/Libraries/NewAppScreen';
 import { BlurView } from 'expo-blur';
+import * as Haptics from 'expo-haptics';
 
 const screenHeight = Dimensions.get('window').height;
 
@@ -29,12 +32,17 @@ export default function TakePhoto() {
   const [permission, requestPermission] = useCameraPermissions();
   const [galleryPermission, requestGalleryPermission] = MediaLibrary.usePermissions();
   const [galleryVisible, setGalleryVisible] = useState(false);
+  const [lensResults, setLensResults] = useState<any>({});
+  const [lensLoading, setLensLoading] = useState(false);
+  const [isScanning, setIsScanning] = useState(false);
   const [photos, setPhotos] = useState<MediaLibrary.Asset[]>([]);
   const [flash, setFlash] = useState<FlashMode>('off');
   const modalHeight = screenHeight * 0.4;
   const [previewUri, setPreviewUri] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const isFocused = useIsFocused();
+  const scanModalHeight = 440; // or match your modal's maxHeight
+  const scanModalAnim = useRef(new Animated.Value(scanModalHeight)).current;
   const modalAnim = useRef(new Animated.Value(modalHeight)).current;
   const [userId, setUserId] = useState<string | null>(null);
   const [selectedPhotoUri, setSelectedPhotoUri] = useState<string | null>(null);
@@ -44,12 +52,116 @@ export default function TakePhoto() {
   };
   const navigation = useNavigation();
 
+  const allowedRetailers = [
+    // Global brands & marketplaces
+    "hm", "h&m", "zara", "shein", "primark", "bershka", "stradivarius", "pullandbear", "massimodutti", "uniqlo",
+    "nike", "adidas", "puma", "reebok", "fila", "vans", "converse", "newbalance", "ugg", "timberland",
+    "gucci", "prada", "dior", "balenciaga", "burberry", "fendi", "versace", "valentino", "hermes", "saintlaurent", "ysl", "moncler", "lacoste",
+    "supreme", "offwhite", "bape", "farfetch", "footlocker", "jd", "jd sports", "aboutyou",
+    "lululemon", "columbia",
+    "levis", "dockers",
+
+    // European multi-brand
+    'yoox', '24s', 'flannels', 'courir', 'snipes', 'deichmann', 'otrium', 'spartoo',
+    'zalora', 'lamoda', 'vinted', 'capodopera12',
+
+    // Romanian fashion e-shops & marketplaces
+    'fashiondays', 'answear', 'epantofi', 'ccc', 'sizeer', 'buzzsneakers', 'sportvision',
+    'sportcouture', 'modivo', 'starshiners', 'dyfashion', 'hainedelight', 'outmag',
+    'fashionup', 'ereto', 'b-mall', 'somproduct', 'mycloset', 'newyorker',
+
+    // Romanian sport/outdoor
+    'intersport', 'decathlon', 'hervis', 'sportisimo',
+
+    // Romanian luxury / boutique shops
+    'sportcouture', 'tezyo', 'humanic', 'sportlover', 'nissa', 'musette',
+    'bman', 'trenchcoat', 'bigotti', 'seroussi', 'tinar', 'poema',
+    'kapa', 'sense', 'echitextil', 'ladycozac', 'atelierstoica'
+  ];
+
+  const excludedDomains = ['twitch', 'tiktok', 'youtube', 'reddit', 'twitter', 'instagram', 'x', 'twitter', 'pinterest'];
+
+  async function scanWithSerpAPI(photoUri: string) {
+    if (!photoUri?.trim()) return;
+    setLensLoading(true);
+    setLensResults({});
+    setIsScanning(true);
+
+    // Generate a unique filename
+    const fileName = `photo-${Date.now()}-${Math.floor(Math.random() * 100000)}.jpg`;
+    const filePath = `${userId ?? 'anon'}/${fileName}`;
+
+    try {
+      // Read image as base64
+      const fileData = await FileSystem.readAsStringAsync(photoUri, {
+        encoding: FileSystem.EncodingType.Base64,
+      });
+      // Convert base64 to Uint8Array
+      const byteCharacters = atob(fileData);
+      const byteNumbers = new Array(byteCharacters.length);
+      for (let i = 0; i < byteCharacters.length; i++) {
+        byteNumbers[i] = byteCharacters.charCodeAt(i);
+      }
+      const byteArray = new Uint8Array(byteNumbers);
+
+      // Upload to Supabase
+      const { data: uploadData, error: uploadError } = await supabase.storage
+        .from('images')
+        .upload(filePath, byteArray, {
+          contentType: 'image/jpeg',
+          upsert: true,
+        });
+
+      if (uploadError) throw new Error('Supabase upload error');
+
+      // Get public URL
+      const { data: publicUrlData } = supabase
+        .storage
+        .from('images')
+        .getPublicUrl(filePath);
+
+      if (!publicUrlData?.publicUrl) throw new Error('Could not get image URL');
+
+      // 3. Scan with SerpAPI
+      const response = await fetch(
+        `https://serpapi.com/search.json?engine=google_lens&url=${encodeURIComponent(publicUrlData.publicUrl)}&api_key=9b23eaba9b04a0dc64a7f10e8710b0605273d058e5ebdb48d7a51274583ceaf1`
+      );
+      const data = await response.json();
+      setLensResults(data);
+    } catch (err) {
+      console.error('Scan error:', err);
+      setLensResults({});
+    }
+    setLensLoading(false);
+    setIsScanning(false);
+  }
+
   useEffect(() => {
     navigation.setOptions({ tabBarStyle: { display: 'none' } });
     return () => {
       navigation.setOptions({ tabBarStyle: { display: 'flex' } });
     };
   }, []);
+
+  useEffect(() => {
+    if (lensResults && (
+      (Array.isArray(lensResults.visual_matches) && lensResults.visual_matches.length > 0) ||
+      (Array.isArray(lensResults.shopping_results) && lensResults.shopping_results.length > 0) ||
+      (Array.isArray(lensResults.image_results) && lensResults.image_results.length > 0)
+    )) {
+      Animated.timing(scanModalAnim, {
+        toValue: 0,
+        duration: 350,
+        useNativeDriver: true,
+      }).start();
+    } else {
+      Animated.timing(scanModalAnim, {
+        toValue: scanModalHeight,
+        duration: 250,
+        useNativeDriver: true,
+      }).start();
+    }
+  }, [lensResults]);
 
 
   useEffect(() => {
@@ -59,7 +171,7 @@ export default function TakePhoto() {
     };
     fetchUser();
   }, []);
-  
+
 
   // Remove filePath here, use userId where needed
 
@@ -165,6 +277,17 @@ export default function TakePhoto() {
               disabled={isUploading}
             >
               <AntDesign name="close" size={25} color={"white"} />
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.scanButton, { marginLeft: 0, backgroundColor: "#1e90ff" }]}
+              onPress={() => scanWithSerpAPI(previewUri ?? selectedPhotoUri!)}
+              disabled={lensLoading || isUploading}
+            >
+              {lensLoading ? (
+                <ActivityIndicator color="#fff" />
+              ) : (
+                <Text style={styles.permissionButtonText}>Scan</Text>
+              )}
             </TouchableOpacity>
             <TouchableOpacity
               style={styles.nextButton}
@@ -314,6 +437,143 @@ export default function TakePhoto() {
           )}
         </>
       )}
+      <Animated.View
+        style={{
+          position: "absolute",
+          left: 0,
+          right: 0,
+          bottom: 0,
+          zIndex: 1000,
+          transform: [{ translateY: scanModalAnim }],
+        }}
+        pointerEvents="box-none"
+      >
+        <BlurView
+          intensity={50}
+          tint="dark"
+          style={{
+            ...StyleSheet.absoluteFillObject,
+            zIndex: 1,
+            borderRadius:100,
+          }}
+        />
+        <View
+          style={{
+            backgroundColor: "transparent",
+            padding: 18,
+            borderTopLeftRadius: 24,
+            borderTopRightRadius: 24,
+            maxHeight: scanModalHeight,
+            width: "100%",
+            alignSelf: "center",
+            zIndex: 2,
+            shadowColor: "#000",
+            shadowOpacity: 0.3,
+            shadowRadius: 16,
+            elevation: 10,
+          }}
+        >
+          <View style={{ alignItems: "center", marginBottom: 8,backgroundColor: "transparent", }}>
+            <View style={{
+              width: 48,
+              height: 5,
+              borderRadius: 3,
+              backgroundColor: "#444",
+              marginBottom: 8,
+            }} />
+          </View>
+          <TouchableOpacity
+            onPress={() => setLensResults(null)}
+            style={{
+              position: "absolute",
+              top: 10,
+              right: 10,
+              zIndex: 10,
+              padding: 6,
+            }}
+          >
+            <AntDesign name="closecircle" size={24} color="#fff" />
+          </TouchableOpacity>
+          <Text style={{ color: "#fff", fontSize: 17, fontWeight: "bold", marginBottom: 16, alignSelf: "center" }}>
+            Scan Results
+          </Text>
+          {(() => {
+            const matches =
+              (Array.isArray(lensResults?.visual_matches) && lensResults.visual_matches.length > 0 && lensResults.visual_matches) ||
+              (Array.isArray(lensResults?.shopping_results) && lensResults.shopping_results.length > 0 && lensResults.shopping_results) ||
+              (Array.isArray(lensResults?.image_results) && lensResults.image_results.length > 0 && lensResults.image_results) ||
+              [];
+            if (matches.length > 0) {
+              return (
+                <ScrollView
+                  style={{ maxHeight: 320, alignSelf: 'center', width: '100%' }}
+                  contentContainerStyle={{ paddingBottom: 12 }}
+                  showsVerticalScrollIndicator={false}
+                >
+                  {matches.slice(0, 8).map((item: any, idx: number) => {
+                    const title = item.title || item.name || "Similar Item";
+                    const imgSrc = item.thumbnail || item.link || item.original || item.image;
+                    const website = item.displayed_domain || item.source || item.domain || (item.link ? item.link.replace(/^https?:\/\//, '').split(/[/?#]/)[0] : '');
+                    return (
+                      <View
+                        key={imgSrc + idx}
+                        style={{
+                          flexDirection: "row",
+                          alignItems: "center",
+                          marginBottom: 14,
+                          backgroundColor: "#000000ff",
+                          borderRadius: 12,
+                          padding: 8,
+                          shadowColor: "#000",
+                          shadowOpacity: 0.1,
+                          shadowRadius: 4,
+                        }}
+                      >
+                        <Image
+                          source={{ uri: imgSrc }}
+                          style={{
+                            width: 54,
+                            height: 54,
+                            borderRadius: 10,
+                            backgroundColor: "#333",
+                            marginRight: 14,
+                          }}
+                          resizeMode="cover"
+                        />
+                        <View style={{ flex: 1 ,backgroundColor: "transparent",}}>
+                          <Text style={{ color: "#fff", fontSize: 14, fontWeight: "600",backgroundColor: "transparent", }} numberOfLines={2}>
+                            {title}
+                          </Text>
+                          <Text
+                            style={{ color: "#8900b9", fontSize: 12 }}
+                            numberOfLines={1}
+                            onPress={() => {
+                              if (item.link) Linking.openURL(item.link);
+                            }}
+                          >
+                            {website}
+                          </Text>
+                        </View>
+                      </View>
+                    );
+                  })}
+                </ScrollView>
+              );
+            } else {
+              return (
+                <Text style={{ color: "#fff", fontSize: 14, textAlign: "center" }}>
+                  No clothing matches found.
+                </Text>
+              );
+            }
+          })()}
+          {lensResults?.query && (
+            <Text style={{ color: "#aaa", fontSize: 11, marginTop: 10, alignSelf: "center" }}>
+              Query: {lensResults.query}
+            </Text>
+          )}
+        </View>
+      </Animated.View>
     </SafeAreaView>
   );
 }
@@ -359,7 +619,10 @@ const styles = StyleSheet.create({
     padding: 10, borderRadius: 100, marginBottom: 83, opacity: 30,
   },
   nextButton: {
-    padding: 10, backgroundColor: "rgba(106, 0, 205, 1)", borderRadius: 27, marginBottom: 90, marginLeft: 250, width: 70, height: "30%"
+    padding: 10, backgroundColor: "rgba(106, 0, 205, 1)", borderRadius: 27, marginBottom: 90, marginLeft: 180, width: 70, height: "30%"
+  },
+  scanButton: {
+    padding: 10, backgroundColor: "rgba(106, 0, 205, 1)", borderRadius: 27, marginBottom: 90, marginLeft: 0, width: 70, height: "30%"
   },
   permissionButtonText: {
     color: '#fff', textAlign: 'center',
@@ -367,5 +630,65 @@ const styles = StyleSheet.create({
   flipButton: {
     position: 'absolute', bottom: 110, left: 15, backgroundColor: 'transparent',
     padding: 10, borderRadius: 30, zIndex: 10,
+  },
+  introResultsContainer: {
+    backgroundColor: "#181828ee",
+    borderRadius: 20,
+    padding: 18,
+    marginTop: 20,
+    alignSelf: "center",
+    width: "92%",
+    maxHeight: 440,
+    shadowColor: "#000",
+    shadowOpacity: 0.3,
+    shadowRadius: 16,
+    elevation: 10,
+  },
+
+  introResultItem: {
+    marginBottom: 14,
+    borderRadius: 12,
+    overflow: "hidden",
+  },
+
+  introResultContent: {
+    flexDirection: "row",
+    alignItems: "center",
+    padding: 8,
+    borderRadius: 12,
+    borderWidth: 2,
+    backgroundColor: "#23234a",
+  },
+
+  introResultImage: {
+    width: 54,
+    height: 54,
+    borderRadius: 10,
+    backgroundColor: "#333",
+    marginRight: 14,
+  },
+
+  introResultText: {
+    flex: 1,
+    justifyContent: "center",
+  },
+
+  introResultTitle: {
+    color: "#fff",
+    fontSize: 14,
+    fontWeight: "600",
+    marginBottom: 2,
+  },
+
+  introResultSource: {
+    color: "#8ab4f8",
+    fontSize: 12,
+    marginBottom: 2,
+  },
+
+  introResultPrice: {
+    color: "#fff",
+    fontSize: 13,
+    fontWeight: "bold",
   },
 });
