@@ -13,8 +13,7 @@ import * as ImagePicker from "expo-image-picker";
 import { Stack, useRouter } from "expo-router";
 import UniversalHeader from "../universalHeader";
 import { supabase } from "@/lib/supabase";
-import * as FileSystem from "expo-file-system";
-import * as ImageManipulator from "expo-image-manipulator";
+import * as FileSystem from "expo-file-system/legacy";
 
 type FitItem = {
   id: string;
@@ -85,25 +84,18 @@ const TheVault = () => {
 
     const uri = result.assets[0].uri;
 
-    // Compress / manipulate
-    const manipulated = await ImageManipulator.manipulateAsync(
-      uri,
-      [],
-      { compress: 0.8, format: ImageManipulator.SaveFormat.JPEG }
-    );
-
     try {
       const uniqueName = `${Date.now()}.jpg`;
 
-      // ✅ Read file into binary
-      const fileBytes = await FileSystem.readAsStringAsync(manipulated.uri, {
-        encoding: FileSystem.EncodingType.Base64,
+      // ✅ Use string "base64" instead of EncodingType.Base64
+      const fileBase64 = await FileSystem.readAsStringAsync(uri, {
+        encoding: "base64",
       });
 
-      // Convert Base64 to ArrayBuffer
-      const buffer = Uint8Array.from(atob(fileBytes), c => c.charCodeAt(0));
+      // Convert Base64 to Uint8Array
+      const buffer = Uint8Array.from(atob(fileBase64), c => c.charCodeAt(0));
 
-      // ✅ Upload actual bytes
+      // Upload bytes to Supabase
       const { data, error } = await supabase.storage
         .from("star_avatars")
         .upload(uniqueName, buffer, {
@@ -116,7 +108,7 @@ const TheVault = () => {
         return;
       }
 
-      // ✅ Get public URL
+      // Get public URL
       const { data: publicData } = supabase.storage
         .from("star_avatars")
         .getPublicUrl(uniqueName);
