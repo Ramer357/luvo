@@ -26,6 +26,7 @@ import * as FileSystem from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { Share } from 'react-native';
 import * as Linking from 'expo-linking';
+import QRCodeStyled from 'react-native-qrcode-styled';
 
 
 const { width, height } = Dimensions.get('window');

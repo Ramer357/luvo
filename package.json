@@ -76,6 +76,7 @@
     "react-native-image-zoom-viewer": "^3.0.1",
     "react-native-modal": "^14.0.0-rc.1",
     "react-native-paper": "^5.14.5",
+    "react-native-qrcode-styled": "^0.4.0",
     "react-native-qrcode-svg": "^6.3.20",
     "react-native-reanimated": "~3.17.4",
     "react-native-safe-area-context": "5.4.0",
