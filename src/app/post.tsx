@@ -1493,7 +1493,7 @@ export default function Post() {
 
           {/* Manual Search Step - SEPARATE SECTION */}
           {showManualSearch && (
-            <Animated.View style={[styles.introCaptionStepContainer, manualSearchAnimatedStyle, { position: 'absolute', width: '110%', height: '100%', backgroundColor: 'rgba(0, 0, 0, 1)', justifyContent: 'center', alignItems: 'center', alignSelf: 'center', zIndex: 1000 }]}>
+            <Animated.View style={[styles.introCaptionStepContainer, manualSearchAnimatedStyle, { position: 'absolute', width: '120%', height: '100%', backgroundColor: 'rgba(0, 0, 0, 1)', justifyContent: 'center', alignItems: 'center', alignSelf: 'center', zIndex: 1000 }]}>
               <Text style={styles.introStyleTitle2}>Search Products</Text>
 
               {/* Search Input */}
@@ -1606,7 +1606,7 @@ export default function Post() {
                 >
                   <LinearGradient
                     colors={['rgba(75, 85, 99, 1)', 'rgba(55, 65, 81, 1)']}
-                    style={[styles.linkOptionGradient, { padding: 9, minHeight: 10 }]}
+                    style={[styles.linkOptionGradient, { padding: 12, minHeight: 0 }]}
                   >
                     <Text style={[styles.linkOptionTitle, { fontSize: 15 }]}>Back</Text>
                   </LinearGradient>
@@ -1626,7 +1626,7 @@ export default function Post() {
                 >
                   <LinearGradient
                     colors={['rgba(106, 0, 205, 1)', 'rgba(106, 0, 205, 1)']}
-                    style={[styles.linkOptionGradient, { padding: 9, minHeight: 10 }]}
+                    style={[styles.linkOptionGradient, { padding: 12, minHeight: 0 }]}
                   >
                     <Text style={[styles.linkOptionTitle, { fontSize: 15 }]}>Next</Text>
                   </LinearGradient>
@@ -2896,6 +2896,7 @@ const styles = StyleSheet.create({
     borderRadius: 25,
     alignSelf: 'center',
     marginTop: 15,
+    marginBottom:30,
     shadowColor: 'rgba(106, 0, 205, 1)',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.4,
@@ -3078,9 +3079,9 @@ const styles = StyleSheet.create({
     elevation: 10,
   },
   linkOptionGradient: {
-    padding: 25,
+    padding: 5,
     alignItems: 'center',
-    minHeight: 120,
+    minHeight: 12,
     justifyContent: 'center',
     alignContent: 'center'
   },
@@ -3092,7 +3093,6 @@ const styles = StyleSheet.create({
     color: 'white',
     fontSize: 20,
     fontWeight: 'bold',
-    marginBottom: 8,
     textAlign: 'center',
   },
   linkOptionSubtitle: {
@@ -3303,7 +3303,7 @@ const styles = StyleSheet.create({
   introSearchResultsContainer: {
     padding: 20,
     gap: 15,
-    width: '100%',
+    width: '90%',
   },
   introSearchResultItem: {
     borderRadius: 15,

@@ -57,7 +57,7 @@ export default function FriendList() {
 
   const filteredUsers = users?.filter(user => user.id !== session?.user.id) ?? [];
   const [debouncedSearch, setDebouncedSearch] = useState(search);
-  const [activeTab, setActiveTab] = useState<'explore' | 'tags' | 'trending' | 'sales'>('explore');
+  const [activeTab, setActiveTab] = useState<'explore' | 'tags' | 'trending' | 'star-fits'>('explore');
   const [tabsVisible, setTabsVisible] = useState<boolean>(true);
   const [activeStyle, setActiveStyle] = useState<string | null>(null);
   const filteredUsersBySearch = filteredUsers.filter((item) => item.username.toLowerCase().includes(debouncedSearch.toLowerCase().trim()));
@@ -336,7 +336,7 @@ const calculateTrendingPosts = (allPosts: PostWithProfile[], timeframe: 'today' 
           <View style={styles.premiumTabsContainer}>
             {/* <BlurView intensity={25} tint="dark" style={styles.tabsBlur}> */}
               <View style={styles.tabsRowPremium}>
-                {['Explore', 'Tags', 'Trending', 'Sales'].map((label: string) => (
+                {['Explore', 'Tags', 'Trending', 'Star Fits'].map((label: string) => (
                   <Pressable
                     key={label}
                     style={[
@@ -344,7 +344,7 @@ const calculateTrendingPosts = (allPosts: PostWithProfile[], timeframe: 'today' 
                       activeTab === label.toLowerCase() && styles.activeTabButton
                     ]}
                     onPress={() => {
-                      setActiveTab(label.toLowerCase() as 'explore' | 'tags' | 'trending' | 'sales');
+                      setActiveTab(label.toLowerCase() as 'explore' | 'tags' | 'trending' | 'star-fits');
                     }}
                   >
                     {activeTab === label.toLowerCase() && (
@@ -446,7 +446,7 @@ const calculateTrendingPosts = (allPosts: PostWithProfile[], timeframe: 'today' 
                   <View style={styles.dnaHeader}>
                     <Text style={styles.dnaTitle}>🧬 Your Fashion DNA</Text>
                     <Pressable onPress={() => router.push('/account/fashionDNA')}>
-                      <Text style={styles.dnaEditText}>Edit</Text>
+                      <Text style={styles.dnaEditText}>More info</Text>
                     </Pressable>
                   </View>
                   
@@ -1006,7 +1006,8 @@ premiumTabsContainer: {
   elevation: 12,
   paddingVertical: 6,
   paddingHorizontal: 6,
-  backgroundColor: 'transparent'
+  backgroundColor: 'transparent',
+  marginRight:20,
 },
 
 tabsBlur: {
@@ -1223,7 +1224,6 @@ premiumTabText: {
   },
 
   dnaCard: {
-    marginHorizontal: 5,
     marginBottom: 20,
     borderRadius: 16,
     overflow: 'hidden',
@@ -1232,6 +1232,9 @@ premiumTabText: {
     shadowOpacity: 0.3,
     shadowRadius: 8,
     elevation: 8,
+    alignSelf:'center',
+    marginRight:20,
+    width:370,
   },
 
   dnaGradient: {
@@ -1282,6 +1285,9 @@ premiumTabText: {
 
   recommendationsSection: {
     backgroundColor: 'transparent',
+    alignSelf:'center',
+    marginRight:20,
+    width:380,
   },
 
   noDnaCard: {
@@ -1429,6 +1435,8 @@ premiumTabText: {
 
   timeframeSelector: {
     marginHorizontal: 5,
+    backgroundColor:'transparent',
+    marginRight:20
     // marginBottom: 20,
   },
 
@@ -1446,11 +1454,13 @@ premiumTabText: {
     paddingHorizontal: 12,
     borderRadius: 8,
     alignItems: 'center',
+    backgroundColor:'transparent',
   },
 
   timeframeTabText: {
     fontSize: 12,
     fontWeight: '600',
+    backgroundColor:'transparent',
   },
   hotStylesSection: {
     marginBottom: 20,
@@ -1537,6 +1547,7 @@ premiumTabText: {
     padding: 20,
     marginHorizontal: 5,
     alignItems: 'center',
+    marginRight:25,
   },
 
   noTrendingTitle: {

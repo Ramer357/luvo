@@ -270,6 +270,14 @@ export default function TabLayout() {
             headerShown: true,
           }}
         />
+        <Tabs.Screen
+          name="u/[username]"
+          options={{
+            tabBarButton: () => null,
+            tabBarItemStyle: { display: 'none' },
+            headerShown: false,
+          }}
+        />
       </Tabs>
     </>
   );

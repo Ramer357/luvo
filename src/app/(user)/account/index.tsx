@@ -1,9 +1,9 @@
-import { StyleSheet, Image, TouchableOpacity, useColorScheme, Alert, Pressable, Modal, Platform, Appearance, ActivityIndicator, FlatList, ScrollView, Animated, Dimensions, TextInput, Linking } from 'react-native';
+import { StyleSheet, Image, TouchableOpacity, useColorScheme, Alert, Pressable, Modal, Platform, Appearance, ActivityIndicator, FlatList, ScrollView, Animated, Dimensions, TextInput} from 'react-native';
 import { Text, View } from '@/components/Themed';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '@/providers/AuthProvider';
 import Colors from '@/constants/Colors';
-import { Feather, FontAwesome5, Ionicons, MaterialIcons } from '@expo/vector-icons';
+import { AntDesign, Feather, FontAwesome5, Ionicons, MaterialIcons } from '@expo/vector-icons';
 import { useTheme } from '@react-navigation/native';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Avatar from '@/components/Avatar';
@@ -20,10 +20,18 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { NotificationService } from '@/api/notificationAPI';
 import Toast from 'react-native-toast-message';
 import { Tables } from '@/types/types';
+import QRCode from 'react-native-qrcode-svg';
+import { opacity } from 'react-native-reanimated/lib/typescript/Colors';
+import * as FileSystem from 'expo-file-system';
+import * as Sharing from 'expo-sharing';
+import { Share } from 'react-native';
+import * as Linking from 'expo-linking';
+
 
 const { width, height } = Dimensions.get('window');
 
 export default function TabTwoScreen() {
+  const [showQr, setShowQr] = useState(false);
   const { colors } = useTheme();
   const router = useRouter();
   const { session, isAdmin } = useAuth();
@@ -155,6 +163,7 @@ export default function TabTwoScreen() {
   if (!session.user.id) return null;
   const { data: followers } = useGetFollowerListById(session.user.id);
   const { data: following } = useGetFollowingListById(session.user.id);
+
 
   function formatCount(n: number): string {
     if (n < 1000) return n.toString();
@@ -405,33 +414,77 @@ export default function TabTwoScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: 'black' }]}>
-      <Stack.Screen options={{
-        headerShown: true,
-        headerTitle: 'Profile',
-        headerTitleStyle: { fontSize: 20, color: colors.text },
-        headerStyle: { backgroundColor: 'black' },
-        headerShadowVisible: false,
-        headerLeft: () => (
-          <TouchableOpacity
-            onPress={() => router.push('/(user)/account/fashionDNA')}
-            style={styles.fashionDnaButton}
-          >
-            <View style={styles.fashionDnaContainer}>
-              <Text style={styles.fashionDnaText}>🧬 DNA</Text>
-            </View>
-          </TouchableOpacity>
-        ),
-        headerRight: () => (
-          <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: 'transparent' }}>
-            <NotificationButton />
-            <TouchableOpacity onPress={() => router.push('/account/settings')} style={styles.headerButton}>
-              <View style={styles.headerButtonContainer}>
-                <Feather name='settings' size={20} color={colors.text} />
+      <Stack.Screen
+        options={{
+          headerShown: true,
+          headerTitle: 'Profile',
+          headerTitleStyle: { fontSize: 20, color: colors.text },
+          headerStyle: { backgroundColor: 'black' },
+          headerShadowVisible: false,
+          headerLeft: () => (
+            <TouchableOpacity
+              onPress={() => router.push('/(user)/account/fashionDNA')}
+              style={styles.fashionDnaButton}
+            >
+              <View style={styles.fashionDnaContainer}>
+                <Text style={styles.fashionDnaText}>🧬 DNA</Text>
               </View>
             </TouchableOpacity>
+          ),
+          headerRight: () => (
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                backgroundColor: 'transparent',
+              }}
+            >
+              <NotificationButton />
+              <TouchableOpacity
+                onPress={() => setShowQr(true)}
+                style={[styles.headerButton, { marginRight: 6 }]}
+                accessibilityLabel="Show profile QR"
+              >
+                <View style={styles.headerButtonContainer}>
+                  <Ionicons name="qr-code" size={18} color={colors.text} />
+                </View>
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={() => router.push('/account/settings')}
+                style={styles.headerButton}
+              >
+                <View style={styles.headerButtonContainer}>
+                  <Feather name="settings" size={20} color={colors.text} />
+                </View>
+              </TouchableOpacity>
+            </View>
+          ),
+        }}
+      />
+
+      {/* QR Modal */}
+      <Modal
+        visible={showQr}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setShowQr(false)}
+      >
+        <BlurView style={styles.qrModalBackdrop} intensity={20} tint={'dark'}>
+          <TouchableOpacity
+            style={styles.qrBackdropTouchable}
+            activeOpacity={1}
+            onPress={() => setShowQr(false)}
+          />
+          <View style={styles.qrModalContent}>
+            <TouchableOpacity style={styles.qrCloseBtn} onPress={() => setShowQr(false)}>
+              <AntDesign name="closecircle" size={28} color="#fff" />
+            </TouchableOpacity>
+            <ProfileQR
+              username={(profile?.username ?? session?.user?.email?.split?.('@')?.[0]) || 'user'}
+            />
           </View>
-        ),
-      }} />
+        </BlurView>
+      </Modal>
 
       <Animated.FlatList
         data={Array.isArray(posts) ? posts : []}
@@ -583,6 +636,80 @@ export default function TabTwoScreen() {
           </View>
         }
       />
+    </View>
+  );
+}
+
+export function ProfileQR({ username }: { username: string }) {
+  const qrRef = React.useRef<any>(null);
+  const [sharing, setSharing] = useState(false);
+  //const profileUrl = `luvo://u/${username}`;
+  const profileUrl = Linking.createURL(`(user)/u/${username}`); //testing only
+
+  const shareQRCode = async () => {
+    if (!qrRef.current) return;
+    try {
+      setSharing(true);
+      // toDataURL returns either "data:image/png;base64,..." or base64 string depending on platform/version
+      qrRef.current.toDataURL(async (dataURL: string) => {
+        let base64 = dataURL;
+        if (dataURL?.startsWith?.('data:')) {
+          base64 = dataURL.split(',')[1];
+        }
+        const filename = `profile-qr-${username}-${Date.now()}.png`;
+        const filepath = `${FileSystem.cacheDirectory}${filename}`;
+
+        await FileSystem.writeAsStringAsync(filepath, base64, {
+          encoding: FileSystem.EncodingType.Base64,
+        });
+
+        // Use expo-sharing if available, fallback to React Native Share
+        if (await Sharing.isAvailableAsync()) {
+          await Sharing.shareAsync(filepath);
+        } else {
+          // Android fallback: share via RN Share with file:// URI
+          await Share.share({
+            url: filepath.startsWith('file://') ? filepath : `file://${filepath}`,
+            title: `Follow @${username}`,
+            message: `Follow @${username} on luvo: ${profileUrl}`,
+          });
+        }
+
+        // Optional: cleanup file after sharing
+        // await FileSystem.deleteAsync(filepath, { idempotent: true });
+        setSharing(false);
+      });
+    } catch (err) {
+      console.error('QR share error:', err);
+      setSharing(false);
+    }
+  };
+
+  return (
+    <View style={{ alignItems: 'center', marginTop: 20, backgroundColor: "transparent" }}>
+      <Text style={{ fontSize: 18, fontWeight: 'bold', marginBottom: 10 }}>
+        Scan to follow @{username}
+      </Text>
+
+      <QRCode
+        getRef={(c) => (qrRef.current = c)}
+        value={profileUrl}
+        size={200}
+        color="#000"
+        backgroundColor="white"
+      />
+
+      <TouchableOpacity
+        onPress={shareQRCode}
+        style={styles.qrShareButton}
+        disabled={sharing}
+      >
+        {sharing ? (
+          <ActivityIndicator color="#fff" />
+        ) : (
+          <Text style={styles.qrShareText}>Share QR</Text>
+        )}
+      </TouchableOpacity>
     </View>
   );
 }
@@ -882,5 +1009,39 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: 'white',
     marginLeft: 12,
+  },
+  qrModalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.6)',
+    justifyContent: 'flex-end',
+  },
+  qrBackdropTouchable: {
+    flex: 1,
+  },
+  qrModalContent: {
+    backgroundColor: '#8800b932',
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    paddingVertical: 18,
+    paddingHorizontal: 16,
+    alignItems: 'center',
+  },
+  qrCloseBtn: {
+    position: 'absolute',
+    top: 10,
+    right: 12,
+    zIndex: 10,
+  },
+  qrShareButton: {
+    marginTop: 16,
+    backgroundColor: 'rgba(106,0,205,1)',
+    paddingHorizontal: 18,
+    paddingVertical: 10,
+    borderRadius: 12,
+  },
+  qrShareText: {
+    color: '#fff',
+    fontWeight: '600',
+    fontSize: 14,
   },
 });
