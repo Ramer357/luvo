@@ -46,7 +46,7 @@ const Followers = () => {
   
   return (
     <View style={styles.container}>
-        <Stack.Screen options={{headerShown: true, headerTitle: 'Snatch Circle',headerTitleStyle: {fontSize: 20}, headerStyle: {backgroundColor: colors.background}, headerBackVisible: true, headerBackButtonDisplayMode: 'minimal'}}  />
+        <Stack.Screen options={{headerShown: true, headerTitle: 'Friends Circle',headerTitleStyle: {fontSize: 20}, headerStyle: {backgroundColor: colors.background}, headerBackVisible: true, headerBackButtonDisplayMode: 'minimal'}}  />
       {/* <View style={{flexDirection: 'row', alignItems: 'center', marginBottom: 15, }}>
         <Pressable onPress={()=>router.back()} style={({pressed}) => [
           pressed ? {opacity : 0.17} : {opacity: 1},

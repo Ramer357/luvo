@@ -110,11 +110,13 @@ export default function UniversalHeader() {
   const isForYou = pathname === '/';
   const isWeeklyTheme = pathname === '/weeklyTheme';
   const isCircle = pathname === '/snatchCircle';
+  const isVault = pathname === '/theVault';
 
   const tabs = [
     { title: 'For You', route: '/', isActive: isForYou },
     { title: 'Weekly Theme', route: '/weeklyTheme', isActive: isWeeklyTheme },
     { title: 'Friends Circle', route: '/snatchCircle', isActive: isCircle },
+    { title: 'The Vault', route: '/theVault', isActive: isVault },
   ];
 
   const scrollHandler = useAnimatedScrollHandler((event) => {
