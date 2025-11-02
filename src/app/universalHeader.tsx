@@ -12,6 +12,8 @@ import Animated, {
   useAnimatedScrollHandler
 } from 'react-native-reanimated';
 import { useEffect } from 'react';
+import * as Haptics from 'expo-haptics';
+import { useRef } from 'react';
 
 const { width } = Dimensions.get('window');
 
@@ -29,6 +31,7 @@ const AnimatedTab = ({
   const scale = useSharedValue(isActive ? 1 : 0.9);
   const opacity = useSharedValue(isActive ? 1 : 0.7);
   const indicatorWidth = useSharedValue(isActive ? 1 : 0);
+
 
   useEffect(() => {
     scale.value = withSpring(isActive ? 1 : 0.9, {
@@ -55,8 +58,8 @@ const AnimatedTab = ({
     <TouchableOpacity
       onPress={onPress}
       style={{
-        marginHorizontal: 8,
-        paddingHorizontal: 3,
+        marginHorizontal: 5,
+        paddingHorizontal: 5,
         paddingVertical: 8,
       }}
     >
@@ -115,12 +118,24 @@ export default function UniversalHeader() {
   const tabs = [
     { title: 'For You', route: '/', isActive: isForYou },
     { title: 'Weekly Theme', route: '/weeklyTheme', isActive: isWeeklyTheme },
-    { title: 'Friends Circle', route: '/snatchCircle', isActive: isCircle },
     { title: 'The Vault', route: '/theVault', isActive: isVault },
+    { title: 'Friends Circle', route: '/snatchCircle', isActive: isCircle },
   ];
+
+  const lastHapticX = useSharedValue(0);
+  const TAB_WIDTH = 20; // approximate width of one tab
+  const lastTabIndex = useRef(0);
 
   const scrollHandler = useAnimatedScrollHandler((event) => {
     scrollX.value = event.contentOffset.x;
+
+    const currentIndex = Math.round(event.contentOffset.x / TAB_WIDTH);
+
+    if (currentIndex !== lastTabIndex.current) {
+      lastTabIndex.current = currentIndex;
+      // Run haptic feedback on JS thread
+      runOnJS(Haptics.impactAsync)(Haptics.ImpactFeedbackStyle.Light);
+    }
   });
 
   const headerBackgroundStyle = useAnimatedStyle(() => ({

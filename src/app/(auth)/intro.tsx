@@ -44,7 +44,7 @@ const introSteps: IntroStep[] = [
         id: 'ai-power',
         title: 'Shop straight from the post',
         subtitle: 'Get the links in one tap',
-        description: 'No more endless searching for that dress you saw on TikTok. Buy the pieces you love instantly',
+        description: 'No more endless searching for that dress you saw on TikTok. Buy the pieces you love instantly.',
         icon: 'brain',
         gradient: ['#f093fb', '#f5576c'],
         accentColor: '#ffffffff',
@@ -69,9 +69,9 @@ const introSteps: IntroStep[] = [
     },
     {
         id: 'shopping',
-        title: 'Sales Alert',
-        subtitle: 'Stay ahead of the deals',
-        description: "Get notified when your favorite brands go on sale plus see what's trending",
+        title: 'Become one of them!',
+        subtitle: 'You can be the next trendsetter',
+        description: "The stage is yours! Now the influence score dictates, not the clout. So it can be a fair game for everyone!",
         icon: 'bag',
         gradient: ['#fa709a', '#fee140'],
         accentColor: '#ffffffff',
@@ -956,7 +956,7 @@ const Intro = () => {
                             },
                         ]}
                     >
-                        <MaterialIcons name='discount' color={'white'} size={150} />
+                        <MaterialIcons name='score' color={'white'} size={150} />
                     </Animated.View>
                 )}
 
