@@ -7,7 +7,7 @@ import { getCurrentTheme } from '@/constants/weeklyThemes';
 const THEME_POPUP_KEY = 'lastThemePopup';
 
 export default function WeeklyThemePopup() {
-  const [visible, setVisible] = useState(true);   //set to false so it works
+  const [visible, setVisible] = useState(true);  
 
   // useEffect(() => {
   //   const checkPopup = async () => {
