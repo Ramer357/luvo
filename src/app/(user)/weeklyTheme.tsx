@@ -1,19 +1,13 @@
-import { ActivityIndicator, StyleSheet, Dimensions, Image, ScrollView, TouchableOpacity, Animated as RNAnimated, Easing, RefreshControl, Modal, Pressable } from 'react-native';
+import { ActivityIndicator, StyleSheet, Dimensions, Image, ScrollView, RefreshControl, Modal, Pressable } from 'react-native';
 import { Text, View } from '@/components/Themed';
 import { useAuth } from '@/providers/AuthProvider';
 import Toast from 'react-native-toast-message';
 import React, { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { supabase } from '@/lib/supabase';
-import { AntDesign, Feather, Ionicons, MaterialIcons, Octicons } from '@expo/vector-icons';
-import post from '../post';
-import useSavePost, { useGetSaved, useUnSavePost } from '@/api/saved';
-import * as Haptics from 'expo-haptics';
-import WeeklyThemePopup from '../weeklyPopUp';
+import { Feather, Ionicons,  } from '@expo/vector-icons';
 import { getCurrentTheme } from '@/constants/weeklyThemes';
 import { BlurView } from 'expo-blur';
-import LottieView from 'lottie-react-native';
 import Post from '@/components/Post';
-import Colors from '@/constants/Colors';
 import UserComponent from '@/components/UserComponent';
 import { Tables } from '@/types/types';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -100,48 +94,6 @@ export default function WeeklyTheme() {
       opacity: anim.opacity.value,
     }))
   );
-
-  const nextWeekThemes = [
-    { id: 'streetwear', name: 'Streetwear', emoji: '🔥' },
-    { id: 'vintage', name: 'Vintage Vibes', emoji: '✨' },
-    { id: 'business', name: 'Business Casual', emoji: '💼' },
-    { id: 'party', name: 'Party Ready', emoji: '🎉' },
-    { id: 'minimalist', name: 'Minimalist', emoji: '🤍' },
-  ];
-  // useEffect(() => {
-  //   const fetchVoteCount = async (themeId: string) => {
-  //     const { data, error } = await supabase
-  //       .from('theme_votes')
-  //       .select('vote_count')
-  //   }
-  // }, [])
-
-  // useEffect(() => {
-  //   const channel = supabase
-  //     .channel('public:posts')
-  //     .on(
-  //       'postgres_changes',
-  //       {
-  //         event: 'UPDATE',
-  //         schema: 'public',
-  //         table: 'posts',
-  //       },
-  //       (payload) => {
-  //         setPosts(prev =>
-  //           prev.map(post =>
-  //             post.id === payload.new.id
-  //               ? { ...post, upVote: payload.new.upVote, downVote: payload.new.downVote }
-  //               : post
-  //           )
-  //         );
-  //       }
-  //     )
-  //     .subscribe();
-
-  //   return () => {
-  //     supabase.removeChannel(channel);
-  //   };
-  // }, []);
 
   const voteTheme = useVoteTheme();
   const allVotes: Record<string, number> = useMemo(() => {
@@ -281,117 +233,6 @@ export default function WeeklyTheme() {
   return (
 
     <View style={styles.container}>
-      {/* <Modal
-        visible={leaderboardVisible}
-        animationType="slide"
-        transparent
-        onRequestClose={() => setLeaderboardVisible(false)}
-      >
-        <View style={{
-          flex: 1,
-          backgroundColor: 'transparent',
-          justifyContent: 'center',
-          alignItems: 'center',
-        }}>
-          <View style={{
-            backgroundColor: '#222',
-            borderRadius: 20,
-            padding: 24,
-            width: '85%',
-            maxHeight: '80%',
-            alignItems: 'center',
-            shadowColor: 'rgba(106, 0, 205, 1)',
-            shadowOffset: { width: 0, height: 0 },
-            shadowOpacity: 0.5,
-            shadowRadius: 10
-          }}>
-            <Text style={{ color: '#fff', fontSize: 22, fontWeight: 'bold', marginBottom: 16 }}>
-              Top Snatchers
-            </Text>
-            {leaderboard.map((user, idx) => (
-              <View
-                key={user.profile.username}
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  marginBottom: 12,
-                  backgroundColor: 'transparent',
-                  position: 'relative',
-                }}
-              >
-                <Text style={{ color: '#fff', fontSize: 18, width: 28 }}>{idx + 1}.</Text>
-                <View style={{ width: 44, height: 44, justifyContent: 'center', alignItems: 'center', backgroundColor: 'transparent' }}>
-                  {idx === 0 && (
-                    <LottieView
-                      source={require('@assets/animations/sparkleAnimation.json')}
-                      autoPlay
-                      loop
-                      style={{
-                        position: 'absolute',
-                        width: 90,
-                        height: 90,
-                        left: -28,
-                        top: -23,
-                        zIndex: 1,
-                      }}
-                    />
-                  )}
-                  <Image
-                    source={{ uri: user.profile.avatar_url || '' }}
-                    style={{
-                      width: 36,
-                      height: 36,
-                      borderRadius: 18,
-                      marginRight: 10,
-                      borderWidth: idx === 0 ? 2 : 0,
-                      borderColor: idx === 0 ? 'gold' : 'transparent',
-                      zIndex: 2,
-                    }}
-                  />
-                </View>
-                <Text style={{ color: '#fff', fontSize: 18, fontWeight: 'bold', marginRight: 10 }}>{user.profile.username}</Text>
-                <Text style={{ color: '#fff', fontSize: 18 }}>{user.score} points</Text>
-              </View>
-            ))}
-            <TouchableOpacity onPress={() => setLeaderboardVisible(false)} style={{ marginTop: 18 }}>
-              <Text style={{ color: 'rgba(106, 0, 205, 1)', fontSize: 18, fontWeight: 'bold' }}>Close</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal> */}
-      {/* <WeeklyThemePopup /> */}
-      {/* <BlurView
-        intensity={75}
-        tint="dark"
-        style={{
-          position: 'absolute',
-          top: 0,
-          width: '107%',
-          height: '7%',
-          alignItems: 'center',
-          justifyContent: 'center',
-          flexDirection: 'row',
-          paddingVertical: 10,
-          borderRadius: 18,
-          overflow: 'hidden',
-          backgroundColor: 'rgba(201, 59, 252, 0.59)',
-          zIndex: 2,
-        }}
-      >
-        <TouchableOpacity style={{ justifyContent: 'center', alignItems: 'center', marginTop: 13 }}
-          onPress={() => setLeaderboardVisible(true)}>
-          <Feather name='menu' color={'white'} />
-          <Text style={{
-            color: '#fff',
-            fontSize: 15,
-            fontWeight: 'bold',
-            letterSpacing: 1,
-            marginTop: 2,
-          }}>
-            This week's themes: {getCurrentTheme()}
-          </Text>
-        </TouchableOpacity>
-      </BlurView> */}
 
       <ScrollView
         contentContainerStyle={{ paddingTop: 35, paddingBottom: 90, alignItems: 'center' }}
@@ -420,12 +261,12 @@ export default function WeeklyTheme() {
             <Text style={{ fontSize: 24, fontWeight: '500', marginTop: 16 }}>{getCurrentTheme()[0]}</Text>
             <Text style={{ marginTop: 16, fontSize: 15 }}>Share your best {getCurrentTheme()[0]} outfits and compete for outfit of the week!</Text>
           </View>
-          {posts.length && (
+          {posts.length ? (
             <View style={styles.currentWinner}>
               <UserComponent user={leaderboard[0].profile} avatarSize={40} usernameFontSize={24} weeklyTheme likes={leaderboard[0].score} />
               <Ionicons name='trophy-outline' color={'yellow'} size={24} style={{ marginRight: 8 }} />
             </View>
-          )}
+          ) : null}
 
           <LinearGradient
             colors={["rgba(106, 0, 205, 1)", 'red']}
@@ -449,15 +290,15 @@ export default function WeeklyTheme() {
           </Pressable>
         </Pressable>
 
-        {!posts.length && (
+        {!posts.length ? (
           <View style={styles.center}>
             <Text style={{ color: colors.text, fontSize: 16 }}>No posts found.</Text>
           </View>
-        )}
+        ) : null}
 
-        {posts.length && posts.map((post) => (
+        {posts.length ? posts.map((post) => (
           <Post key={post.id} post={post} avatarSize={46} usernameFontSize={22} />
-        ))}
+        )) : null}
 
         <Modal
           visible={votingModalVisible}

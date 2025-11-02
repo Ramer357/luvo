@@ -22,7 +22,7 @@ import Toast from 'react-native-toast-message';
 import { Tables } from '@/types/types';
 import QRCode from 'react-native-qrcode-svg';
 import { opacity } from 'react-native-reanimated/lib/typescript/Colors';
-import * as FileSystem from 'expo-file-system';
+import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import { Share } from 'react-native';
 import * as Linking from 'expo-linking';
@@ -478,7 +478,7 @@ export default function TabTwoScreen() {
           />
           <View style={styles.qrModalContent}>
             <TouchableOpacity style={styles.qrCloseBtn} onPress={() => setShowQr(false)}>
-              <AntDesign name="closecircle" size={28} color="#fff" />
+              <AntDesign name="close-circle" size={28} color="#fff" />
             </TouchableOpacity>
             <ProfileQR
               username={(profile?.username ?? session?.user?.email?.split?.('@')?.[0]) || 'user'}

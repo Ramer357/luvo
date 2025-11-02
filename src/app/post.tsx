@@ -11,7 +11,7 @@ import ContentLoader, { Rect } from 'react-content-loader/native';
 import { AntDesign, Entypo, MaterialCommunityIcons, Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams } from 'expo-router';
 import { decode } from 'base64-arraybuffer';
-import * as FileSystem from 'expo-file-system';
+import * as FileSystem from 'expo-file-system/legacy';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming, withSequence, withRepeat, Easing } from 'react-native-reanimated';
 import Toast from 'react-native-toast-message';
 import * as Haptics from 'expo-haptics';
@@ -20,9 +20,10 @@ import { BlurView } from 'expo-blur';
 import React from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import * as Location from 'expo-location';
+import { Tables } from '@/types/types';
 
 const { width, height } = Dimensions.get('window');
-
+type PostType = Tables<'posts'>;
 export default function Post() {
   const router = useRouter();
   const { session, profile, isAdmin } = useAuth();
@@ -395,7 +396,7 @@ export default function Post() {
       const photoUriStr = Array.isArray(photoUri) ? photoUri[0] : photoUri;
       const fileType = 'image/jpeg';
       const fileData = await FileSystem.readAsStringAsync(photoUriStr, {
-        encoding: FileSystem.EncodingType.Base64,
+        encoding: 'base64',
       });
       const byteCharacters = atob(fileData);
       const byteNumbers = new Array(byteCharacters.length);
@@ -873,7 +874,7 @@ export default function Post() {
       const fileName = photoUriStr.split('/').pop() || `photo-${Date.now()}.jpg`;
       const fileType = 'image/jpeg';
       const fileData = await FileSystem.readAsStringAsync(photoUriStr, {
-        encoding: FileSystem.EncodingType.Base64,
+        encoding: 'base64',
       });
 
       // MODERATION CHECK
