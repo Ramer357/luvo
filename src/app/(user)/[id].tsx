@@ -55,27 +55,6 @@ export default function AddPostScreen() {
                 return;
             }
 
-            let publicUrl = image;
-            const isLocal = image.startsWith("file:");
-
-            if (isLocal) {
-                const base64 = await FileSystem.readAsStringAsync(image, { encoding: "base64" });
-                const fileName = `post_${Date.now()}.jpg`;
-                const fileBuffer = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
-
-                const { error: uploadError } = await supabase.storage
-                    .from("images")
-                    .upload(`posts/${fileName}`, fileBuffer, { contentType: "image/jpeg" });
-
-                if (uploadError) throw uploadError;
-
-                const { data: publicUrlData } = supabase.storage
-                    .from("images")
-                    .getPublicUrl(`posts/${fileName}`);
-
-                publicUrl = publicUrlData.publicUrl;
-            }
-
             const linksArray = links
                 .split(",")
                 .map((l) => l.trim())
@@ -84,12 +63,13 @@ export default function AddPostScreen() {
             const { error: postError } = await supabase
                 .from("posts")
                 .insert({
-                    star_id: id,     
-                    photo_url: publicUrl,
+                    user_id: user.id, // 👈 the logged-in user’s ID
+                    star_id: user.id, // 👈 same ID as the user_id
+                    photo_url: image,
                     links: linksArray,
                     created_at: new Date().toISOString(),
                     isStar: true,
-                } as any);
+                });
 
             if (postError) throw postError;
 
@@ -101,6 +81,7 @@ export default function AddPostScreen() {
             Alert.alert("Upload failed", err.message || "Unexpected error");
         }
     };
+
 
     return (
         <ScrollView style={{ flex: 1, backgroundColor: "#000", padding: 20, }}>

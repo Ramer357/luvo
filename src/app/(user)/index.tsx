@@ -29,7 +29,7 @@ type ShortProfile = {
   username: string,
   avatar_url: string | null,
 }
-type PostWithProfile = PostType & { profiles: ShortProfile };
+type PostWithProfile = PostType & { profiles: ShortProfile; isStar?: boolean };
 
 type ReportReasonProps = {
   text: string,
@@ -206,12 +206,12 @@ export default function TabOneScreen() {
     });
     return influenceMap;
   };
-  const { 
-    data: posts = [], 
-    isLoading: loading, 
+  const {
+    data: posts = [],
+    isLoading: loading,
     error,
     refetch,
-    isRefetching: refetching 
+    isRefetching: refetching
   } = useGetAllPosts();
 
   const onRefresh = useCallback(() => {
@@ -293,25 +293,26 @@ export default function TabOneScreen() {
             contentContainerStyle={{ paddingTop: 110, paddingBottom: 120, alignItems: 'center' }}
             showsVerticalScrollIndicator={false}
             refreshControl={
-                <RefreshControl 
-                  refreshing={refetching} 
-                  onRefresh={onRefresh}
-                  tintColor={Colors.light.tint}
-                  progressViewOffset={110}
-                />
+              <RefreshControl
+                refreshing={refetching}
+                onRefresh={onRefresh}
+                tintColor={Colors.light.tint}
+                progressViewOffset={110}
+              />
             }
           >
 
-            {posts.map((post: PostWithProfile) => (
-              <Post
-                key={post.id}
-                post={post}
-                avatarSize={32}
-                usernameFontSize={22}
-                onReport={() => handleReportPost(post)}
-                isSnatchCircle={!!post.is_close_friends}
-              />
-            ))}
+            {posts
+              .filter((post) => !post.isStar)
+              .map((post) => (
+                <Post
+                  key={post.id}
+                  post={post}
+                  avatarSize={32}
+                  usernameFontSize={22}
+                />
+              ))}
+
           </ScrollView>
         </View>
 
@@ -356,7 +357,7 @@ export default function TabOneScreen() {
                 </Text>
                 <View style={{ backgroundColor: colors.card, width: '92%', alignSelf: 'center', borderRadius: 16, height: '64%', padding: 10, paddingBottom: 0 }}>
                   <TextInput value={additionalReason} onChangeText={setAdditionalReason} placeholder='Optional details' textAlignVertical='top' placeholderTextColor={colors.cardElement} style={{ height: 32, color: colors.text }} />
-                  <Text style={{ position: 'absolute',bottom: 16,right: 16, marginRight: 8, color: additionalReason.length <= 50 ? colors.cardElement : 'red' }}>{additionalReason.length}/50</Text>
+                  <Text style={{ position: 'absolute', bottom: 16, right: 16, marginRight: 8, color: additionalReason.length <= 50 ? colors.cardElement : 'red' }}>{additionalReason.length}/50</Text>
                 </View>
                 <Pressable style={{ alignSelf: "flex-end", marginRight: 20, top: 32 }} onPress={handleSendReport}>
                   <Text style={{ color: 'red', fontWeight: '600', fontSize: 16 }}>Send Report</Text>
