@@ -1640,20 +1640,15 @@ const Post = ({ post, avatarSize = 32, usernameFontSize = 22, isSnatchCircle = f
 
                 <View style={styles.topCardContent}>
                   {post.isStar ? (
-                    // Star post — get name/avatar from star_accounts
+                    // Star post — only pass star_id, do NOT pass user
                     <UserComponent
-                      user={(post as any).user ? {
-                        id: (post as any).user.id,
-                        username: (post as any).user.username,
-                        avatar_url: (post as any).user.avatar_url,
-                      } : null}
                       star_id={post.star_id ?? undefined}
                       isStar={true}
                       avatarSize={avatarSize}
                       usernameFontSize={usernameFontSize}
                     />
                   ) : (
-                    // Normal post — use the post's profile directly
+                    // Normal post
                     <UserComponent
                       user={post.profiles ?? undefined}
                       avatarSize={avatarSize}
@@ -1666,7 +1661,6 @@ const Post = ({ post, avatarSize = 32, usernameFontSize = 22, isSnatchCircle = f
                     <Octicons name="report" size={20} color={'white'} />
                   </Pressable>
                 </View>
-
               </BlurView>
             </View>
 

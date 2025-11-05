@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   View,
   Text,
@@ -9,12 +9,21 @@ import {
   TextInput,
   Alert,
   ScrollView,
+  RefreshControl,
 } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import { Stack, useRouter } from "expo-router";
 import UniversalHeader from "../universalHeader";
 import { supabase } from "@/lib/supabase";
 import * as FileSystem from "expo-file-system/legacy";
+import { StyleSheet } from "react-native";
+import { Dimensions } from "react-native";
+import { useGetAllPosts } from "@/api/posts";
+import { useNavigation } from "expo-router";
+import Post from "@/components/Post";
+import Colors from "@/constants/Colors";
+import { BottomTabNavigationProp } from "@react-navigation/bottom-tabs";
+import { Tables } from "@/types/database.types";
 
 type FitItem = {
   id: string;
@@ -33,8 +42,19 @@ export const TheVault = () => {
   const [newStarAvatar, setNewStarAvatar] = useState("");
   const [creatingStar, setCreatingStar] = useState(false);
   const starNameNow = ('');
+  const scrollRef = useRef<ScrollView>(null);
+  const navigation = useNavigation() as BottomTabNavigationProp<any>;
 
   const router = useRouter();
+
+  type PostType = Tables<'posts'>;
+  type ShortProfile = {
+    id: string,
+    username: string,
+    avatar_url: string | null,
+  }
+
+  type PostWithProfile = PostType & { profiles: ShortProfile };
 
   useEffect(() => {
     const fetchStars = async () => {
@@ -51,6 +71,8 @@ export const TheVault = () => {
         id: star.id,
         name: star.name,
         image: star.avatar,
+        outfit: star.outfit || "",
+        brand: star.brand || undefined,
       }));
 
       setFits(fits);
@@ -90,13 +112,13 @@ export const TheVault = () => {
       const buffer = Uint8Array.from(atob(fileBase64), (c) => c.charCodeAt(0));
 
       const { error } = await supabase.storage
-        .from("star_avatars")
+        .from("avatars")
         .upload(uniqueName, buffer, { contentType: "image/jpeg" });
 
       if (error) throw new Error(error.message);
 
       const { data: publicData } = supabase.storage
-        .from("star_avatars")
+        .from("avatars")
         .getPublicUrl(uniqueName);
 
       return publicData.publicUrl;
@@ -139,6 +161,28 @@ export const TheVault = () => {
       setShowForm(false);
     }
   };
+
+  const {
+    data: posts = [],
+    error,
+    refetch,
+    isRefetching: refetching
+  } = useGetAllPosts();
+
+  const onRefresh = useCallback(() => {
+    refetch();
+  }, [refetch]);
+
+  useEffect(() => {
+    const unsubscribe = navigation.addListener('tabPress', (e) => {
+      onRefresh();
+      scrollRef.current?.scrollTo({ y: 0, animated: true });
+      setTimeout(() => {
+        scrollRef.current?.scrollTo({ y: -5, animated: false });
+      }, 300); // after animation duration
+    });
+    return unsubscribe;
+  }, [navigation, onRefresh]);
 
   if (loading) {
     return (
@@ -241,59 +285,164 @@ export const TheVault = () => {
             )}
           </View>
         )}
-
-        {/* Profiles */}
-        <FlatList
-          data={fits}
-          keyExtractor={(item) => item.id}
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={{
-            paddingHorizontal: 12,
-          }}
-          renderItem={({ item }) => (
+      </View>
+      <View style={styles.container}>
+        <ScrollView
+          ref={scrollRef}
+          contentContainerStyle={{ paddingTop: 6, paddingBottom: 120, alignItems: 'center' }}
+          showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl
+              refreshing={refetching}
+              onRefresh={onRefresh}
+              tintColor={Colors.light.tint}
+              progressViewOffset={110}
+            />
+          }
+        >
+          {/* Profiles */}
+          <FlatList
+            data={fits}
+            keyExtractor={(item) => item.id}
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={{
+              paddingHorizontal: 12,
+            }}
+            renderItem={({ item }) => (
               <TouchableOpacity
-              onPress={() => {
-                router.push({
-                  pathname: "/(user)/[id]",
-                  params: { id: item.id, starNameNow: item.name },
-                });
-              }}
+                onPress={() => {
+                  router.push({
+                    pathname: "/(user)/[id]",
+                    params: { id: item.id, starNameNow: item.name },
+                  });
+                }}
 
-              style={{
-                alignItems: "center",
-                marginRight: 16,
-              }}
-            >
-              <Image
-                source={{ uri: item.image }}
                 style={{
-                  width: 80,
-                  height: 80,
-                  borderRadius: 65,
-                  borderWidth: 3,
-                  borderColor: "#f20089",
+                  alignItems: "center",
+                  marginRight: 16,
                 }}
-                resizeMode="cover"
-              />
-              <Text
-                style={{
-                  color: "#fff",
-                  fontSize: 12,
-                  marginTop: 6,
-                  textAlign: "center",
-                  width: 70,
-                }}
-                numberOfLines={1}
               >
-                {item.name}
-              </Text>
-            </TouchableOpacity>
-          )}
-        />
+                <Image
+                  source={{ uri: item.image }}
+                  style={{
+                    width: 80,
+                    height: 80,
+                    borderRadius: 65,
+                    borderWidth: 3,
+                    borderColor: "#f20089",
+                  }}
+                  resizeMode="cover"
+                />
+                <Text
+                  style={{
+                    color: "#fff",
+                    fontSize: 12,
+                    marginTop: 6,
+                    textAlign: "center",
+                    width: 70,
+                  }}
+                  numberOfLines={1}
+                >
+                  {item.name}
+                </Text>
+              </TouchableOpacity>
+            )}
+          />
+          {posts.map((post: PostWithProfile) => (
+            <Post
+              key={post.id}
+              post={post}
+              avatarSize={32}
+              usernameFontSize={22}
+              isSnatchCircle={!!post.is_close_friends}
+            />
+          ))}
+        </ScrollView>
       </View>
     </>
   );
 };
 
 export default TheVault;
+
+const { width } = Dimensions.get('window');
+const styles = StyleSheet.create({
+
+  modalContainer: {
+    flex: 1,
+    justifyContent: 'flex-end'
+  },
+  modalContent: {
+    // position: 'absolute',
+    // bottom: 0,
+    paddingVertical: 5,
+  },
+  container: {
+    marginTop: -600,
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  title: {
+    fontSize: 20,
+    fontWeight: 'bold',
+  },
+  separator: {
+    marginVertical: 30,
+    height: 1,
+    width: '80%',
+  },
+  center: {
+    flex: 1,
+    backgroundColor: 'black',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  card: {
+    marginBottom: 30,
+    backgroundColor: '#222',
+    borderRadius: 16,
+    alignItems: 'center',
+    padding: 20,
+    width: width * 1,
+    height: width * 1.7,
+    shadowColor: '#000',
+    shadowOpacity: 0.2,
+    shadowRadius: 10,
+    elevation: 5,
+  },
+  image: {
+    width: '105%',
+    height: '90%',
+    borderRadius: 12,
+    marginBottom: 16,
+  },
+  caption: {
+    color: 'white',
+    fontSize: 18,
+    marginTop: 25,
+    alignSelf: "flex-start"
+  },
+  timeText: {
+    color: '#aaa',
+    fontSize: 12,
+    fontWeight: '500',
+    fontStyle: 'italic',
+    bottom: 80,
+  },
+  badgeWrapper: {
+    alignSelf: 'flex-start',
+    backgroundColor: '#222',
+    paddingVertical: 4,
+    paddingHorizontal: 10,
+    borderRadius: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.5,
+    shadowRadius: 2,
+    elevation: 3,
+    marginLeft: 55,
+    marginRight: 20,
+  },
+});

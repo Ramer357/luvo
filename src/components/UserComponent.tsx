@@ -15,12 +15,12 @@ type ShortProfile = {
 
 type Props = {
   user?: ShortProfile | null;
-  star_id?: string; // pass star_id if it's a star post
+  star_id?: string;
   avatarSize: number;
   usernameFontSize: number;
   weeklyTheme?: boolean;
   likes?: number;
-  isStar?: boolean; // true → get info from star_accounts
+  isStar?: boolean;
 };
 
 const UserComponent = ({
@@ -40,45 +40,57 @@ const UserComponent = ({
   const [displayName, setDisplayName] = useState<string>(user?.username ?? '');
   const [avatarLoading, setAvatarLoading] = useState<boolean>(true);
 
+
   const handlePress = () => {
-    if (user?.id && !isStar) {
+    if (!isStar && user?.id) {
       if (session?.user.id === user.id) router.push('/(user)/account');
       else router.push(`/profile/${user.id}`);
-    } else if (star_id && isStar) {
+    } else if (isStar && star_id) {
       router.push(`/star/${star_id}`);
     }
   };
 
   useEffect(() => {
-    // fetch star info only if it's a star post or user is missing
-    if (isStar && star_id) {
-      const fetchStarInfo = async () => {
+    const fetchStar = async () => {
+      if (isStar && star_id) {
         try {
-          const { data: star, error } = await supabase
-            .from('star_accounts')
-            .select('name, avatar')
-            .eq('id', star_id)
+          const { data, error } = await supabase
+            .from("star_accounts")
+            .select("name, avatar")
+            .eq("id", star_id)
             .single();
 
-          if (!error && star) {
-            type StarRow = { name?: string | null; avatar?: string | null };
-            const s = star as unknown as StarRow;
-            setDisplayName(s.name ?? 'Unknown Star');
-            setAvatarUrl(s.avatar ?? null);
-          } else if (error) {
-            console.error('Error fetching star info:', error.message);
+          if (error) {
+            console.error("Error fetching star info:", error);
+            return;
           }
+
+          setDisplayName(data?.name ?? "Unknown Star");
+
+          // ✅ Keep the avatar as the filename, just like in your FlatList
+          setAvatarUrl(data?.avatar ?? null);
         } catch (err) {
-          console.error('Unexpected error fetching star info:', err);
+          console.error("Unexpected error fetching star info:", err);
         }
-      };
+      } else if (user) {
+        setDisplayName(user.username ?? "Unknown");
+        setAvatarUrl(user.avatar_url ?? null);
+      }
+    };
 
-      fetchStarInfo();
-    }
-  }, [isStar, star_id]);
+    fetchStar();
+  }, [isStar, star_id, user]);
 
-  // don't render anything if there's no user and it's not a star
+  const publicAvatarUrl = avatarUrl
+    ? `https://dnypqbxkdjvxgnxykhia.supabase.co/storage/v1/object/public/avatars/${avatarUrl}`
+    : null;
+
+  if (!displayName) return null;  
+
+  // Don't render anything if neither user nor star
   if (!user && !isStar) return null;
+
+  console.log(avatarUrl);
 
   return (
     <TouchableOpacity onPress={handlePress}>
@@ -91,9 +103,9 @@ const UserComponent = ({
 
         <Avatar
           size={avatarSize}
-          url={avatarUrl}
+          url={avatarUrl ?? null}
           showButton={false}
-          onUpload={() => {}}
+          onUpload={() => { }}
           onLoadEnd={() => setAvatarLoading(false)}
         />
 
