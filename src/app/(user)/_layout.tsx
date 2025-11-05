@@ -256,6 +256,13 @@ export default function TabLayout() {
           }}
         />
         <Tabs.Screen
+          name="[id]"
+          options={{
+            tabBarButton: () => null,
+            tabBarItemStyle: { display: 'none' },
+          }}
+        />
+        <Tabs.Screen
           name="snatchCircle"
           options={{
             tabBarButton: () => null,

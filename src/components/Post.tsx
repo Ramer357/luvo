@@ -7,7 +7,7 @@ import { Entypo, Feather, FontAwesome, FontAwesome5, FontAwesome6, Ionicons, Mat
 import Avatar from './Avatar';
 import useSavePost, { useGetSaved, useUnSavePost } from '@/api/saved';
 import { useAuth } from '@/providers/AuthProvider';
-import Animated, { Extrapolation, FadeInUp, interpolate, useAnimatedStyle, useSharedValue, withSpring, withTiming, useAnimatedGestureHandler, withRepeat, Easing, withSequence, withDelay, FadeIn, FadeOut, FadeOutDown, runOnJS } from 'react-native-reanimated';
+import Animated, { Extrapolation, FadeInUp, interpolate, useAnimatedStyle, useSharedValue, withSpring, withTiming, withRepeat, Easing, withSequence, withDelay, FadeIn, FadeOut, FadeOutDown, runOnJS } from 'react-native-reanimated';
 import { useTheme } from '@react-navigation/native';
 import UserComponent from './UserComponent';
 import { BlurView } from 'expo-blur';
@@ -30,7 +30,14 @@ type ShortProfile = {
   username: string,
   avatar_url: string | null,
 }
-type PostWithProfile = Post & { profiles: ShortProfile; location_name?: string };
+type PostWithProfile = Post & {
+  profiles: ShortProfile;
+  location_name?: string;
+  // Optional fields used in the component - added to satisfy type checks
+  isStar?: boolean;
+  star_id?: string | null;
+  user?: any;
+};
 type Reaction = {
   id: string;
   userId: string;
@@ -1632,11 +1639,34 @@ const Post = ({ post, avatarSize = 32, usernameFontSize = 22, isSnatchCircle = f
                 }]} />
 
                 <View style={styles.topCardContent}>
-                  <UserComponent user={post.profiles} avatarSize={avatarSize} usernameFontSize={usernameFontSize} />
+                  {post.isStar ? (
+                    // Star post — get name/avatar from star_accounts
+                    <UserComponent
+                      user={(post as any).user ? {
+                        id: (post as any).user.id,
+                        username: (post as any).user.username,
+                        avatar_url: (post as any).user.avatar_url,
+                      } : null}
+                      star_id={post.star_id ?? undefined}
+                      isStar={true}
+                      avatarSize={avatarSize}
+                      usernameFontSize={usernameFontSize}
+                    />
+                  ) : (
+                    // Normal post — use the post's profile directly
+                    <UserComponent
+                      user={post.profiles ?? undefined}
+                      avatarSize={avatarSize}
+                      usernameFontSize={usernameFontSize}
+                      isStar={false}
+                    />
+                  )}
+
                   <Pressable onPress={() => onReport()} style={{ marginTop: 5 }}>
-                    <Octicons name='report' size={20} color={'white'} />
+                    <Octicons name="report" size={20} color={'white'} />
                   </Pressable>
                 </View>
+
               </BlurView>
             </View>
 

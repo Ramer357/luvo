@@ -8,6 +8,7 @@ import {
   ActivityIndicator,
   TextInput,
   Alert,
+  ScrollView,
 } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import { Stack, useRouter } from "expo-router";
@@ -23,7 +24,7 @@ type FitItem = {
   brand?: string;
 };
 
-const TheVault = () => {
+export const TheVault = () => {
   const [fits, setFits] = useState<FitItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);
@@ -31,15 +32,14 @@ const TheVault = () => {
   const [newStarName, setNewStarName] = useState("");
   const [newStarAvatar, setNewStarAvatar] = useState("");
   const [creatingStar, setCreatingStar] = useState(false);
+  const starNameNow = ('');
 
   const router = useRouter();
 
   useEffect(() => {
     const fetchStars = async () => {
       setLoading(true);
-      const { data: stars, error } = await supabase
-        .from("star_accounts")
-        .select("*");
+      const { data: stars, error } = await supabase.from("star_accounts").select("*");
 
       if (error) {
         console.error("Error fetching stars:", error.message);
@@ -80,44 +80,29 @@ const TheVault = () => {
       quality: 0.8,
     });
 
-    if (result.canceled || !result.assets?.[0]?.uri) return;
+    if (result.canceled || !result.assets?.[0]?.uri) return null;
 
     const uri = result.assets[0].uri;
+    const uniqueName = `${Date.now()}.jpg`;
 
     try {
-      const uniqueName = `${Date.now()}.jpg`;
+      const fileBase64 = await FileSystem.readAsStringAsync(uri, { encoding: "base64" });
+      const buffer = Uint8Array.from(atob(fileBase64), (c) => c.charCodeAt(0));
 
-      // ✅ Use string "base64" instead of EncodingType.Base64
-      const fileBase64 = await FileSystem.readAsStringAsync(uri, {
-        encoding: "base64",
-      });
-
-      // Convert Base64 to Uint8Array
-      const buffer = Uint8Array.from(atob(fileBase64), c => c.charCodeAt(0));
-
-      // Upload bytes to Supabase
-      const { data, error } = await supabase.storage
+      const { error } = await supabase.storage
         .from("star_avatars")
-        .upload(uniqueName, buffer, {
-          contentType: "image/jpeg",
-          upsert: false,
-        });
+        .upload(uniqueName, buffer, { contentType: "image/jpeg" });
 
-      if (error) {
-        Alert.alert("Upload Error", error.message);
-        return;
-      }
+      if (error) throw new Error(error.message);
 
-      // Get public URL
       const { data: publicData } = supabase.storage
         .from("star_avatars")
         .getPublicUrl(uniqueName);
 
-      setNewStarAvatar(publicData.publicUrl);
-      console.log("Uploaded avatar URL:", publicData.publicUrl);
+      return publicData.publicUrl;
     } catch (err: any) {
-      console.error("Pick image error:", err);
       Alert.alert("Error", err.message);
+      return null;
     }
   };
 
@@ -141,7 +126,13 @@ const TheVault = () => {
       Alert.alert("Success", `${newStarName} added!`);
       setFits((prev) => [
         ...prev,
-        { id: `${Date.now()}`, name: newStarName, image: newStarAvatar, outfit: "", brand: "" },
+        {
+          id: `${Date.now()}`,
+          name: newStarName,
+          image: newStarAvatar,
+          outfit: "",
+          brand: "",
+        },
       ]);
       setNewStarName("");
       setNewStarAvatar("");
@@ -153,7 +144,14 @@ const TheVault = () => {
     return (
       <>
         <Stack.Screen options={{ headerShown: false }} />
-        <View style={{ flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: "#000" }}>
+        <View
+          style={{
+            flex: 1,
+            justifyContent: "center",
+            alignItems: "center",
+            backgroundColor: "#000",
+          }}
+        >
           <ActivityIndicator size="large" color="#fff" />
           <Text style={{ color: "#fff", marginTop: 16 }}>Loading fits...</Text>
         </View>
@@ -171,7 +169,12 @@ const TheVault = () => {
           <View style={{ marginBottom: 16 }}>
             <TouchableOpacity
               onPress={() => setShowForm((prev) => !prev)}
-              style={{ backgroundColor: "#2563EB", paddingVertical: 10, borderRadius: 8, marginBottom: 8 }}
+              style={{
+                backgroundColor: "#2563EB",
+                paddingVertical: 10,
+                borderRadius: 8,
+                marginBottom: 8,
+              }}
             >
               <Text style={{ color: "#fff", fontWeight: "600", textAlign: "center" }}>
                 {showForm ? "Cancel" : "Create New Star"}
@@ -184,6 +187,7 @@ const TheVault = () => {
                   placeholder="Star Name"
                   value={newStarName}
                   onChangeText={setNewStarName}
+                  placeholderTextColor="#888"
                   style={{
                     backgroundColor: "#2c2c2c",
                     color: "#fff",
@@ -195,8 +199,16 @@ const TheVault = () => {
                 />
 
                 <TouchableOpacity
-                  onPress={pickImage}
-                  style={{ backgroundColor: "#16A34A", paddingVertical: 10, borderRadius: 6, marginBottom: 8 }}
+                  onPress={async () => {
+                    const url = await pickImage();
+                    if (url) setNewStarAvatar(url);
+                  }}
+                  style={{
+                    backgroundColor: "#16A34A",
+                    paddingVertical: 10,
+                    borderRadius: 6,
+                    marginBottom: 8,
+                  }}
                 >
                   <Text style={{ color: "#fff", textAlign: "center" }}>
                     {newStarAvatar ? "Change Avatar" : "Pick Avatar"}
@@ -206,7 +218,13 @@ const TheVault = () => {
                 {newStarAvatar && (
                   <Image
                     source={{ uri: newStarAvatar }}
-                    style={{ width: 100, height: 100, borderRadius: 50, alignSelf: "center", marginBottom: 8 }}
+                    style={{
+                      width: 100,
+                      height: 100,
+                      borderRadius: 50,
+                      alignSelf: "center",
+                      marginBottom: 8,
+                    }}
                   />
                 )}
 
@@ -224,19 +242,52 @@ const TheVault = () => {
           </View>
         )}
 
+        {/* Profiles */}
         <FlatList
           data={fits}
           keyExtractor={(item) => item.id}
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{
+            paddingHorizontal: 12,
+          }}
           renderItem={({ item }) => (
-            <TouchableOpacity style={{ marginBottom: 24, backgroundColor: "#1f1f1f", borderRadius: 16, padding: 16 }}>
+              <TouchableOpacity
+              onPress={() => {
+                router.push({
+                  pathname: "/(user)/[id]",
+                  params: { id: item.id, starNameNow: item.name },
+                });
+              }}
+
+              style={{
+                alignItems: "center",
+                marginRight: 16,
+              }}
+            >
               <Image
                 source={{ uri: item.image }}
-                style={{ width: "100%", height: 240, borderRadius: 16, marginBottom: 12 }}
+                style={{
+                  width: 80,
+                  height: 80,
+                  borderRadius: 65,
+                  borderWidth: 3,
+                  borderColor: "#f20089",
+                }}
                 resizeMode="cover"
               />
-              <Text style={{ color: "#fff", fontSize: 20, fontWeight: "600" }}>{item.name}</Text>
-              <Text style={{ color: "#9ca3af", marginTop: 4 }}>{item.outfit}</Text>
-              {item.brand && <Text style={{ color: "#6b7280", marginTop: 4, fontSize: 12 }}>Brand: {item.brand}</Text>}
+              <Text
+                style={{
+                  color: "#fff",
+                  fontSize: 12,
+                  marginTop: 6,
+                  textAlign: "center",
+                  width: 70,
+                }}
+                numberOfLines={1}
+              >
+                {item.name}
+              </Text>
             </TouchableOpacity>
           )}
         />
