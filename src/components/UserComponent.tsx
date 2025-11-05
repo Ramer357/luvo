@@ -51,41 +51,57 @@ const UserComponent = ({
   };
 
   useEffect(() => {
-    const fetchStar = async () => {
-      if (isStar && star_id) {
-        try {
-          const { data, error } = await supabase
+    const fetchStarOrUser = async () => {
+      try {
+        if (isStar && star_id) {
+          console.log("Fetching star info for:", star_id);
+
+          const { data: starData, error: starError } = await supabase
             .from("star_accounts")
             .select("name, avatar")
             .eq("id", star_id)
-            .single();
+            .maybeSingle(); // ✅ safe if no row
 
-          if (error) {
-            console.error("Error fetching star info:", error);
+          if (starError) {
+            console.error("Error fetching star info:", starError);
+          }
+
+          if (!starData) {
+            console.warn("No star account found for ID:", star_id);
+            setDisplayName("Unknown Star");
+            setAvatarUrl(null);
             return;
           }
 
-          setDisplayName(data?.name ?? "Unknown Star");
-
-          // ✅ Keep the avatar as the filename, just like in your FlatList
-          setAvatarUrl(data?.avatar ?? null);
-        } catch (err) {
-          console.error("Unexpected error fetching star info:", err);
+          setDisplayName(starData.name ?? "Unknown Star");
+          setAvatarUrl(starData.avatar ?? null);
         }
-      } else if (user) {
-        setDisplayName(user.username ?? "Unknown");
-        setAvatarUrl(user.avatar_url ?? null);
+        else if (user?.id) {
+          // fallback: fetch user profile
+          const { data: profileData, error: profileError } = await supabase
+            .from("profiles")
+            .select("username, avatar_url")
+            .eq("id", user.id)
+            .maybeSingle();
+
+          if (profileError) console.error("Error fetching user profile:", profileError);
+
+          setDisplayName(profileData?.username ?? "Unknown");
+          setAvatarUrl(profileData?.avatar_url ?? null);
+        }
+      } catch (err) {
+        console.error("Unexpected error:", err);
       }
     };
 
-    fetchStar();
+    fetchStarOrUser();
   }, [isStar, star_id, user]);
 
   const publicAvatarUrl = avatarUrl
     ? `https://dnypqbxkdjvxgnxykhia.supabase.co/storage/v1/object/public/avatars/${avatarUrl}`
     : null;
 
-  if (!displayName) return null;  
+  if (!displayName) return null;
 
   // Don't render anything if neither user nor star
   if (!user && !isStar) return null;

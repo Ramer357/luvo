@@ -218,6 +218,7 @@ export const TheVault = () => {
                 paddingVertical: 10,
                 borderRadius: 8,
                 marginBottom: 8,
+                zIndex: 1000
               }}
             >
               <Text style={{ color: "#fff", fontWeight: "600", textAlign: "center" }}>
@@ -226,7 +227,7 @@ export const TheVault = () => {
             </TouchableOpacity>
 
             {showForm && (
-              <View style={{ backgroundColor: "#1f1f1f", padding: 16, borderRadius: 8 }}>
+              <View style={{ backgroundColor: "#1f1f1f", padding: 16, borderRadius: 8, zIndex: 9999 }}>
                 <TextInput
                   placeholder="Star Name"
                   value={newStarName}
@@ -301,63 +302,67 @@ export const TheVault = () => {
           }
         >
           {/* Profiles */}
-          <FlatList
-            data={fits}
-            keyExtractor={(item) => item.id}
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={{
-              paddingHorizontal: 12,
-            }}
-            renderItem={({ item }) => (
-              <TouchableOpacity
-                onPress={() => {
-                  router.push({
-                    pathname: "/(user)/[id]",
-                    params: { id: item.id, starNameNow: item.name },
-                  });
-                }}
+          {isAdmin && (
+            <FlatList
+              data={fits}
+              keyExtractor={(item) => item.id}
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{
+                paddingHorizontal: 12,
+              }}
+              renderItem={({ item }) => (
+                <TouchableOpacity
+                  onPress={() => {
+                    router.push({
+                      pathname: "/(user)/[id]",
+                      params: { id: item.id, starNameNow: item.name },
+                    });
+                  }}
 
-                style={{
-                  alignItems: "center",
-                  marginRight: 16,
-                }}
-              >
-                <Image
-                  source={{ uri: item.image }}
                   style={{
-                    width: 80,
-                    height: 80,
-                    borderRadius: 65,
-                    borderWidth: 3,
-                    borderColor: "#f20089",
+                    alignItems: "center",
+                    marginRight: 16,
+                    marginTop: 100
                   }}
-                  resizeMode="cover"
-                />
-                <Text
-                  style={{
-                    color: "#fff",
-                    fontSize: 12,
-                    marginTop: 6,
-                    textAlign: "center",
-                    width: 70,
-                  }}
-                  numberOfLines={1}
                 >
-                  {item.name}
-                </Text>
-              </TouchableOpacity>
-            )}
-          />
-          {posts.map((post: PostWithProfile) => (
-            <Post
-              key={post.id}
-              post={post}
-              avatarSize={32}
-              usernameFontSize={22}
-              isSnatchCircle={!!post.is_close_friends}
+                  <Image
+                    source={{ uri: item.image }}
+                    style={{
+                      width: 80,
+                      height: 80,
+                      borderRadius: 65,
+                      borderWidth: 3,
+                      borderColor: "#f20089",
+                    }}
+                    resizeMode="cover"
+                  />
+                  <Text
+                    style={{
+                      color: "#fff",
+                      fontSize: 12,
+                      marginTop: 6,
+                      textAlign: "center",
+                      width: 70,
+                    }}
+                    numberOfLines={1}
+                  >
+                    {item.name}
+                  </Text>
+                </TouchableOpacity>
+              )}
             />
-          ))}
+          )}
+          {posts
+            .filter((post: PostWithProfile) => Boolean((post as any).is_star || (post as any).isStar))
+            .map((post: PostWithProfile) => (
+              <Post
+                key={post.id}
+                post={post}
+                avatarSize={32}
+                usernameFontSize={22}
+              />
+            ))}
         </ScrollView>
       </View>
     </>
@@ -379,7 +384,7 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
   },
   container: {
-    marginTop: -600,
+    marginTop: -800,
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
