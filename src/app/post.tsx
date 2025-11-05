@@ -1180,6 +1180,7 @@ export default function Post() {
                   placeholder="Share your thoughts... "
                   value={caption}
                   onChangeText={setCaption}
+                  returnKeyType='done'
                   maxLength={100}
                   placeholderTextColor="rgba(255, 255, 255, 0.5)"
                   multiline={false}
@@ -1256,7 +1257,7 @@ export default function Post() {
                     >
                       <TextInput
                         style={styles.locationSearchInput}
-                        placeholder="Search for exact location..."
+                        placeholder="Search location..."
                         placeholderTextColor="rgba(255,255,255,0.5)"
                         value={locationSearchQuery}
                         onChangeText={(text) => {
@@ -2326,7 +2327,7 @@ export default function Post() {
                       </View>
                     </TouchableOpacity>
 
-                    <TouchableOpacity
+                    {/* <TouchableOpacity
                       activeOpacity={0.8}
                       onPress={() => {
                         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Rigid);
@@ -2349,7 +2350,7 @@ export default function Post() {
                         <Text style={styles.optionTitle}>Close Friends</Text>
                         <Text style={styles.optionSubtitle}>Share with true friends only</Text>
                       </View>
-                    </TouchableOpacity>
+                    </TouchableOpacity> */}
                   </BlurView>
 
                   {/* Location Section */}
@@ -2536,6 +2537,8 @@ const styles = StyleSheet.create({
   },
   captionContainer: {
     width: '100%',
+    maxWidth: 360,
+    minWidth: 360,
     borderRadius: 20,
     overflow: 'hidden',
     marginBottom: 20,
@@ -3039,7 +3042,7 @@ const styles = StyleSheet.create({
     width: '132%',
     borderRadius: 20,
     overflow: 'hidden',
-    marginTop: 120,
+    marginTop: 32,
     borderWidth: 1,
     borderColor: 'transparent',
     marginBottom: -10
@@ -3080,7 +3083,7 @@ const styles = StyleSheet.create({
     elevation: 10,
   },
   linkOptionGradient: {
-    padding: 5,
+    padding: 8,
     alignItems: 'center',
     minHeight: 12,
     justifyContent: 'center',

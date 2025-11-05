@@ -564,7 +564,7 @@ export default function ProfilePage() {
                         </Pressable>
                       </Animated.View>
 
-                      <Animated.View style={{ transform: [{ scale: buttonScaleAnim }] }}>
+                      {/* <Animated.View style={{ transform: [{ scale: buttonScaleAnim }] }}>
                         <Pressable
                           onPress={handleAddFriend}
                           style={[
@@ -583,7 +583,7 @@ export default function ProfilePage() {
                             )}
                           </LinearGradient>
                         </Pressable>
-                      </Animated.View>
+                      </Animated.View> */}
                     </View>
                   </View>
                 </BlurView>

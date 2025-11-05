@@ -583,14 +583,14 @@ export default function TabTwoScreen() {
                       </View>
                     </TouchableOpacity>
 
-                    <TouchableOpacity
+                    {/* <TouchableOpacity
                       onPress={() => router.push('/(user)/account/close-friends')}
                       style={styles.closeFriendsButton}
                     >
                       <View style={styles.friendsButtonContent}>
                         <FontAwesome5 name="user-friends" size={16} color="white" />
                       </View>
-                    </TouchableOpacity>
+                    </TouchableOpacity> */}
                   </View>
                 </View>
               </View>

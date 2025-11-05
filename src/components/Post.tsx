@@ -1676,15 +1676,15 @@ const Post = ({ post, avatarSize = 32, usernameFontSize = 22, isSnatchCircle = f
               </Animated.View>
             )}
 
-            {isSnatchCircle && (
+            {/* {isSnatchCircle && (
               <BlurView intensity={45} tint="dark" style={styles.circleExclusive}>
                 <Text style={{ fontSize: 12, color: colors.text }}><FontAwesome5 name="user-friends" size={16} color="white" />  CIRCLE EXCLUSIVE</Text>
               </BlurView>
-            )}
-            {post.is_weekly_theme && (
+            )} */}
+            {/* {post.is_weekly_theme && (
               <Pressable
                 onPress={() => router.push('/(user)/weeklyTheme')}
-                style={{ position: 'absolute', left: 8, zIndex: 20 }}
+                style={{ position: 'absolute', left: 8, zIndex: 20, top: 8 }}
               >
                 <BlurView intensity={45} tint="dark" style={styles.circleExclusive}>
                   <Text style={{ fontSize: 12, color: colors.text }}>
@@ -1692,7 +1692,7 @@ const Post = ({ post, avatarSize = 32, usernameFontSize = 22, isSnatchCircle = f
                   </Text>
                 </BlurView>
               </Pressable>
-            )}
+            )} */}
             {showHeartAnimation && (
               <LottieView
                 source={require('@assets/animations/heartsAnimation.json')}

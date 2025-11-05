@@ -119,7 +119,7 @@ export default function UniversalHeader() {
     { title: 'For You', route: '/', isActive: isForYou },
     { title: 'Weekly Theme', route: '/weeklyTheme', isActive: isWeeklyTheme },
     { title: 'The Vault', route: '/theVault', isActive: isVault },
-    { title: 'Friends Circle', route: '/snatchCircle', isActive: isCircle },
+    // { title: 'Friends Circle', route: '/snatchCircle', isActive: isCircle },
   ];
 
   const lastHapticX = useSharedValue(0);
