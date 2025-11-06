@@ -10,6 +10,7 @@ import {
     Alert,
     ActivityIndicator,
     Animated,
+    Modal,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { BlurView } from 'expo-blur';
@@ -21,7 +22,6 @@ import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/providers/AuthProvider';
 import AnimatedGlow, { PresetConfig } from 'react-native-animated-glow';
 
-const { width, height } = Dimensions.get('window');
 
 interface Question {
     id: string;
@@ -137,13 +137,13 @@ export const nextButton: PresetConfig = {
         },
         {
             colors: [
-                'rgba(106, 90, 205, 0.7)',   
-                'rgba(138, 43, 226, 0.8)',  
-                'rgba(153, 50, 204, 1)',     
-                'rgba(186, 85, 211, 0.6)',   
-                'rgba(57, 0, 126, 1)',    
-                'rgba(76, 0, 130, 1)',     
-                'rgba(72, 61, 139, 0.8)',    
+                'rgba(106, 90, 205, 0.7)',
+                'rgba(138, 43, 226, 0.8)',
+                'rgba(153, 50, 204, 1)',
+                'rgba(186, 85, 211, 0.6)',
+                'rgba(57, 0, 126, 1)',
+                'rgba(76, 0, 130, 1)',
+                'rgba(72, 61, 139, 0.8)',
             ],
             opacity: 0.7,
             dotSize: 50,
@@ -158,11 +158,11 @@ export const nextButton: PresetConfig = {
         },
         {
             colors: [
-                'rgba(147, 96, 165, 1)',    
-                'rgba(123, 42, 166, 1)',    
-                'rgba(136, 93, 159, 1)',    
-                'rgba(171, 119, 187, 1)',    
-                'rgba(79, 59, 84, 1)',     
+                'rgba(147, 96, 165, 1)',
+                'rgba(123, 42, 166, 1)',
+                'rgba(136, 93, 159, 1)',
+                'rgba(171, 119, 187, 1)',
+                'rgba(79, 59, 84, 1)',
             ],
             opacity: 1,
             dotSize: 20,
@@ -184,6 +184,8 @@ const QuestionsScreen = () => {
     const [loading, setLoading] = useState(false);
     const { session } = useAuth();
     const [showTutorial, setShowTutorial] = useState(true);
+    const { width, height } = Dimensions.get('window');
+    const [privacyConsentVisible, setPrivacyConsentVisible] = useState(true);
 
     // Animation refs
     const slideAnimation = useRef(new Animated.Value(0)).current;
@@ -214,6 +216,24 @@ const QuestionsScreen = () => {
             });
         }
     }, [currentQuestion]);
+
+    const handlePrivacyConsentGiven = async () => {
+        // Save consent to Supabase
+        const {
+            data: { user },
+        } = await supabase.auth.getUser();
+
+        if (user) {
+            await supabase
+                .from("profiles")
+                .update({
+                    ai_recognition_consent: true,
+                    privacy_consent: true, // general consent
+                })
+                .eq("id", user.id);
+        }
+        setPrivacyConsentVisible(false); // continue to main content
+    };
 
     const handleAnswer = (questionId: string, answer: string | string[] | number) => {
         setAnswers(prev => ({
@@ -305,6 +325,10 @@ const QuestionsScreen = () => {
             }, 200);
         }
     };
+
+    const question = questions[currentQuestion];
+    const progress = ((currentQuestion + 1) / questions.length) * 100;
+    const isLastQuestion = currentQuestion === questions.length - 1;
 
     const handleComplete = async () => {
         try {
@@ -522,143 +546,208 @@ const QuestionsScreen = () => {
         );
     };
 
-    const question = questions[currentQuestion];
-    const progress = ((currentQuestion + 1) / questions.length) * 100;
-    const isLastQuestion = currentQuestion === questions.length - 1;
-
     return (
-        <LinearGradient
-            colors={['#000000ff', '#000000ff']}
-            style={styles.container}
-        >
-            <SafeAreaView style={styles.safeArea}>
-                {/* Header */}
-                <View style={styles.header}>
-                    <View style={styles.progressContainer}>
-                        <View style={styles.progressBar}>
-                            <Animated.View
-                                style={[
-                                    styles.progressFill,
-                                    {
-                                        width: progressAnimation.interpolate({
-                                            inputRange: [0, 100],
-                                            outputRange: ['0%', '100%'],
-                                        })
-                                    }
-                                ]}
-                            />
-                        </View>
-                        <Text style={styles.progressText}>
-                            {currentQuestion + 1} of {questions.length}
-                        </Text>
-                    </View>
-
-                    {!question.required && (
-                        <TouchableOpacity onPress={handleSkip} style={styles.skipButton}>
-                            <Text style={styles.skipText}>Skip</Text>
-                        </TouchableOpacity>
-                    )}
-                </View>
-
-                {/* Content */}
-                <Animated.View
-                    style={[
-                        styles.content,
-                        {
-                            opacity: fadeAnimation,
-                            transform: [
-                                { translateX: slideAnimation }
-                            ]
-                        }
-                    ]}
-                >
-                    <ScrollView
-                        showsVerticalScrollIndicator={false}
-                        bounces={false}
-                    >
-                        <View style={styles.questionContainer}>
-                            <Animated.Text
-                                style={[
-                                    styles.questionTitle,
-                                    {
-                                        opacity: fadeAnimation,
-                                        transform: [
-                                            {
-                                                translateY: fadeAnimation.interpolate({
-                                                    inputRange: [0, 1],
-                                                    outputRange: [20, 0],
-                                                })
-                                            }
-                                        ]
-                                    }
-                                ]}
-                            >
-                                {question.title}
-                            </Animated.Text>
-                            {question.subtitle && (
-                                <Animated.Text
-                                    style={[
-                                        styles.questionSubtitle,
-                                        {
-                                            opacity: fadeAnimation,
-                                            transform: [
-                                                {
-                                                    translateY: fadeAnimation.interpolate({
-                                                        inputRange: [0, 1],
-                                                        outputRange: [20, 0],
-                                                    })
-                                                }
-                                            ]
-                                        }
-                                    ]}
-                                >
-                                    {question.subtitle}
-                                </Animated.Text>
-                            )}
-
-                            {question.type === 'single' && renderSingleChoice(question)}
-                            {question.type === 'multiple' && renderMultipleChoice(question)}
-                        </View>
-                    </ScrollView>
-                </Animated.View>
-
-                {/* Navigation */}
-                <View style={styles.navigationContainer}>
-                    <TouchableOpacity
-                        onPress={handlePrevious}
-                        style={[styles.navButton, currentQuestion === 0 && styles.disabledButton]}
-                        disabled={currentQuestion === 0}
-                        activeOpacity={0.8}
-                    >
-                        <BlurView intensity={20} tint="light" style={styles.navButtonBlur}>
-                            <Ionicons
-                                name="chevron-back"
-                                size={20}
-                                color={currentQuestion === 0 ? '#999' : '#ffffffff'}
-                            />
-                            <Text style={[styles.navButtonText, currentQuestion === 0 && styles.disabledText]}>
-                                Back
+        <>
+            {/* Privacy Consent Form */}
+            {privacyConsentVisible && (
+                <Modal visible={privacyConsentVisible} transparent animationType="fade">
+                    <View style={{
+                        flex: 1,
+                        backgroundColor: 'rgba(0,0,0,0.6)',
+                        justifyContent: 'center',
+                        alignItems: 'center',
+                    }}>
+                        <View style={{
+                            backgroundColor: '#111',
+                            borderRadius: 60,
+                            padding: 25,
+                            width: '90%',
+                            maxHeight: '80%',
+                        }}>
+                            <Text style={{ color: '#fff', fontSize: 22, fontWeight: '700', marginBottom: 15, textAlign: 'center' }}>
+                                Privacy Consent
                             </Text>
-                        </BlurView>
-                    </TouchableOpacity>
 
-                    <Animated.View
-                        style={[
-                            styles.nextButton,
-                            {
-                                transform: [{ scale: scaleAnimation }]
-                            }
-                        ]}
-                    >
-                        <AnimatedGlow preset={nextButton} isVisible={true}>
-                            <TouchableOpacity style={styles.button} onPress={handleNext}>
-                                <Text style={styles.nextButtonText}>Next</Text>
+                            <Text style={{ color: '#ccc', fontSize: 16, marginBottom: 15, textAlign: 'center' }}>
+                                Welcome to Luvo! Before continuing, please accept our privacy terms:
+                            </Text>
+                            <Text style={{ color: '#eee', fontSize: 15, marginBottom: 10 }}>
+                                • AI Recognition – Analyze uploaded photos to detect clothing items and suggest similar products.
+                            </Text>
+                            <Text style={{ color: '#eee', fontSize: 15, marginBottom: 10 }}>
+                                • Notifications – Receive likes, comments, follows, and app updates.
+                            </Text>
+
+                            <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 20 }}>
+                                <TouchableOpacity
+                                    onPress={handlePrivacyConsentGiven}
+                                    style={{
+                                        backgroundColor: 'rgba(101, 0, 217, 1)',
+                                        borderRadius: 60,
+                                        paddingVertical: 10,
+                                        paddingHorizontal: 10,
+                                        flex: 1,
+                                        marginRight: 10,
+                                        alignItems: 'center',
+                                    }}
+                                >
+                                    <Text style={{ color: '#fff', fontWeight: '700', fontSize: 16 }}>Yes, I Accept</Text>
+                                </TouchableOpacity>
+
+                                <TouchableOpacity
+                                    onPress={() => alert("You must accept privacy terms to continue using Luvo.")}
+                                    style={{
+                                        backgroundColor: '#444',
+                                        borderRadius: 60,
+                                        paddingVertical: 10,
+                                        paddingHorizontal: 10,
+                                        flex: 1,
+                                        marginLeft: 10,
+                                        alignItems: 'center',
+                                    }}
+                                >
+                                    <Text style={{ color: '#fff', fontWeight: '700', fontSize: 16, alignSelf: 'center', alignContent: 'center', alignItems: 'center', textAlign: "center" }}>No</Text>
+                                </TouchableOpacity>
+                            </View>
+                        </View>
+                    </View>
+                </Modal>
+            )}
+
+            {/* Main content only shows after consent */}
+            {!privacyConsentVisible && (
+                <LinearGradient
+                    colors={['#000000ff', '#000000ff']}
+                    style={styles.container}
+                >
+                    <SafeAreaView style={styles.safeArea}>
+                        {/* Header */}
+                        <View style={styles.header}>
+                            <View style={styles.progressContainer}>
+                                <View style={styles.progressBar}>
+                                    <Animated.View
+                                        style={[
+                                            styles.progressFill,
+                                            {
+                                                width: progressAnimation.interpolate({
+                                                    inputRange: [0, 100],
+                                                    outputRange: ['0%', '100%'],
+                                                }),
+                                            },
+                                        ]}
+                                    />
+                                </View>
+                                <Text style={styles.progressText}>
+                                    {currentQuestion + 1} of {questions.length}
+                                </Text>
+                            </View>
+
+                            {!question.required && (
+                                <TouchableOpacity onPress={handleSkip} style={styles.skipButton}>
+                                    <Text style={styles.skipText}>Skip</Text>
+                                </TouchableOpacity>
+                            )}
+                        </View>
+
+                        {/* Content */}
+                        <Animated.View
+                            style={[
+                                styles.content,
+                                {
+                                    opacity: fadeAnimation,
+                                    transform: [{ translateX: slideAnimation }],
+                                },
+                            ]}
+                        >
+                            <ScrollView showsVerticalScrollIndicator={false} bounces={false}>
+                                <View style={styles.questionContainer}>
+                                    <Animated.Text
+                                        style={[
+                                            styles.questionTitle,
+                                            {
+                                                opacity: fadeAnimation,
+                                                transform: [
+                                                    {
+                                                        translateY: fadeAnimation.interpolate({
+                                                            inputRange: [0, 1],
+                                                            outputRange: [20, 0],
+                                                        }),
+                                                    },
+                                                ],
+                                            },
+                                        ]}
+                                    >
+                                        {question.title}
+                                    </Animated.Text>
+                                    {question.subtitle && (
+                                        <Animated.Text
+                                            style={[
+                                                styles.questionSubtitle,
+                                                {
+                                                    opacity: fadeAnimation,
+                                                    transform: [
+                                                        {
+                                                            translateY: fadeAnimation.interpolate({
+                                                                inputRange: [0, 1],
+                                                                outputRange: [20, 0],
+                                                            }),
+                                                        },
+                                                    ],
+                                                },
+                                            ]}
+                                        >
+                                            {question.subtitle}
+                                        </Animated.Text>
+                                    )}
+
+                                    {question.type === 'single' && renderSingleChoice(question)}
+                                    {question.type === 'multiple' && renderMultipleChoice(question)}
+                                </View>
+                            </ScrollView>
+                        </Animated.View>
+
+                        {/* Navigation */}
+                        <View style={styles.navigationContainer}>
+                            <TouchableOpacity
+                                onPress={handlePrevious}
+                                style={[
+                                    styles.navButton,
+                                    currentQuestion === 0 && styles.disabledButton,
+                                ]}
+                                disabled={currentQuestion === 0}
+                                activeOpacity={0.8}
+                            >
+                                <BlurView intensity={20} tint="light" style={styles.navButtonBlur}>
+                                    <Ionicons
+                                        name="chevron-back"
+                                        size={20}
+                                        color={currentQuestion === 0 ? '#999' : '#ffffffff'}
+                                    />
+                                    <Text
+                                        style={[
+                                            styles.navButtonText,
+                                            currentQuestion === 0 && styles.disabledText,
+                                        ]}
+                                    >
+                                        Back
+                                    </Text>
+                                </BlurView>
                             </TouchableOpacity>
-                        </AnimatedGlow>
-                    </Animated.View>
-                </View>
-            </SafeAreaView>
-        </LinearGradient>
+
+                            <Animated.View
+                                style={[styles.nextButton, { transform: [{ scale: scaleAnimation }] }]}
+                            >
+                                <AnimatedGlow preset={nextButton} isVisible={true}>
+                                    <TouchableOpacity style={styles.button} onPress={handleNext}>
+                                        <Text style={styles.nextButtonText}>Next</Text>
+                                    </TouchableOpacity>
+                                </AnimatedGlow>
+                            </Animated.View>
+                        </View>
+                    </SafeAreaView>
+                </LinearGradient>
+            )}
+        </>
     );
 };
 
@@ -734,7 +823,7 @@ const styles = StyleSheet.create({
         gap: 12,
     },
     optionButton: {
-        borderRadius:25,
+        borderRadius: 25,
         overflow: 'hidden',
         shadowColor: '#000',
         shadowOffset: { width: 0, height: 2 },
@@ -775,7 +864,7 @@ const styles = StyleSheet.create({
         borderRadius: 36,
         overflow: 'hidden',
         minWidth: 100,
-        height:53
+        height: 53
     },
     disabledButton: {
         opacity: 0.5,

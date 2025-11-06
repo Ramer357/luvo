@@ -35,6 +35,10 @@ import * as Notifications from 'expo-notifications';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React from 'react';
 import NetInfo from '@react-native-community/netinfo';
+import { saveNotificationSettings } from "@/lib/notifications";
+import { setNotificationSettings } from "@/components/notificationsettings";
+import { savePrivacySettings } from "@/components/savePrivacySettings";
+
 
 const { width, height } = Dimensions.get('window');
 
@@ -179,19 +183,22 @@ export default function Settings() {
     };
 
     await saveNotificationSettings(newSettings);
+    setNotificationSettings(newSettings);
 
-    // If turning off, disable all sub-notifications
     if (!value) {
       setLikesNotifications(false);
       setCommentsNotifications(false);
       setFollowsNotifications(false);
 
-      await saveNotificationSettings({
+      const disabledSettings = {
         ...newSettings,
         likesNotifications: false,
         commentsNotifications: false,
         followsNotifications: false,
-      });
+      };
+
+      await saveNotificationSettings(disabledSettings);
+      setNotificationSettings(disabledSettings);
     }
 
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -240,6 +247,85 @@ export default function Settings() {
   const showNotificationModal = () => {
     setNotificationModalVisible(true);
   };
+
+  const handlePrivacySettings = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    showPrivacyModal();
+  };
+
+
+  const [privacyModalVisible, setPrivacyModalVisible] = useState(false);
+  const [isPrivateProfile, setIsPrivateProfile] = useState(false);
+  const [aiRecognitionConsent, setAiRecognitionConsent] = useState(true);
+
+  const showPrivacyModal = () => setPrivacyModalVisible(true);
+  const hidePrivacyModal = () => setPrivacyModalVisible(false);
+
+  const handleSavePrivacySettings = async () => {
+    await savePrivacySettings({
+      isPrivateProfile,
+      aiRecognitionConsent,
+    });
+    hidePrivacyModal();
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+  };
+
+  <Modal visible={privacyModalVisible} transparent animationType="slide">
+    <View style={{
+      flex: 1,
+      backgroundColor: 'rgba(0,0,0,0.6)',
+      justifyContent: 'center',
+      alignItems: 'center',
+    }}>
+      <View style={{
+        backgroundColor: '#111',
+        borderRadius: 20,
+        padding: 20,
+        width: '90%',
+      }}>
+        <Text style={{ color: '#fff', fontSize: 20, fontWeight: 'bold', marginBottom: 20 }}>
+          Privacy Settings
+        </Text>
+
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginVertical: 10 }}>
+          <Text style={{ color: '#fff', fontSize: 16 }}>Private Profile</Text>
+          <Switch
+            value={isPrivateProfile}
+            onValueChange={setIsPrivateProfile}
+          />
+        </View>
+
+        <Text style={{ color: '#aaa', fontSize: 13, marginBottom: 15 }}>
+          Only approved followers can see your posts.
+        </Text>
+
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginVertical: 10 }}>
+          <Text style={{ color: '#fff', fontSize: 16 }}>AI Recognition Consent</Text>
+          <Switch
+            value={aiRecognitionConsent}
+            onValueChange={setAiRecognitionConsent}
+          />
+        </View>
+
+        <Text style={{ color: '#aaa', fontSize: 13, marginBottom: 20 }}>
+          Allow Luvo to analyze uploaded photos to detect clothing and suggest links.
+        </Text>
+
+        <TouchableOpacity
+          onPress={handleSavePrivacySettings}
+          style={{
+            backgroundColor: '#0af',
+            borderRadius: 12,
+            paddingVertical: 10,
+            alignItems: 'center',
+          }}
+        >
+          <Text style={{ color: '#fff', fontWeight: 'bold' }}>Save Settings</Text>
+        </TouchableOpacity>
+      </View>
+    </View>
+  </Modal>
+
 
   const NotificationModal = () => (
     <Modal
@@ -664,34 +750,33 @@ export default function Settings() {
       subtitle: `${notifications ? 'Enabled' : 'Disabled'} • Tap to configure`,
       onPress: handleNotificationSettings,
     },
-    {
-      icon: darkMode ? 'moon' : 'sunny',
-      iconFamily: 'Ionicons' as const,
-      title: 'Dark Mode',
-      subtitle: 'Toggle app appearance',
-      hasSwitch: true,
-      switchValue: darkMode,
-      onSwitchChange: toggleColorScheme,
-      showArrow: false,
-    },
-    {
-      icon: 'shield-checkmark-outline',
-      iconFamily: 'Ionicons' as const,
-      title: 'Privacy',
-      subtitle: 'Control your privacy settings',
-      onPress: () => {
-        // Navigate to privacy settings
-      },
-    },
-    {
-      icon: 'lock-closed-outline',
-      iconFamily: 'Ionicons' as const,
-      title: 'Security',
-      subtitle: 'Password and security options',
-      onPress: () => {
-        // Navigate to security settings
-      },
-    },
+    // {
+    //   icon: darkMode ? 'moon' : 'sunny',
+    //   iconFamily: 'Ionicons' as const,
+    //   title: 'Dark Mode',
+    //   subtitle: 'Toggle app appearance',
+    //   hasSwitch: true,
+    //   switchValue: darkMode,
+    //   onSwitchChange: toggleColorScheme,
+    //   showArrow: false,
+    // },
+    // {
+    //   icon: 'shield-checkmark-outline',
+    //   iconFamily: 'Ionicons' as const,
+    //   title: 'Privacy',
+    //   subtitle: `${isPrivateProfile ? 'Private' : 'Public'} • Tap to configure`,
+    //   onPress: handlePrivacySettings,
+    // },
+
+    // {
+    //   icon: 'lock-closed-outline',
+    //   iconFamily: 'Ionicons' as const,
+    //   title: 'Security',
+    //   subtitle: 'Password and security options',
+    //   onPress: () => {
+    //     // Navigate to security settings
+    //   },
+    // },
     {
       icon: 'cellular',
       iconFamily: 'Ionicons' as const,
@@ -707,7 +792,7 @@ export default function Settings() {
       title: 'About',
       subtitle: 'App version and information',
       onPress: () => {
-        Alert.alert('About', 'Luvo v1.0.0\nBuilt with React Native');
+        Alert.alert('About', 'Luvo v1.0.0\nBuilt with passion in 🇷🇴');
       },
     },
   ];

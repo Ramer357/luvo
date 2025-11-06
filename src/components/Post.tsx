@@ -1060,7 +1060,6 @@ const Post = ({ post, avatarSize = 32, usernameFontSize = 22, isSnatchCircle = f
           .select('username')
           .eq('id', userId)
           .single();
-
         await NotificationService.createNotification({
           user_id: post.profiles.id,
           sender_id: userId,

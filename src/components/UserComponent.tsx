@@ -106,8 +106,6 @@ const UserComponent = ({
   // Don't render anything if neither user nor star
   if (!user && !isStar) return null;
 
-  console.log(avatarUrl);
-
   return (
     <TouchableOpacity onPress={handlePress}>
       <View style={[styles.container, { backgroundColor: 'transparent' }]}>
