@@ -1,4 +1,4 @@
-import { ActivityIndicator, Animated, Dimensions, FlatList, Linking, Modal, RefreshControl, SafeAreaView, ScrollView, Share, StyleSheet, TextInput, TouchableOpacity, TouchableWithoutFeedback } from 'react-native';
+import { ActivityIndicator, Animated, Dimensions, FlatList, Linking, Modal, Pressable, RefreshControl, SafeAreaView, ScrollView, Share, StyleSheet, TextInput, TouchableOpacity, TouchableWithoutFeedback } from 'react-native';
 import { Image } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import EditScreenInfo from '@/components/EditScreenInfo';
@@ -12,11 +12,13 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/providers/AuthProvider';
 import { Tables } from '@/types/types';
 import Post from '@/components/Post';
-import { Stack } from 'expo-router';
+import { Stack, useRouter } from 'expo-router';
 import { useTheme } from '@react-navigation/native';
 import { BlurView } from 'expo-blur';
 import * as Haptics from 'expo-haptics';
 import Toast from 'react-native-toast-message';
+import Colors from '@/constants/Colors';
+import { LinearGradient } from 'expo-linear-gradient';
 
 type SavedType = Tables<'saved'>;
 type PostType = Tables<'posts'> & {
@@ -710,7 +712,7 @@ export default function Wardrobe() {
       </Animated.View>
     </Modal>
   );
-
+  const router = useRouter();
   return (
     <View style={{ flex: 1, backgroundColor: 'black' }}>
       <Stack.Screen
@@ -718,7 +720,36 @@ export default function Wardrobe() {
           headerShown: true,
           headerStyle: { backgroundColor: 'black' },
           headerTitleStyle: { fontSize: 20, color: 'white' },
-          headerShadowVisible: false
+          headerShadowVisible: false,
+          headerLeft: () => {
+            return (
+              <Pressable
+                style={styles.tryButtonWrapper}
+                onPress={() => {
+                  router.push("/(user)/wardrobe/tryon")
+                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                }}
+              >
+                <BlurView intensity={20} tint="dark" style={styles.tryButtonBlur}>
+                  <LinearGradient
+                    colors={[
+                      'rgba(137, 0, 185, 0.4)',
+                      // 'rgba(255, 255, 255, 0.1)',
+                      Colors.light.tint,
+                    ]}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 1 }}
+                    style={styles.tryButtonGradient}
+                  >
+                    <View style={styles.tryButtonContent}>
+                      <Ionicons name="sparkles" size={16} color={'pink'} />
+                      <Text style={styles.tryButtonText}>AI tryon</Text>
+                    </View>
+                  </LinearGradient>
+                </BlurView>
+              </Pressable>
+            )
+          },
         }}
       />
 
@@ -1028,7 +1059,39 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+// Add these styles to your StyleSheet
+tryButtonWrapper: {
+  borderRadius: 20,
+  overflow: 'hidden',
+  // marginLeft: 16,
+  // marginRight: 24,
+},
 
+tryButtonBlur: {
+  overflow: 'hidden',
+  borderRadius: 20,
+},
+
+tryButtonGradient: {
+  borderRadius: 20,
+  borderWidth: 2,
+  borderColor: 'rgba(255, 255, 255, 0.15)',
+},
+
+tryButtonContent: {
+  flexDirection: 'row',
+  alignItems: 'center',
+  paddingHorizontal: 16,
+  paddingVertical: 8,
+  gap: 8,
+  backgroundColor: 'rgba(255, 0, 195, 0.0005)'
+},
+
+tryButtonText: {
+  color: 'white',
+  fontSize: 14,
+  fontWeight: '600',
+},
   // Cool Slider Styles
   sliderContainer: {
     margin: 20,
