@@ -6,11 +6,24 @@ import { useRouter } from 'expo-router';
 import { useAuth } from '@/providers/AuthProvider';
 import { Skeleton } from 'moti/skeleton';
 import { supabase } from '@/lib/supabase';
+import { MaterialIcons } from '@expo/vector-icons';
+import { Image } from 'react-native';
+import Toast from 'react-native-toast-message';
 
 type ShortProfile = {
   id?: string;
   username?: string;
   avatar_url?: string | null;
+  isVerified?: boolean;
+  isCEO?: boolean;
+};
+
+type Profile = {
+  id: string;
+  username?: string;
+  avatar_url?: string | null;
+  isVerified?: boolean;
+  isCEO?: boolean;
 };
 
 type Props = {
@@ -39,7 +52,7 @@ const UserComponent = ({
   const [avatarUrl, setAvatarUrl] = useState<string | null>(user?.avatar_url ?? null);
   const [displayName, setDisplayName] = useState<string>(user?.username ?? '');
   const [avatarLoading, setAvatarLoading] = useState<boolean>(true);
-
+  const [profile, setProfile] = useState<Profile | null>(null);
 
   const handlePress = () => {
     if (!isStar && user?.id) {
@@ -51,50 +64,53 @@ const UserComponent = ({
   };
 
   useEffect(() => {
-    const fetchStarOrUser = async () => {
+    const fetchUserProfile = async () => {
+      if (!user?.id) return;
       try {
-        if (isStar && star_id) {
-          console.log("Fetching star info for:", star_id);
+        const { data, error } = await supabase
+          .from<Profile>('profiles')
+          .select('username, avatar_url, isVerified, isCEO')
+          .eq('id', user.id)
+          .maybeSingle();
 
-          const { data: starData, error: starError } = await supabase
-            .from("star_accounts")
-            .select("name, avatar")
-            .eq("id", star_id)
-            .maybeSingle(); // ✅ safe if no row
-
-          if (starError) {
-            console.error("Error fetching star info:", starError);
-          }
-
-          if (!starData) {
-            console.warn("No star account found for ID:", star_id);
-            setDisplayName("Unknown Star");
-            setAvatarUrl(null);
-            return;
-          }
-
-          setDisplayName(starData.name ?? "Unknown Star");
-          setAvatarUrl(starData.avatar ?? null);
-        }
-        else if (user?.id) {
-          // fallback: fetch user profile
-          const { data: profileData, error: profileError } = await supabase
-            .from("profiles")
-            .select("username, avatar_url")
-            .eq("id", user.id)
-            .maybeSingle();
-
-          if (profileError) console.error("Error fetching user profile:", profileError);
-
-          setDisplayName(profileData?.username ?? "Unknown");
-          setAvatarUrl(profileData?.avatar_url ?? null);
+        if (error) {
+          console.error('Error fetching profile:', error);
+        } else if (data) {
+          setProfile(data);
+          setDisplayName(data.username ?? 'Unknown');
+          setAvatarUrl(data.avatar_url ?? null);
         }
       } catch (err) {
-        console.error("Unexpected error:", err);
+        console.error('Unexpected error fetching profile:', err);
       }
     };
 
-    fetchStarOrUser();
+    const fetchStarProfile = async () => {
+      if (!isStar || !star_id) return;
+
+      try {
+        const { data, error } = await supabase
+          .from('star_accounts')
+          .select('name, avatar')
+          .eq('id', star_id)
+          .maybeSingle();
+
+        if (error) console.error('Error fetching star account:', error);
+
+        if (!data) {
+          setDisplayName('Unknown Star');
+          setAvatarUrl(null);
+        } else {
+          setDisplayName(data.name ?? 'Unknown Star');
+          setAvatarUrl(data.avatar ?? null);
+        }
+      } catch (err) {
+        console.error('Unexpected error fetching star account:', err);
+      }
+    };
+
+    fetchStarProfile();
+    fetchUserProfile();
   }, [isStar, star_id, user]);
 
   const publicAvatarUrl = avatarUrl
@@ -102,8 +118,6 @@ const UserComponent = ({
     : null;
 
   if (!displayName) return null;
-
-  // Don't render anything if neither user nor star
   if (!user && !isStar) return null;
 
   return (
@@ -133,6 +147,43 @@ const UserComponent = ({
         >
           {displayName || 'Unknown'}
         </Text>
+
+        {profile?.isVerified && (
+          <TouchableOpacity
+            onPress={() => {
+              Toast.show({
+                type: 'info',
+                text1: 'Verified Account',
+                text2: 'This account is verified',
+                position: 'bottom',
+                visibilityTime: 2000,
+              });
+            }}
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+          >
+            <MaterialIcons name="verified" size={20} color="#0af" style={{ marginLeft: 4, marginBottom:0 }} />
+          </TouchableOpacity>
+        )}
+        {/* {profile?.isCEO && (
+          <TouchableOpacity
+            onPress={() => {
+              Toast.show({
+                type: 'info',
+                text1: 'CO-FOUNDER',
+                text2: 'This is one of the co-founders of Luvo',
+                position: 'bottom',
+                visibilityTime: 2000,
+              });
+            }}
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+          >
+            <Image
+              source={require('@assets/images/L.png')}
+              style={{ width: 35, height: 35, marginBottom:-1, marginLeft:-5 }}
+              resizeMode="contain"
+            />
+          </TouchableOpacity>
+        )} */}
 
         {weeklyTheme && (
           <Text style={{ color: 'white', fontWeight: '400', marginLeft: 8 }}>

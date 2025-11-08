@@ -1,4 +1,4 @@
-import { StyleSheet, Image, TouchableOpacity, useColorScheme, Alert, Pressable, Modal, Platform, Appearance, ActivityIndicator, FlatList, ScrollView, Animated, Dimensions, TextInput} from 'react-native';
+import { StyleSheet, Image, TouchableOpacity, useColorScheme, Alert, Pressable, Modal, Platform, Appearance, ActivityIndicator, FlatList, ScrollView, Animated, Dimensions, TextInput } from 'react-native';
 import { Text, View } from '@/components/Themed';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '@/providers/AuthProvider';
@@ -85,6 +85,8 @@ export default function TabTwoScreen() {
     profiles: {
       username: string;
       avatar_url: string | null;
+      isVerified?: boolean;
+      isCEO?: boolean;
     };
   };
   const [allPosts, setAllPosts] = useState<PostWithProfile[]>([]);
@@ -419,7 +421,7 @@ export default function TabTwoScreen() {
         options={{
           headerShown: true,
           headerTitle: 'Profile',
-          headerTitleStyle: { fontSize: 20, color: colors.text },
+          headerTitleStyle: { fontSize: 20, color: colors.text, },
           headerStyle: { backgroundColor: 'black' },
           headerShadowVisible: false,
           headerLeft: () => (
@@ -545,7 +547,46 @@ export default function TabTwoScreen() {
                 {/* Profile Info */}
                 <View style={styles.profileInfo}>
                   <Text style={styles.displayName}>{profile?.display_name}</Text>
-                  <Text style={styles.username}>@{profile?.username}</Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                    <Text style={styles.username}>@{profile?.username}</Text>
+
+                    {profile?.isVerified && (
+                      <TouchableOpacity
+                        onPress={() => {
+                          Toast.show({
+                            type: 'info',
+                            text1: 'Verified Account',
+                            text2: 'This account is verified',
+                            position: 'bottom', 
+                            visibilityTime: 2000, 
+                          });
+                        }}
+                        hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                      >
+                        <MaterialIcons name="verified" size={20} color="#0af" style={{ marginLeft: 4, marginBottom: 14 }} />
+                      </TouchableOpacity>
+                    )}
+                    {profile?.isCEO && (
+                      <TouchableOpacity
+                        onPress={() => {
+                          Toast.show({
+                            type: 'info',
+                            text1: 'CO-FOUNDER',
+                            text2: 'This is one of the co-founders of Luvo',
+                            position: 'bottom',
+                            visibilityTime: 2000, 
+                          });
+                        }}
+                        hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                      >
+                        <Image
+                          source={require('@assets/images/L.png')}
+                          style={{ width: 35, height: 35, marginBottom: 12, marginLeft: -5 }}
+                          resizeMode="contain"
+                        />
+                      </TouchableOpacity>
+                    )}
+                  </View>
 
                   {/* Influence Score */}
                   <View style={styles.scoreContainer}>
@@ -927,8 +968,8 @@ const styles = StyleSheet.create({
     marginHorizontal: 5,
   },
   headerButtonContainer: {
-    width: 35,
-    height: 35,
+    width: 30,
+    height: 30,
     borderRadius: 17.5,
     justifyContent: 'center',
     alignItems: 'center',
