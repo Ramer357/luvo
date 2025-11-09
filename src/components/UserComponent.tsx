@@ -161,7 +161,7 @@ const UserComponent = ({
             }}
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
           >
-            <MaterialIcons name="verified" size={20} color="#0af" style={{ marginLeft: 4, marginBottom:0 }} />
+            <MaterialIcons name="verified" size={20} color="#0af" style={{ marginLeft: 4, marginBottom:-3 }} />
           </TouchableOpacity>
         )}
         {/* {profile?.isCEO && (

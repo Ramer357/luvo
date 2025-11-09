@@ -233,7 +233,6 @@ export default function WeeklyTheme() {
   return (
 
     <View style={styles.container}>
-
       <ScrollView
         contentContainerStyle={{ paddingTop: 35, paddingBottom: 90, alignItems: 'center' }}
         showsVerticalScrollIndicator={false}
@@ -297,7 +296,7 @@ export default function WeeklyTheme() {
         ) : null}
 
         {posts.length ? posts.map((post) => (
-          <Post key={post.id} post={post} avatarSize={46} usernameFontSize={22} />
+          <Post key={post.id} post={post} avatarSize={32} usernameFontSize={22} />
         )) : null}
 
         <Modal
@@ -409,7 +408,7 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'transparent'
+    backgroundColor: 'black'
   },
   currentWinner: {
     backgroundColor: 'rgba(204, 204, 204, 0.2)',
