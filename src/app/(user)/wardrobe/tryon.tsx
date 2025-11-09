@@ -336,7 +336,7 @@ const styles = StyleSheet.create({
     height: 56,
     borderRadius: 28,
     overflow: 'hidden',
-    marginBottom: 32,
+    marginBottom: 62,
   },
   generateGradient: {
     flex: 1,
