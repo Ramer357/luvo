@@ -312,7 +312,6 @@ export default function FashionDNA() {
     if (loading) {
         return (
             <View style={[styles.container, { backgroundColor: 'black' }]}>
-                <ParticleBackground />
                 <Stack.Screen
                     options={{
                         headerShown: true,
@@ -357,7 +356,6 @@ export default function FashionDNA() {
 
     return (
         <View style={[styles.container, { backgroundColor: 'black' }]}>
-            <ParticleBackground />
             <Stack.Screen
                 options={{
                     headerShown: true,

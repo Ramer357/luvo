@@ -35,13 +35,13 @@ const AnimatedTab = ({
 
   useEffect(() => {
     scale.value = withSpring(isActive ? 1 : 0.9, {
-      damping: 15,
-      stiffness: 200,
+      damping: 10,
+      stiffness: 400,
     });
-    opacity.value = withTiming(isActive ? 1 : 0.7, { duration: 200 });
+    opacity.value = withTiming(isActive ? 1 : 0.7, { duration: 50 });
     indicatorWidth.value = withSpring(isActive ? 1 : 0, {
       damping: 20,
-      stiffness: 300,
+      stiffness: 500,
     });
   }, [isActive]);
 
