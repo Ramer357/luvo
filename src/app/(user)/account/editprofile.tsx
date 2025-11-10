@@ -247,7 +247,7 @@ const EditProfile = () => {
               }}
               style={styles.backButton}
             >
-              <Ionicons name="arrow-back" size={24} color={colors.text} />
+              <Ionicons name="chevron-back" size={24} color={colors.text} />
             </TouchableOpacity>
           ),
         }}
@@ -366,7 +366,8 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
-    marginLeft: 15,
+    marginLeft: 1,
+    backgroundColor:'transparent'
   },
   scrollContent: {
     paddingTop: 100,

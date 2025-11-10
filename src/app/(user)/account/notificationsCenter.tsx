@@ -454,7 +454,7 @@ const NotificationsCenter = () => {
                     }}
                     style={styles.backButton}
                 >
-                    <Ionicons name="arrow-back" size={24} color="white" />
+                    <Ionicons name="chevron-back" size={24} color="white" />
                 </TouchableOpacity>
 
 
