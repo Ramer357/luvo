@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View, Pressable, Image, ScrollView, Dimensions } from 'react-native'
+import { StyleSheet, Text, View, Pressable, Image, ScrollView, Dimensions, ActivityIndicator } from 'react-native'
 import React, { useState } from 'react'
 import { Stack } from 'expo-router'
 import { useTheme } from '@react-navigation/native'
@@ -12,6 +12,7 @@ import { supabase } from '@/lib/supabase'; // assuming you have this configured
 import * as FileSystem from 'expo-file-system/legacy';
 import * as mime from 'react-native-mime-types';
 
+
 const TryOnPage = () => {
   const { colors } = useTheme();
   const [activeStep, setActiveStep] = useState(1);
@@ -20,6 +21,7 @@ const TryOnPage = () => {
   const [selectedBottom, setSelectedBottom] = useState<string | null>(null);
   const [selectedDress, setSelectedDress] = useState<string | null>(null);
   const [selectedOuter, setSelectedOuter] = useState<string | null>(null);
+  const [isGenerating, setIsGenerating] = useState<boolean>(false);
 
   const [generatedOutfit, setGeneratedOutfit] = useState<string | null>(null);
 
@@ -107,6 +109,7 @@ const uploadImage = async (uri: string) => {
   
 const generateOutfit = async () => {
     try {
+      setIsGenerating(true);
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
       const uploadedModel = selectedModel ? await uploadImage(selectedModel) : null;
       const uploadedTop = selectedTop ? await uploadImage(selectedTop) : null;
@@ -135,6 +138,9 @@ const generateOutfit = async () => {
     } catch (error) {
       console.error('Generate outfit error:', error);
     }
+    finally{
+      setIsGenerating(false);
+    }
 };
 
   return (
@@ -158,7 +164,7 @@ const generateOutfit = async () => {
               </View>
               <Text style={[
                 styles.stepText,
-                activeStep >= step && styles.activeStepText
+                activeStep == step && styles.activeStepText
               ]}>
                 {step === 1 ? 'Upload your photo' : 
                  step === 2 ? 'Choose outfit parts' : 'See the magic'}
@@ -310,15 +316,26 @@ const generateOutfit = async () => {
         <Pressable 
           style={styles.generateButton}
           onPress={generateOutfit}
+          disabled={isGenerating}
         >
           <LinearGradient
-            colors={['#8900b9', '#c93bfc']}
+            colors={isGenerating ? ['#6a006d', '#8900b9'] : ['#8900b9', '#c93bfc']}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
             style={styles.generateGradient}
           >
-            <Text style={styles.generateText}>Generate Try-On</Text>
-            <Ionicons name="sparkles" size={20} color="white" />
+            {isGenerating ? (
+              <>
+                <ActivityIndicator size="small" color="white" />
+                <Text style={styles.generateText}>Generating...</Text>
+              </>
+            ) : (
+              <>
+                <Text style={styles.generateText}>Generate Try-On</Text>
+                <Ionicons name="sparkles" size={20} color="white" />
+              </>
+            )}
+
           </LinearGradient>
         </Pressable>
       </ScrollView>

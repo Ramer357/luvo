@@ -303,13 +303,13 @@ export default function TabOneScreen() {
           >
 
             {posts
-              .filter((post) => !post.isStar)
               .map((post) => (
                 <Post
                   key={post.id}
                   post={post}
                   avatarSize={32}
                   usernameFontSize={22}
+                  onReport={() => handleReportPost(post)}
                 />
               ))}
 
