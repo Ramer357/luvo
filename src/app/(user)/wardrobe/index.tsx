@@ -719,6 +719,7 @@ export default function Wardrobe() {
         options={{
           headerShown: true,
           headerStyle: { backgroundColor: 'black' },
+          headerTitle: 'Wardrobe',
           headerTitleStyle: { fontSize: 20, color: 'white' },
           headerShadowVisible: false,
           headerLeft: () => {
@@ -1082,7 +1083,7 @@ tryButtonContent: {
   flexDirection: 'row',
   alignItems: 'center',
   paddingHorizontal: 16,
-  paddingVertical: 8,
+  paddingVertical: 7,
   gap: 8,
   backgroundColor: 'rgba(255, 0, 195, 0.0005)'
 },

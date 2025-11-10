@@ -421,7 +421,7 @@ export default function TabTwoScreen() {
         options={{
           headerShown: true,
           headerTitle: 'Profile',
-          headerTitleStyle: { fontSize: 20, color: colors.text, },
+          headerTitleStyle: { fontSize: 20, color: 'white' },
           headerStyle: { backgroundColor: 'black' },
           headerShadowVisible: false,
           headerLeft: () => (
@@ -429,9 +429,22 @@ export default function TabTwoScreen() {
               onPress={() => router.push('/(user)/account/fashionDNA')}
               style={styles.fashionDnaButton}
             >
-              <View style={styles.fashionDnaContainer}>
-                <Text style={styles.fashionDnaText}>🧬 DNA</Text>
-              </View>
+              <BlurView intensity={20} tint="dark" style={styles.tryButtonBlur}>
+                <LinearGradient
+                  colors={[
+                    'rgba(137, 0, 185, 0.4)',
+                    // 'rgba(255, 255, 255, 0.1)',
+                    Colors.light.tint,
+                  ]}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                  style={styles.tryButtonGradient}
+                >
+                  <View style={styles.fashionDnaContainer}>
+                    <Text style={styles.fashionDnaText}>🧬 DNA</Text>
+                  </View>
+                </LinearGradient>
+              </BlurView>
             </TouchableOpacity>
           ),
           headerRight: () => (
@@ -557,8 +570,8 @@ export default function TabTwoScreen() {
                             type: 'info',
                             text1: 'Verified Account',
                             text2: 'This account is verified',
-                            position: 'bottom', 
-                            visibilityTime: 2000, 
+                            position: 'bottom',
+                            visibilityTime: 2000,
                           });
                         }}
                         hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
@@ -574,7 +587,7 @@ export default function TabTwoScreen() {
                             text1: 'CO-FOUNDER',
                             text2: 'This is one of the co-founders of Luvo',
                             position: 'bottom',
-                            visibilityTime: 2000, 
+                            visibilityTime: 2000,
                           });
                         }}
                         hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
@@ -678,7 +691,7 @@ export default function TabTwoScreen() {
           </View>
         }
       />
-    </View>
+    </View >
   );
 }
 
@@ -978,11 +991,12 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.2)',
   },
   fashionDnaButton: {
-    marginLeft: 10,
+    borderRadius: 20,
+    overflow: 'hidden',
   },
   fashionDnaContainer: {
     paddingHorizontal: 15,
-    paddingVertical: 8,
+    paddingVertical: 6,
     borderRadius: 20,
     backgroundColor: 'rgba(137, 0, 185, 0.2)',
     borderWidth: 1,
@@ -1085,5 +1099,37 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontWeight: '600',
     fontSize: 14,
+  },
+  tryButtonWrapper: {
+    borderRadius: 20,
+    overflow: 'hidden',
+    // marginLeft: 16,
+    // marginRight: 24,
+  },
+
+  tryButtonBlur: {
+    overflow: 'hidden',
+    borderRadius: 20,
+  },
+
+  tryButtonGradient: {
+    borderRadius: 20,
+    borderWidth: 2,
+    borderColor: 'rgba(255, 255, 255, 0.15)',
+  },
+
+  tryButtonContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    gap: 8,
+    backgroundColor: 'rgba(255, 0, 195, 0.0005)'
+  },
+
+  tryButtonText: {
+    color: 'white',
+    fontSize: 14,
+    fontWeight: '600',
   },
 });
