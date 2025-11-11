@@ -184,12 +184,13 @@ const SignIn = () => {
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
 
         try {
-            const { error } = await supabase.auth.signInWithPassword({
+            // 1️⃣ Sign in
+            const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
                 email: email.trim().toLowerCase(),
                 password
             });
 
-            if (error) {
+            if (authError || !authData.user) {
                 setLoading(false);
                 shakeAnimation(emailShakeAnim);
                 shakeAnimation(passwordShakeAnim);
@@ -197,21 +198,54 @@ const SignIn = () => {
                 Toast.show({
                     type: 'error',
                     text1: 'Sign In Failed 😔',
-                    text2: error.message,
+                    text2: authError?.message || 'Unknown error',
                     visibilityTime: 4000,
                 });
-            } else {
-                Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-
-                Toast.show({
-                    type: 'success',
-                    text1: "Welcome back! 👋",
-                    text2: "You successfully logged in! 📲",
-                    visibilityTime: 3000,
-                });
-
-                router.replace('/(user)');
+                return;
             }
+
+            // 2️⃣ Check if profile is deleted
+            const { data: profileData, error: profileError } = await supabase
+                .from('profiles')
+                .select('deleted')
+                .eq('id', authData.user.id)
+                .single() as any;
+
+            if (profileError) {
+                setLoading(false);
+                console.error('Error fetching profile:', profileError);
+                Toast.show({
+                    type: 'error',
+                    text1: 'Sign In Failed 😔',
+                    text2: 'Unable to fetch profile info',
+                    visibilityTime: 4000,
+                });
+                return;
+            }
+
+            if (profileData.deleted) {
+                await supabase.auth.signOut();
+                setLoading(false);
+                Toast.show({
+                    type: 'error',
+                    text1: 'Account Deleted ❌',
+                    text2: 'This account has been deleted and cannot log in.',
+                    visibilityTime: 4000,
+                });
+                return;
+            }
+
+            // 3️⃣ All good → proceed
+            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+
+            Toast.show({
+                type: 'success',
+                text1: "Welcome back! 👋",
+                text2: "You successfully logged in! 📲",
+                visibilityTime: 3000,
+            });
+
+            router.replace('/(user)');
         } catch (error: any) {
             setLoading(false);
             Toast.show({
@@ -222,6 +256,7 @@ const SignIn = () => {
             });
         }
     };
+
 
     const createNewAcc = () => {
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -374,7 +409,7 @@ const SignIn = () => {
                                         style={styles.textInput}
                                         placeholderTextColor={'#666'}
                                         returnKeyType="done"
-                                        // onSubmitEditing={handleLogIn}
+                                    // onSubmitEditing={handleLogIn}
                                     />
                                     <TouchableOpacity
                                         onPress={togglePasswordVisibility}

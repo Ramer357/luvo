@@ -193,19 +193,50 @@ export default function TabOneScreen() {
     }
   }
 
-  const fetchInfluenceScores = async () => {
-    const { data: profiles } = await supabase
-      .from('profiles')
-      .select('id, username, avatar_url');
+  // const forYouAlgorithm = async () => {
+  //   // 1️⃣ Get all profiles
+  //   const { data: profiles } = await supabase
+  //     .from('profiles')
+  //     .select('id, influence_score');
 
-    // Build a map: userId -> influenceScore
-    const influenceMap: Record<string, number> = {};
-    (profiles || []).forEach(profile => {
-      const score = 1; // Default score, adjust as needed
-      influenceMap[profile.id] = score;
-    });
-    return influenceMap;
-  };
+  //   // 2️⃣ Get all posts
+  //   const { data: posts } = await supabase
+  //     .from('posts')
+  //     .select('id, links'); // links is an array
+
+  //   // 3️⃣ Build combined score map
+  //   const scoreMap: Record<string, number> = {};
+
+  //   (profiles || []).forEach(profile => {
+  //     // Start with the user's influence_score as base
+  //     let score = profile.influence_score ?? 0;
+
+  //     // Get all posts for this user
+  //     const userPosts = (posts || []).filter(post => post.user_id === profile.id);
+
+  //     // Add +1 point per post that has at least one link
+  //     userPosts.forEach(post => {
+  //       if (post.links && Array.isArray(post.links) && post.links.length > 0) {
+  //         score += 1;
+  //       }
+  //     });
+
+  //     scoreMap[profile.id] = score;
+  //   });
+
+  //   return scoreMap;
+  // };
+
+  // useEffect(() => {
+  //   const calculateScores = async () => {
+  //     const scores = await forYouAlgorithm();
+  //     console.log('User Scores:', scores);
+  //   };
+
+  //   calculateScores();
+  // }, []);
+
+
   const {
     data: posts = [],
     isLoading: loading,

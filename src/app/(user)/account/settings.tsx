@@ -603,57 +603,69 @@ export default function Settings() {
         {
           text: 'Cancel',
           style: 'cancel',
-          onPress: () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
+          onPress: () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light),
         },
         {
           text: 'Delete',
           style: 'destructive',
-          onPress: async () => {
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-
-            if (profile?.id) {
+          onPress: () => {
+            (async () => {
               try {
-                // Columns to nullify
-                const columnsToNull = [
-                  'username',
-                  'email',
-                  'avatar_url',
-                  'display_name',
-                  'bio',
-                  'influence_score',
-                  'expo_push_token',
-                  'contest_wins',
-                  'phone_number',
-                ];
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
 
-                // Build update object
-                const updateData: Record<string, null | boolean> = { deleted: true };
-                columnsToNull.forEach(col => updateData[col] = null);
+                console.log('🧾 Starting delete process...');
+                console.log('Profile before deletion:', profile);
 
-                // Update the profile
+                if (!profile?.id) {
+                  console.warn('⚠️ No profile ID found. Aborting deletion.');
+                  return;
+                }
+
+                const updateData = {
+                  username: `deleted_${profile.id}`,
+                  email: `deleted_${profile.id}@mail.com`,
+                  avatar_url: null,
+                  display_name: 'Deleted User',
+                  bio: null,
+                  influence_score: null,
+                  expo_push_token: null,
+                  contest_wins: 0,
+                  phone_number: null,
+                  deleted: true,
+                };
+
+                console.log('🛠 Update data prepared:', updateData);
+
                 const { data, error } = await supabase
                   .from('profiles')
                   .update(updateData)
-                  .eq('id', profile.id);
+                  .eq('id', profile.id)
+                  .select();
 
                 if (error) {
-                  console.error('Error clearing profile:', error);
+                  console.error('❌ Supabase update error:', error);
                 } else {
-                  console.log('✅ Profile cleared and marked as deleted:', data);
+                  console.log('✅ Profile successfully cleared and marked as deleted:', data);
                 }
-              } catch (err) {
-                console.error('Unexpected error updating profile:', err);
-              }
-            }
 
-            queryClient.clear();
-            await supabase.auth.signOut();
-            router.replace('/sign-in');
-          }
-        }
+                console.log('🚪 Signing out...');
+                await supabase.auth.signOut();
+
+                queryClient.clear();
+
+                console.log('🔁 Redirecting to sign-in...');
+                router.replace('/sign-in');
+              } catch (err) {
+                console.error('💥 Unexpected error during delete process:', err);
+              }
+            })();
+          },
+        },
       ]
     );
   };
+
+
 
 
   const handleBack = () => {

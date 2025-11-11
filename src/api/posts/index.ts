@@ -5,9 +5,9 @@ import { Tables } from '@/types/database.types';
 
 type PostType = Tables<'posts'>;
 type ShortProfile = {
-    id: string,
-    username: string,
-    avatar_url: string | null,
+  id: string,
+  username: string,
+  avatar_url: string | null,
 }
 type PostWithProfile = PostType & { profiles: ShortProfile };
 
@@ -18,17 +18,17 @@ export const useGetAllPosts = () => {
   return useQuery({
     queryKey: ['posts', 'feed', userId],
     queryFn: async (): Promise<PostWithProfile[]> => {
-      // 1. Fetch all posts with profiles
+      // 1️⃣ Fetch all posts with user profiles
       let { data: posts, error } = await supabase
         .from('posts')
-        .select('*, profiles(username, avatar_url, id)')
+        .select('*, profiles(username, avatar_url, id, influence_score)')
         .order('created_at', { ascending: false });
 
       if (error) throw new Error(error.message);
       if (!posts) return [];
       if (!userId) return posts;
 
-      // 2. Fetch user interactions in parallel
+      // 2️⃣ Fetch user interactions in parallel
       const [
         { data: liked },
         { data: saved },
@@ -51,31 +51,51 @@ export const useGetAllPosts = () => {
       ];
       const closeFriendUserIds = closeFriends?.map(f => f.user_id) || [];
 
-      // 3. Filter and score posts
+      // 3️⃣ Filter out posts the user shouldn’t see
       const visiblePosts = posts.filter(post => {
         if (!post.is_close_friends) return true;
         return post.user_id === userId || closeFriendUserIds.includes(post.user_id);
       });
 
-      // 4. Score posts for algorithm
+      // 4️⃣ Assign score per post
+      const now = Date.now();
       const scoredPosts = visiblePosts.map(post => {
         let score = 0;
-        if (!interactedPostIds.includes(post.id)) score += 2;
-        if (followedIds.includes(post.profiles?.id)) score += 1;
-        if (post.is_close_friends && closeFriendUserIds.includes(post.user_id)) score += 4;
-        score += Math.max(0, 10000 - (Date.now() - new Date(post.created_at).getTime()) / 1000);
+
+        // 👥 Relationship-based
+        if (followedIds.includes(post.user_id)) score += 5;
+        if (post.is_close_friends && closeFriendUserIds.includes(post.user_id)) score += 10;
+
+        // 💬 Engagement-based
+        if (!interactedPostIds.includes(post.id)) score += 2; // prioritize unseen posts
+
+        // 🧩 Content-based (links/outfit parts)
+        if (Array.isArray(post.links) && post.links.length > 0) {
+          score += post.links.length * 1.5; // more outfit parts = higher visibility
+        }
+
+        // 📈 Creator influence (if profile has influence_score)
+        const influence = post.profiles?.influence_score || 0;
+        score += influence * 0.8;
+
+        // ⏰ Recency bonus — exponential decay
+        const ageInHours = (now - new Date(post.created_at).getTime()) / (1000 * 60 * 60);
+        const freshnessBoost = Math.exp(-ageInHours / 24) * 10; // decays over 24h
+        score += freshnessBoost;
+
         return { ...post, _score: score };
       });
 
-      // 5. Sort by score
+      // 5️⃣ Sort descending by total score
       return scoredPosts.sort((a, b) => b._score - a._score);
     },
-    staleTime: 1000 * 60 * 5, // 5 minutes
-    gcTime: 1000 * 60 * 30, // 30 minutes
+    staleTime: 1000 * 60 * 5,
+    gcTime: 1000 * 60 * 30,
     refetchOnWindowFocus: true,
     refetchOnMount: true,
   });
 };
+
 
 // // Prefetch posts for better performance
 // export const usePrefetchPosts = () => {
@@ -92,47 +112,47 @@ export const useGetAllPosts = () => {
 // };
 
 export const useGetPostsByUser = (userId: string) => {
-    return useQuery<PostType[]>({
-        queryKey:['posts', userId],
-        queryFn: async () => {
-            const {data, error} = await supabase
-                .from('posts')
-                .select('*, profiles(username, avatar_url, id)')
-                .eq('user_id', userId)
-                .order('created_at', {ascending: false});
-            if(error) throw new Error(error.message);
+  return useQuery<PostType[]>({
+    queryKey: ['posts', userId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('posts')
+        .select('*, profiles(username, avatar_url, id)')
+        .eq('user_id', userId)
+        .order('created_at', { ascending: false });
+      if (error) throw new Error(error.message);
 
-            return data;
-        },
-    })
+      return data;
+    },
+  })
 }
 export const useGetPostById = (postId: string) => {
-    return useQuery<PostWithProfile>({
-        queryKey:['posts', postId],
-        queryFn: async () => {
-            const {data, error} = await supabase
-                .from('posts')
-                .select('*,profiles(*)')
-                .eq('id', postId)
-                .single();
-            if(error) throw new Error(error.message);
+  return useQuery<PostWithProfile>({
+    queryKey: ['posts', postId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('posts')
+        .select('*,profiles(*)')
+        .eq('id', postId)
+        .single();
+      if (error) throw new Error(error.message);
 
-            return data;
-        },
-    })
+      return data;
+    },
+  })
 }
 export const useGetPostsByStyle = (style: string) => {
-    return useQuery<PostType[]>({
-        queryKey:['posts', style],
-        queryFn: async () => {
-            const {data, error} = await supabase
-                .from('posts')
-                .select('*, profiles(username, avatar_url)')
-                .eq('styles', style)
-                .order('created_at', {ascending: false});
-            if(error) throw new Error(error.message);
+  return useQuery<PostType[]>({
+    queryKey: ['posts', style],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('posts')
+        .select('*, profiles(username, avatar_url)')
+        .eq('styles', style)
+        .order('created_at', { ascending: false });
+      if (error) throw new Error(error.message);
 
-            return data;
-        },
-    })
+      return data;
+    },
+  })
 }
