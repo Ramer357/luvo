@@ -69,8 +69,6 @@ const NotificationProvider = ({ children }: PropsWithChildren) => {
         loadSettings();
     }, []);
 
-
-    console.log(likesNotifications)
     // Persist settings whenever they change
     useEffect(() => {
         AsyncStorage.setItem("notificationSettings", JSON.stringify(settings)).catch(err =>

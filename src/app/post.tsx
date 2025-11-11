@@ -1471,7 +1471,7 @@ export default function Post() {
               </View>
 
               {/* Skip Button */}
-              <TouchableOpacity
+              {/* <TouchableOpacity
                 style={styles.skipButton}
                 onPress={() => {
                   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -1489,7 +1489,17 @@ export default function Post() {
                 activeOpacity={0.8}
               >
                 <Text style={styles.skipButtonText}>Skip for now</Text>
-              </TouchableOpacity>
+              </TouchableOpacity> */}
+              <Text style={{
+                color: '#fff',        
+                fontSize: 14,
+                fontStyle: 'italic',
+                marginVertical: 8,
+                textAlign: 'center'
+              }}>
+                Note: Adding multiple outfit parts will increase the engagement with your post
+              </Text>
+
             </Animated.View>
           )}
 
@@ -1642,7 +1652,7 @@ export default function Post() {
             <Animated.View style={[styles.introCaptionStepContainer, linkOptionsAnimatedStyle]}>
 
               {/* TEST ANIMATION BUTTON */}
-              <TouchableOpacity
+              {/* <TouchableOpacity
                 style={styles.testAnimationButton}
                 onPress={() => {
                   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
@@ -1689,7 +1699,7 @@ export default function Post() {
                 activeOpacity={0.8}
               >
                 <Text style={styles.testAnimationButtonText}>🧪 Test Animation</Text>
-              </TouchableOpacity>
+              </TouchableOpacity> */}
             </Animated.View>
           )}
 
@@ -2900,7 +2910,7 @@ const styles = StyleSheet.create({
     borderRadius: 25,
     alignSelf: 'center',
     marginTop: 15,
-    marginBottom:30,
+    marginBottom: 30,
     shadowColor: 'rgba(106, 0, 205, 1)',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.4,
@@ -3083,7 +3093,7 @@ const styles = StyleSheet.create({
     elevation: 10,
   },
   linkOptionGradient: {
-    padding: 8,
+    padding: 20,
     alignItems: 'center',
     minHeight: 12,
     justifyContent: 'center',

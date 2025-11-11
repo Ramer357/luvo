@@ -168,7 +168,7 @@ export default function ContactsScreen() {
         {/* Header */}
         <View style={styles.header}>
           <Pressable onPress={() => router.back()} style={styles.backButton}>
-            <Ionicons name="chevron-back" size={28} color="rgba(106, 0, 205, 1)" />
+            <Ionicons name="chevron-back" size={28} color="rgba(255, 255, 255, 1)" />
           </Pressable>
           <Text style={[styles.headerTitle, { color: colors.text }]}>
             Contacts on Luvo
@@ -188,7 +188,7 @@ export default function ContactsScreen() {
           <FlatList
             data={contacts}
             renderItem={renderContactItem}
-            keyExtractor={(item) => item.id}
+            keyExtractor={(item) => item.profileId || item.id}
             contentContainerStyle={styles.listContent}
             showsVerticalScrollIndicator={false}
             ListEmptyComponent={EmptyState}
@@ -231,7 +231,6 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: 'rgba(137, 0, 185, 0.2)',
     alignItems: 'center',
     justifyContent: 'center',
   },
