@@ -1683,15 +1683,17 @@ const Post = ({ post, avatarSize = 32, usernameFontSize = 22, isSnatchCircle = f
             {/* {post.is_weekly_theme && (
               <Pressable
                 onPress={() => router.push('/(user)/weeklyTheme')}
-                style={{ position: 'absolute', left: 8, zIndex: 20, top: 8 }}
+                style={{ position: 'absolute', right: 80, zIndex: 20, top: -8 }}
               >
                 <BlurView intensity={45} tint="dark" style={styles.circleExclusive}>
-                  <Text style={{ fontSize: 12, color: colors.text }}>
-                    <FontAwesome name='trophy' size={14} color={'#FFD700'} />  OOTW
+                  <Text style={{ fontSize: 16, color: colors.text }}>
+                    <FontAwesome name='trophy' size={14} color={'#FFD700'} /> 
+                    ⚔️
                   </Text>
                 </BlurView>
               </Pressable>
             )} */}
+
             {showHeartAnimation && (
               <LottieView
                 source={require('@assets/animations/heartsAnimation.json')}

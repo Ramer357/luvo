@@ -117,7 +117,7 @@ export default function UniversalHeader() {
 
   const tabs = [
     { title: 'For You', route: '/', isActive: isForYou },
-    { title: 'Weekly Theme', route: '/weeklyTheme', isActive: isWeeklyTheme },
+    { title: 'Outfit Clash', route: '/weeklyTheme', isActive: isWeeklyTheme },
     // { title: 'The Vault', route: '/theVault', isActive: isVault },
     // { title: 'Friends Circle', route: '/snatchCircle', isActive: isCircle },
   ];
