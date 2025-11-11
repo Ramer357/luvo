@@ -26,6 +26,7 @@ export default function useVoteTheme(){
             
             queryClient.invalidateQueries({queryKey: ['profiles','has_voted', session?.user.id]});
             queryClient.invalidateQueries({queryKey: ['theme_votes', variables.theme_id]});
+            queryClient.invalidateQueries({queryKey: ['theme_votes', 'all', 'names']});
         }
     })
 }

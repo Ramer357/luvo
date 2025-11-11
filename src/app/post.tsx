@@ -1945,7 +1945,7 @@ export default function Post() {
                   </LinearGradient>
                 </TouchableOpacity>
 
-                {/* Snatch Circle Option */}
+                {/* Snatch Circle Option
                 <TouchableOpacity
                   style={[styles.linkOptionCard, { marginBottom: 20 }]}
                   onPress={() => {
@@ -1976,7 +1976,7 @@ export default function Post() {
                       </View>
                     )}
                   </LinearGradient>
-                </TouchableOpacity>
+                </TouchableOpacity> */}
               </View>
 
               {/* Action Buttons */}

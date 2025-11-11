@@ -1,5 +1,3 @@
-import { start } from "repl";
-
 export const themes = [
   "Streetwear",
   "Minimalist",

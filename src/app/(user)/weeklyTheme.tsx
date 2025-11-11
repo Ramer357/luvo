@@ -65,7 +65,7 @@ export default function WeeklyTheme() {
       // Animate with stagger
       anim.translateY.value = withDelay(
         i * 120, // Slightly faster
-        withSpring(0, { damping: 15, stiffness: 200 })
+        withSpring(0, { damping: 50, stiffness: 200 })
       );
       anim.opacity.value = withDelay(
         i * 120,
@@ -73,7 +73,7 @@ export default function WeeklyTheme() {
       );
       anim.scale.value = withDelay(
         i * 120,
-        withSpring(1, { damping: 12, stiffness: 400 })
+        withSpring(1, { damping: 120, stiffness: 400 })
       );
     });
   };
@@ -109,7 +109,7 @@ export default function WeeklyTheme() {
 
     try {
       await voteTheme.mutateAsync({ theme_id: selectedTheme });
-
+      
       setHasVoted(true);
       setVotingModalVisible(false);
 
@@ -145,32 +145,109 @@ export default function WeeklyTheme() {
       .slice(0, 10); // top 10
   }, [posts]);
   const {mutate: removeHasVoted} = useRemoveHasVoted();
-  useEffect(() => {
-    const checkAndResetWeeklyTheme = async () => {
-      const [currentTheme] = getCurrentTheme();
-      if (lastThemeRef.current !== currentTheme) {
-        // Week has changed, delete all weekly theme posts
-        const { error } = await supabase
-          .from('posts')
-          .delete()
-          .eq('is_weekly_theme', true);
-        if (!error) {
-          setPosts([]); // Clear posts in UI
-          lastThemeRef.current = currentTheme;
-          removeHasVoted();
-          Toast.show({ type: 'success', text1: 'Weekly theme reset!' });
-        } else {
-          Toast.show({ type: 'error', text1: 'Failed to reset weekly theme.' });
-        }
-      }
-    };
+  
+  // useEffect(() => {
+  //   const checkAndResetWeeklyTheme = async () => {
+  //     const [currentTheme] = getCurrentTheme();
+  //     if (lastThemeRef.current !== currentTheme) {
+  //       // Week has changed, delete all weekly theme posts
+  //       const { error } = await supabase
+  //         .from('posts')
+  //         .delete()
+  //         .eq('is_weekly_theme', true);
+  //       if (!error) {
+  //         setPosts([]); // Clear posts in UI
+  //         lastThemeRef.current = currentTheme;
+  //         removeHasVoted();
+  //         Toast.show({ type: 'success', text1: 'Weekly theme reset!' });
+  //       } else {
+  //         Toast.show({ type: 'error', text1: 'Failed to reset weekly theme.' });
+  //       }
+  //     }
+  //   };
 
-    // Check on mount and whenever the theme changes
-    checkAndResetWeeklyTheme();
-    // Optionally, check periodically (e.g., every hour)
-    const interval = setInterval(checkAndResetWeeklyTheme, 60 * 60 * 1000); // every hour
-    return () => clearInterval(interval);
-  }, []);
+  //   // Check on mount and whenever the theme changes
+  //   checkAndResetWeeklyTheme();
+  //   // Optionally, check periodically (e.g., every hour)
+  //   const interval = setInterval(checkAndResetWeeklyTheme, 60 * 60 * 1000); // every hour
+  //   return () => clearInterval(interval);
+  // }, []);
+// Add this function to your weeklyTheme.tsx file
+const setWeeklyThemeFromVotes = async () => {
+  try {
+    // Get all theme votes
+    const { data: allVotes, error: votesError } = await supabase
+      .from('theme_votes')
+      .select('theme_id, vote_count')
+      .order('vote_count', { ascending: false })
+      .limit(1);
+
+    if (votesError) throw votesError;
+
+    if (!allVotes || allVotes.length === 0) {
+      console.log('No votes found, using default theme');
+      return;
+    }
+
+    const winningTheme = allVotes[0].theme_id;
+
+    // Update the weekly_themes table with the winning theme
+    const { error: updateError } = await supabase
+      .from('weekly-themes')
+      .insert({
+        theme: winningTheme,
+        week_number: Number(getCurrentTheme()[1]),
+        voted_at: new Date().toISOString(),
+      });
+
+    if (updateError) throw updateError;
+
+    // Clear all votes for next week
+    const { error: clearError } = await supabase
+      .from('theme_votes')
+      .delete()
+      .neq('theme_id', ''); // Delete all votes
+
+    if (clearError) throw clearError;
+
+    Toast.show({
+      type: 'success',
+      text1: 'Theme Updated!',
+      text2: `${winningTheme} is the new weekly theme!`
+    });
+
+    console.log(`Weekly theme set to: ${winningTheme}`);
+  } catch (error) {
+    console.error('Error setting weekly theme:', error);
+    Toast.show({
+      type: 'error',
+      text1: 'Failed to update theme',
+      text2: 'Please try again later'
+    });
+  }
+};
+
+// Call this function at the end of each week (e.g., Sunday 11:59 PM)
+// You can use a scheduled job or check on app startup
+useEffect(() => {
+  const checkAndUpdateWeeklyTheme = async () => {
+    const now = new Date();
+    const dayOfWeek = now.getDay(); // 0 = Sunday, 6 = Saturday
+    const hour = now.getHours();
+    const minute = now.getMinutes();
+
+    // If it's Sunday at 11:59 PM or later
+    if (dayOfWeek === 0 && (hour === 23 && minute >= 59 || hour === 0)) {
+      await setWeeklyThemeFromVotes();
+    }
+  };
+
+  checkAndUpdateWeeklyTheme();
+  
+  // Check every hour
+  const interval = setInterval(checkAndUpdateWeeklyTheme, 60 * 60 * 1000);
+  return () => clearInterval(interval);
+}, []);
 
   useEffect(() => {
     const deleteOldPosts = async () => {
@@ -276,7 +353,7 @@ export default function WeeklyTheme() {
               e.stopPropagation();
               setVotingModalVisible(true);
             }}
-            disabled={hasVoted}
+            // disabled={hasVoted}
           >
             <LinearGradient
               colors={hasVoted ? ['#4CAF50', '#45a049'] : ['#8e00c1ff', '#8e00c1ff']}
@@ -284,7 +361,7 @@ export default function WeeklyTheme() {
             />
             <View style={styles.voteButtonContent}>
               <Ionicons name='heart' size={20} color={'white'} style={{ marginRight: 8 }} />
-              <Text style={styles.voteButtonText}>{hasVoted ? 'Thank you for voting!' : 'Vote for the next theme!'}</Text>
+              <Text style={styles.voteButtonText}>{hasVoted ? 'Thanks! Check standings' : 'Vote for the next theme!'}</Text>
             </View>
           </Pressable>
         </Pressable>
@@ -317,10 +394,18 @@ export default function WeeklyTheme() {
                 style={styles.votingModalGradient}
               >
                 {/* Header */}
+                {hasVoted ? (
                 <View style={styles.votingHeader}>
-                  <Text style={styles.votingTitle}>Vote for the next week's theme</Text>
-                  <Text style={styles.votingSubtitle}>Help decide what theme comes next!</Text>
+                  <Text style={styles.votingTitle}>Check theme standings</Text>
+                  <Text style={styles.votingSubtitle}>See what theme comes next</Text>
                 </View>
+                ) : (
+                  <View style={styles.votingHeader}>
+                    <Text style={styles.votingTitle}>Vote for the next week's theme</Text>
+                    <Text style={styles.votingSubtitle}>Help decide what theme comes next!</Text>
+                  </View>
+                )}
+
 
                 {/* Scrollable list of themes */}
                 <ScrollView
@@ -339,6 +424,7 @@ export default function WeeklyTheme() {
                         onPress={() => {
                           setSelectedTheme(selectedTheme === theme.theme_id ? '' : theme.theme_id);
                         }}
+                        disabled={hasVoted}
                       >
                         <View style={styles.themeOptionContent}>
                           {/* Emoji */}
@@ -362,7 +448,18 @@ export default function WeeklyTheme() {
 
                 {/* Actions */}
                 <View style={styles.votingActions}>
-                  {/* Cancel Button */}
+                  {hasVoted ? (
+                    <Pressable
+                      style={[styles.actionButton, styles.cancelButton]}
+                      onPress={() => {
+                        setVotingModalVisible(false);
+                        setSelectedTheme('');
+                      }}
+                    >
+                      <Text style={styles.cancelButtonText}>Close</Text>
+                    </Pressable>
+                  ) : (
+                    <>
                   <Pressable
                     style={[styles.actionButton, styles.cancelButton]}
                     onPress={() => {
@@ -372,8 +469,6 @@ export default function WeeklyTheme() {
                   >
                     <Text style={styles.cancelButtonText}>Cancel</Text>
                   </Pressable>
-
-                  {/* Submit Button */}
                   <Pressable
                     style={[
                       styles.actionButton,
@@ -388,6 +483,9 @@ export default function WeeklyTheme() {
                   >
                     <Text style={styles.submitButtonText}>Submit</Text>
                   </Pressable>
+                  </>
+                  )}
+
                 </View>
               </LinearGradient>
             </View>
