@@ -14,16 +14,20 @@ import { Text, View } from '@/components/Themed';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as MediaLibrary from 'expo-media-library';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { MaterialIcons, Ionicons, AntDesign } from '@expo/vector-icons';
+import { MaterialIcons, Ionicons, AntDesign, Feather } from '@expo/vector-icons';
 import { router, useNavigation } from 'expo-router';
 import { CameraType, FlashMode } from 'expo-camera';
 import { useIsFocused } from '@react-navigation/native';
-import * as FileSystem from 'expo-file-system';
+import * as FileSystem from 'expo-file-system/legacy';
 import { supabase } from '@/lib/supabase';
 import { Buffer } from 'buffer';
 import { Colors } from 'react-native/Libraries/NewAppScreen';
 import { BlurView } from 'expo-blur';
 import * as Haptics from 'expo-haptics';
+import { Facebook } from 'react-content-loader/native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import * as ImagePicker from 'expo-image-picker';
+import * as ImageManipulator from 'expo-image-manipulator';
 
 const screenHeight = Dimensions.get('window').height;
 
@@ -79,7 +83,7 @@ export default function TakePhoto() {
     'kapa', 'sense', 'echitextil', 'ladycozac', 'atelierstoica'
   ];
 
-  const excludedDomains = ['twitch', 'tiktok', 'youtube', 'reddit', 'twitter', 'instagram', 'x', 'twitter', 'pinterest'];
+  const excludedDomains = ['twitch', 'tiktok', 'youtube', 'reddit', 'twitter', 'Instagram', 'x', 'twitter', 'pinterest', 'SoundCloud', 'Facebook'];
 
   async function scanWithSerpAPI(photoUri: string) {
     if (!photoUri?.trim()) return;
@@ -87,15 +91,15 @@ export default function TakePhoto() {
     setLensResults({});
     setIsScanning(true);
 
-    // Generate a unique filename
     const fileName = `photo-${Date.now()}-${Math.floor(Math.random() * 100000)}.jpg`;
     const filePath = `${userId ?? 'anon'}/${fileName}`;
 
     try {
       // Read image as base64
       const fileData = await FileSystem.readAsStringAsync(photoUri, {
-        encoding: FileSystem.EncodingType.Base64,
+        encoding: 'base64',
       });
+
       // Convert base64 to Uint8Array
       const byteCharacters = atob(fileData);
       const byteNumbers = new Array(byteCharacters.length);
@@ -122,19 +126,48 @@ export default function TakePhoto() {
 
       if (!publicUrlData?.publicUrl) throw new Error('Could not get image URL');
 
-      // 3. Scan with SerpAPI
+      // Scan with SerpAPI
       const response = await fetch(
-        `https://serpapi.com/search.json?engine=google_lens&url=${encodeURIComponent(publicUrlData.publicUrl)}&api_key=9b23eaba9b04a0dc64a7f10e8710b0605273d058e5ebdb48d7a51274583ceaf1`
+        `https://serpapi.com/search.json?engine=google_lens&url=${encodeURIComponent(
+          publicUrlData.publicUrl
+        )}&api_key=9b23eaba9b04a0dc64a7f10e8710b0605273d058e5ebdb48d7a51274583ceaf1`
       );
+
       const data = await response.json();
-      setLensResults(data);
+
+      // ✅ Filter results
+      const allResults = [
+        ...(data.shopping_results || []),
+        ...(data.visual_matches || []),
+        ...(data.image_results || []),
+      ];
+
+      const filteredResults = allResults.filter((item) => {
+        const url = item?.link?.toLowerCase?.() || '';
+        // Block excluded domains
+        if (excludedDomains.some((domain) => url.includes(domain.toLowerCase()))) {
+          return false;
+        }
+        // Allow only if matches allowed retailer
+        return allowedRetailers.some((retailer) =>
+          url.includes(retailer.toLowerCase())
+        );
+      });
+
+      // ✅ Replace lensResults with filtered version
+      setLensResults({
+        ...data,
+        filtered_results: filteredResults,
+      });
     } catch (err) {
       console.error('Scan error:', err);
       setLensResults({});
     }
+
     setLensLoading(false);
     setIsScanning(false);
   }
+
 
   useEffect(() => {
     navigation.setOptions({ tabBarStyle: { display: 'none' } });
@@ -227,9 +260,11 @@ export default function TakePhoto() {
   const takePicture = async () => {
     if (cameraRef.current) {
       const photo = await cameraRef.current.takePictureAsync({});
-      setPreviewUri(photo.uri);
+      const croppedUri = await cropImage(photo.uri);
+      setPreviewUri(croppedUri);
     }
   };
+
 
   const uploadPhoto = async () => {
     const uriToUpload = previewUri ?? selectedPhotoUri;
@@ -240,6 +275,36 @@ export default function TakePhoto() {
     setIsUploading(false);
   };
 
+  const cropImage = async (uri: string) => {
+    // Open the manipulator for cropping
+    const cropped = await ImageManipulator.manipulateAsync(
+      uri,
+      [{ crop: { originX: 0, originY: 0, width: 1000, height: 1000 } }], // Example: square crop
+      { compress: 1, format: ImageManipulator.SaveFormat.JPEG }
+    );
+    return cropped.uri;
+  };
+
+
+  const openGallery = async () => {
+    // Request permission (optional for iOS, required for Android)
+    const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permissionResult.granted) {
+      alert("Permission to access gallery is required!");
+      return;
+    }
+
+    // Launch default gallery
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images, // Only images
+      quality: 1,
+      allowsEditing: false,
+    });
+
+    if (!result.canceled && result.assets?.length > 0) {
+      setSelectedPhotoUri(result.assets[0].uri); // Use the selected photo
+    }
+  };
 
   if (!permission || !galleryPermission) {
     return <Text>Requesting permissions...</Text>;
@@ -279,14 +344,23 @@ export default function TakePhoto() {
               <AntDesign name="close" size={25} color={"white"} />
             </TouchableOpacity>
             <TouchableOpacity
-              style={[styles.scanButton, { marginLeft: 0, backgroundColor: "#1e90ff" }]}
-              onPress={() => scanWithSerpAPI(previewUri ?? selectedPhotoUri!)}
+              style={[styles.scanButton, { marginLeft: 0, backgroundColor: "rgba(106, 0, 205, 1)" }]}
+              onPress={async () => {
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+                await scanWithSerpAPI(previewUri ?? selectedPhotoUri!);
+              }}
               disabled={lensLoading || isUploading}
             >
               {lensLoading ? (
                 <ActivityIndicator color="#fff" />
               ) : (
-                <Text style={styles.permissionButtonText}>Scan</Text>
+                <AntDesign
+                  name="scan"
+                  size={20}
+                  color="#fff"
+                  style={{ marginRight: 0 }}
+                />
+
               )}
             </TouchableOpacity>
             <TouchableOpacity
@@ -366,26 +440,12 @@ export default function TakePhoto() {
 
                 {/* Toggle Gallery */}
                 <TouchableOpacity
-                  onPress={() => setGalleryVisible(true)}
+                  onPress={openGallery}
                   style={styles.toggleGalleryButton}
                 >
-                  <BlurView
-                    intensity={50}
-                    tint="dark"
-                    style={{
-                      position: 'absolute',
-                      top: 0,
-                      left: 0,
-                      width: 50,
-                      height: 50,
-                      borderRadius: 35,
-                      zIndex: -10,
-                      overflow: 'hidden'
-                    }}
-                    pointerEvents="box-none"
-                  />
                   <MaterialIcons name="photo-library" size={28} color="#fff" />
                 </TouchableOpacity>
+
                 <TouchableOpacity onPress={toggleCameraType} style={styles.flipButton}>
                   <BlurView
                     intensity={50}
@@ -454,7 +514,7 @@ export default function TakePhoto() {
           style={{
             ...StyleSheet.absoluteFillObject,
             zIndex: 1,
-            borderRadius:100,
+            borderRadius: 100,
           }}
         />
         <View
@@ -473,7 +533,7 @@ export default function TakePhoto() {
             elevation: 10,
           }}
         >
-          <View style={{ alignItems: "center", marginBottom: 8,backgroundColor: "transparent", }}>
+          <View style={{ alignItems: "center", marginBottom: 8, backgroundColor: "transparent", }}>
             <View style={{
               width: 48,
               height: 5,
@@ -492,8 +552,29 @@ export default function TakePhoto() {
               padding: 6,
             }}
           >
-            <AntDesign name="closecircle" size={24} color="#fff" />
           </TouchableOpacity>
+          <TouchableOpacity
+            onPress={() => {
+              // Smoothly hide the scan modal
+              Animated.timing(scanModalAnim, {
+                toValue: scanModalHeight,
+                duration: 250,
+                useNativeDriver: true,
+              }).start(() => setLensResults(null));
+            }}
+            style={{
+              position: "absolute",
+              top: 12,
+              right: 12,
+              zIndex: 10,
+              padding: 6,
+              backgroundColor: "rgba(255,255,255,0.12)",
+              borderRadius: 20,
+            }}
+          >
+            <Feather name="x" size={22} color="#fff" />
+          </TouchableOpacity>
+
           <Text style={{ color: "#fff", fontSize: 17, fontWeight: "bold", marginBottom: 16, alignSelf: "center" }}>
             Scan Results
           </Text>
@@ -510,53 +591,65 @@ export default function TakePhoto() {
                   contentContainerStyle={{ paddingBottom: 12 }}
                   showsVerticalScrollIndicator={false}
                 >
-                  {matches.slice(0, 8).map((item: any, idx: number) => {
-                    const title = item.title || item.name || "Similar Item";
-                    const imgSrc = item.thumbnail || item.link || item.original || item.image;
-                    const website = item.displayed_domain || item.source || item.domain || (item.link ? item.link.replace(/^https?:\/\//, '').split(/[/?#]/)[0] : '');
-                    return (
-                      <View
-                        key={imgSrc + idx}
-                        style={{
-                          flexDirection: "row",
-                          alignItems: "center",
-                          marginBottom: 14,
-                          backgroundColor: "#000000ff",
-                          borderRadius: 12,
-                          padding: 8,
-                          shadowColor: "#000",
-                          shadowOpacity: 0.1,
-                          shadowRadius: 4,
-                        }}
-                      >
-                        <Image
-                          source={{ uri: imgSrc }}
+                  {matches
+                    .filter((item: any) => {
+                      const website = item.displayed_domain || item.source || item.domain || (item.link ? item.link.replace(/^https?:\/\//, '').split(/[/?#]/)[0] : '');
+                      const lowerWebsite = website.toLowerCase();
+                      const isAllowed = allowedRetailers.some(r => lowerWebsite.includes(r.toLowerCase()));
+                      const isExcluded = excludedDomains.some(d => lowerWebsite.includes(d.toLowerCase()));
+                      return isAllowed && !isExcluded;
+                    })
+                    .slice(0, 8)
+                    .map((item: any, idx: number) => {
+
+                      const title = item.title || item.name || "Similar Item";
+                      const imgSrc = item.thumbnail || item.link || item.original || item.image;
+                      const website = item.displayed_domain || item.source || item.domain || (item.link ? item.link.replace(/^https?:\/\//, '').split(/[/?#]/)[0] : '');
+                      return (
+                        <BlurView
+                          key={imgSrc + idx}
+                          intensity={70}
+                          tint="dark"
                           style={{
-                            width: 54,
-                            height: 54,
-                            borderRadius: 10,
-                            backgroundColor: "#333",
-                            marginRight: 14,
+                            flexDirection: "row",
+                            alignItems: "center",
+                            marginBottom: 14,
+                            borderRadius: 12,
+                            padding: 8,
+                            overflow: "hidden",
+                            shadowColor: "#000",
+                            shadowOpacity: 0.15,
+                            shadowRadius: 6,
                           }}
-                          resizeMode="cover"
-                        />
-                        <View style={{ flex: 1 ,backgroundColor: "transparent",}}>
-                          <Text style={{ color: "#fff", fontSize: 14, fontWeight: "600",backgroundColor: "transparent", }} numberOfLines={2}>
-                            {title}
-                          </Text>
-                          <Text
-                            style={{ color: "#8900b9", fontSize: 12 }}
-                            numberOfLines={1}
-                            onPress={() => {
-                              if (item.link) Linking.openURL(item.link);
+                        >
+                          <Image
+                            source={{ uri: imgSrc }}
+                            style={{
+                              width: 54,
+                              height: 54,
+                              borderRadius: 10,
+                              backgroundColor: "#333",
+                              marginRight: 14,
                             }}
-                          >
-                            {website}
-                          </Text>
-                        </View>
-                      </View>
-                    );
-                  })}
+                            resizeMode="cover"
+                          />
+                          <View style={{ flex: 1, backgroundColor: "transparent", }}>
+                            <Text style={{ color: "#fff", fontSize: 14, fontWeight: "600", backgroundColor: "transparent", }} numberOfLines={2}>
+                              {title}
+                            </Text>
+                            <Text
+                              style={{ color: "#8900b9", fontSize: 12 }}
+                              numberOfLines={1}
+                              onPress={() => {
+                                if (item.link) Linking.openURL(item.link);
+                              }}
+                            >
+                              {website}
+                            </Text>
+                          </View>
+                        </BlurView>
+                      );
+                    })}
                 </ScrollView>
               );
             } else {
@@ -622,7 +715,7 @@ const styles = StyleSheet.create({
     padding: 10, backgroundColor: "rgba(106, 0, 205, 1)", borderRadius: 27, marginBottom: 90, marginLeft: 180, width: 70, height: "30%"
   },
   scanButton: {
-    padding: 10, backgroundColor: "rgba(106, 0, 205, 1)", borderRadius: 27, marginBottom: 90, marginLeft: 0, width: 70, height: "30%"
+    padding: 10, backgroundColor: "rgba(106, 0, 205, 1)", borderRadius: 27, marginBottom: 90, marginLeft: 0, width: 40, height: "30%"
   },
   permissionButtonText: {
     color: '#fff', textAlign: 'center',

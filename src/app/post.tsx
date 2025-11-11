@@ -131,7 +131,7 @@ export default function Post() {
     'kapa', 'sense', 'echitextil', 'ladycozac', 'atelierstoica'
   ];
 
-  const excludedDomains = ['twitch', 'tiktok', 'youtube', 'reddit', 'twitter', 'instagram', 'x', 'twitter', 'pinterest'];
+  const excludedDomains = ['twitch', 'tiktok', 'youtube', 'reddit', 'twitter', 'instagram', 'x', 'twitter', 'pinterest','sadovodbaza'];
 
   const [showStyleSelector, setShowStyleSelector] = useState(false);
   const styleSelectorOpacity = useSharedValue(0);
