@@ -22,6 +22,7 @@ import { Tables } from '@/types/database.types';
 import { useGetFashionDNA, useGetCompatibility, generateFashionDNAForUser } from '@/api/fashionDNA';
 import FashionCompatibility from '@/components/FashionCompatibility';
 import { NotificationHelpers } from '@/api/notificationAPI';
+import Toast from 'react-native-toast-message';
 
 const { width, height } = Dimensions.get('window');
 
@@ -510,11 +511,22 @@ export default function ProfilePage() {
                       showButton={false}
                       onUpload={() => { }}
                     />
-                    {isNumberOne && (
-                      <View style={styles.leaderBadge}>
+                    <View style={styles.leaderBadge}>
+                      <TouchableOpacity
+                        onPress={() => {
+                          Toast.show({
+                            type: 'info',
+                            text1: 'OOTW Winner',
+                            text2: 'This is the outfit of the week winner',
+                            position: 'bottom',
+                            visibilityTime: 2000,
+                          });
+                        }}
+                        hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                      >
                         <MaterialIcons name="emoji-events" size={20} color="#FFD700" />
-                      </View>
-                    )}
+                      </TouchableOpacity>
+                    </View>
                   </View>
 
                   <View style={styles.credentials}>
@@ -522,9 +534,47 @@ export default function ProfilePage() {
                       <Text style={[styles.displayName, { color: colors.text }]}>
                         {profile?.display_name}
                       </Text>
-                      <Text style={[styles.username, { color: colors.text }]}>
-                        @{profile?.username}
-                      </Text>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: 'transparent' }}>
+                        <Text style={[styles.username, { color: colors.text }]}>
+                          @{profile?.username}
+                        </Text>
+                        {profile?.isVerified && (
+                          <TouchableOpacity
+                            onPress={() => {
+                              Toast.show({
+                                type: 'info',
+                                text1: 'Verified Account',
+                                text2: 'This account is verified',
+                                position: 'bottom',
+                                visibilityTime: 2000,
+                              });
+                            }}
+                            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                          >
+                            <MaterialIcons name="verified" size={20} color="#0af" style={{ marginLeft: 4, marginBottom: 14 }} />
+                          </TouchableOpacity>
+                        )}
+                        {profile?.isCEO && (
+                          <TouchableOpacity
+                            onPress={() => {
+                              Toast.show({
+                                type: 'info',
+                                text1: 'CO-FOUNDER',
+                                text2: 'This is one of the co-founders of Luvo',
+                                position: 'bottom',
+                                visibilityTime: 2000,
+                              });
+                            }}
+                            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                          >
+                            <Image
+                              source={require('@assets/images/L.png')}
+                              style={{ width: 35, height: 35, marginBottom: 12, marginLeft: -5 }}
+                              resizeMode="contain"
+                            />
+                          </TouchableOpacity>
+                        )}
+                      </View>
                       {/* Only show influence score if user has at least 5 posts */}
                       {posts && posts.length >= 5 && (
                         <Text style={styles.scoreText}>

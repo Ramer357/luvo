@@ -209,27 +209,26 @@ export default function Settings() {
     type: 'likes' | 'comments' | 'follows',
     value: boolean
   ) => {
-    let newSettings = {
-      notifications,
-      likesNotifications,
-      commentsNotifications,
-      followsNotifications,
-    };
-
+    // Update the corresponding state
     switch (type) {
       case 'likes':
         setLikesNotifications(value);
-        newSettings.likesNotifications = value;
         break;
       case 'comments':
         setCommentsNotifications(value);
-        newSettings.commentsNotifications = value;
         break;
       case 'follows':
         setFollowsNotifications(value);
-        newSettings.followsNotifications = value;
         break;
     }
+
+    // Save to AsyncStorage
+    const newSettings = {
+      notifications,
+      likesNotifications: type === 'likes' ? value : likesNotifications,
+      commentsNotifications: type === 'comments' ? value : commentsNotifications,
+      followsNotifications: type === 'follows' ? value : followsNotifications,
+    };
 
     await saveNotificationSettings(newSettings);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -325,7 +324,6 @@ export default function Settings() {
       </View>
     </View>
   </Modal>
-
 
   const NotificationModal = () => (
     <Modal
@@ -425,13 +423,13 @@ export default function Settings() {
           </View>
 
           {/* Specific Notifications */}
-          <View style={styles.notificationSection}>
+          {/* <View style={styles.notificationSection}>
             <Text style={[styles.sectionTitle, { color: colors.text }]}>
               Activity Notifications
-            </Text>
+            </Text> */}
 
-            {/* Likes */}
-            <BlurView intensity={15} tint="dark" style={styles.notificationItem}>
+          {/* Likes */}
+          {/* <BlurView intensity={15} tint="dark" style={styles.notificationItem}>
               <View style={styles.notificationItemContent}>
                 <View style={styles.notificationItemLeft}>
                   <View style={[
@@ -460,26 +458,26 @@ export default function Settings() {
                   </View>
                 </View>
                 <Switch
-                  value={likesNotifications && notifications}
+                  value={likesNotifications}
                   onValueChange={(value) => handleSpecificNotificationToggle('likes', value)}
                   disabled={!notifications}
                   trackColor={{ false: '#767577', true: 'rgba(106, 0, 205, 1)' }}
-                  thumbColor={likesNotifications && notifications ? '#ffffff' : '#f4f3f4'}
+                  thumbColor={likesNotifications ? '#ffffff' : '#ffffffff'}
                   ios_backgroundColor="#767577"
                 />
               </View>
-            </BlurView>
+            </BlurView> */}
 
-            {/* Comments/Reactions */}
-            <BlurView intensity={15} tint="dark" style={styles.notificationItem}>
+          {/* Comments/Reactions */}
+          {/* <BlurView intensity={15} tint="dark" style={styles.notificationItem}>
               <View style={styles.notificationItemContent}>
                 <View style={styles.notificationItemLeft}>
                   <View style={[
                     styles.notificationIconContainer,
                     !notifications && styles.disabledIconContainer
                   ]}>
-                    <Ionicons
-                      name="chatbubble-ellipses"
+                    <Entypo
+                      name="emoji-happy"
                       size={20}
                       color={notifications ? "rgba(106, 0, 205, 1)" : "#666"}
                     />
@@ -489,13 +487,13 @@ export default function Settings() {
                       styles.notificationTitle,
                       { color: notifications ? colors.text : '#666' }
                     ]}>
-                      Comments & Reactions
+                      Reactions
                     </Text>
                     <Text style={[
                       styles.notificationSubtitle,
                       { color: notifications ? colors.text : '#666', opacity: 0.7 }
                     ]}>
-                      When someone comments or reacts to your posts
+                      When someone reacts to your posts
                     </Text>
                   </View>
                 </View>
@@ -508,10 +506,10 @@ export default function Settings() {
                   ios_backgroundColor="#767577"
                 />
               </View>
-            </BlurView>
+            </BlurView> */}
 
-            {/* Follows */}
-            <BlurView intensity={15} tint="dark" style={styles.notificationItem}>
+          {/* Follows */}
+          {/* <BlurView intensity={15} tint="dark" style={styles.notificationItem}>
               <View style={styles.notificationItemContent}>
                 <View style={styles.notificationItemLeft}>
                   <View style={[
@@ -549,7 +547,7 @@ export default function Settings() {
                 />
               </View>
             </BlurView>
-          </View>
+          </View> */}
 
           {/* Style Notifications */}
 
@@ -594,6 +592,69 @@ export default function Settings() {
       ]
     );
   };
+
+  const handleDeleteAcc = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+
+    Alert.alert(
+      'Delete Account?',
+      'Your account will be fully deleted from our database in maximum 30 days. This action cannot be undone.',
+      [
+        {
+          text: 'Cancel',
+          style: 'cancel',
+          onPress: () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
+        },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+
+            if (profile?.id) {
+              try {
+                // Columns to nullify
+                const columnsToNull = [
+                  'username',
+                  'email',
+                  'avatar_url',
+                  'display_name',
+                  'bio',
+                  'influence_score',
+                  'expo_push_token',
+                  'contest_wins',
+                  'phone_number',
+                ];
+
+                // Build update object
+                const updateData: Record<string, null | boolean> = { deleted: true };
+                columnsToNull.forEach(col => updateData[col] = null);
+
+                // Update the profile
+                const { data, error } = await supabase
+                  .from('profiles')
+                  .update(updateData)
+                  .eq('id', profile.id);
+
+                if (error) {
+                  console.error('Error clearing profile:', error);
+                } else {
+                  console.log('✅ Profile cleared and marked as deleted:', data);
+                }
+              } catch (err) {
+                console.error('Unexpected error updating profile:', err);
+              }
+            }
+
+            queryClient.clear();
+            await supabase.auth.signOut();
+            router.replace('/sign-in');
+          }
+        }
+      ]
+    );
+  };
+
 
   const handleBack = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -900,6 +961,33 @@ export default function Settings() {
             index={settingsData.length}
           />
         </Animated.View>
+
+        {/* Delete account Section */}
+        <Animated.View
+          style={[
+            styles.deleteSection,
+            {
+              opacity: fadeAnim,
+              transform: [{
+                translateY: fadeAnim.interpolate({
+                  inputRange: [0, 1],
+                  outputRange: [50, 0],
+                }),
+              }],
+            },
+          ]}
+        >
+          <SettingItem
+            icon="trash-alt"
+            iconFamily="FontAwesome5"
+            title="Delete Account"
+            subtitle="This action is permanent"
+            onPress={handleDeleteAcc}
+            danger={true}
+            showArrow={false}
+            index={settingsData.length}
+          />
+        </Animated.View>
       </ScrollView>
 
       {/* Notification Modal */}
@@ -1059,9 +1147,12 @@ const styles = StyleSheet.create({
   },
   logoutSection: {
     marginTop: 30,
+    marginBottom: 20
+  },
+  deleteSection: {
+    marginTop: 0,
     marginBottom: 30
   },
-
   // Modal Styles
   modalContainer: {
     flex: 1,
