@@ -1,12 +1,12 @@
-import { 
-  ActivityIndicator, 
-  Alert, 
-  Pressable, 
-  SafeAreaView, 
-  StyleSheet, 
-  Text, 
-  TextInput, 
-  TouchableOpacity, 
+import {
+  ActivityIndicator,
+  Alert,
+  Pressable,
+  SafeAreaView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
   View,
   Animated,
   Keyboard,
@@ -32,10 +32,10 @@ const EditProfileField = () => {
   const { colors } = useTheme();
   const router = useRouter();
   const { session } = useAuth();
-  
+
   const { data: profile, isLoading } = useGetUserById(session?.user.id ?? '');
   const { mutate: updateUser, isPending } = useUpdateProfile();
-  
+
   const [focused, setFocused] = useState<boolean>(false);
   const [inputText, setInputText] = useState<string>('');
   const [hasChanges, setHasChanges] = useState<boolean>(false);
@@ -107,13 +107,12 @@ const EditProfileField = () => {
   useEffect(() => {
     if (profile) {
       let initialValue = '';
-      if (field === 'displayname' && profile.display_name) {
-        initialValue = profile.display_name;
-      } else if (field === 'username' && profile.username) {
-        initialValue = profile.username;
-      } else if (field === 'bio' && profile.bio) {
-        initialValue = profile.bio;
-      }
+      if (field === 'displayname' && profile.display_name) initialValue = profile.display_name;
+      else if (field === 'username' && profile.username) initialValue = profile.username;
+      else if (field === 'bio' && profile.bio) initialValue = profile.bio;
+      else if (field === 'instagram' && profile.instagram) initialValue = profile.instagram;
+      else if (field === 'tiktok' && profile.tiktok) initialValue = profile.tiktok;
+
       setInputText(initialValue);
     }
   }, [profile, field]);
@@ -161,6 +160,8 @@ const EditProfileField = () => {
       case 'displayname': return 'person';
       case 'username': return 'alternate-email';
       case 'bio': return 'info';
+      case 'instagram': return 'camera-alt';
+      case 'tiktok': return 'music-note';
       default: return 'edit';
     }
   };
@@ -170,6 +171,8 @@ const EditProfileField = () => {
       case 'displayname': return 'Edit Display Name';
       case 'username': return 'Edit Username';
       case 'bio': return 'Edit Bio';
+      case 'instagram': return 'Connect your instagram account';
+      case 'tiktok': return 'Connect your tiktok account';
       default: return `Edit ${place}`;
     }
   };
@@ -191,10 +194,10 @@ const EditProfileField = () => {
 
   const handleDone = async () => {
     if (!profile) return;
-    
+
     const trimmedText = inputText.trim();
     const validation = validateInput(trimmedText);
-    
+
     if (validation) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       Alert.alert('Invalid Input', validation);
@@ -209,26 +212,30 @@ const EditProfileField = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
 
     try {
-      const updateData = {
+      const updateData: any = {
         username: profile.username,
         avatar_url: profile.avatar_url || '',
         display_name: profile.display_name || '',
-        bio: profile.bio || ''
+        bio: profile.bio || '',
+        instagram: profile.instagram || '',
+        tiktok: profile.tiktok || ''
       };
 
       if (field === 'displayname') updateData.display_name = trimmedText;
       else if (field === 'username') updateData.username = trimmedText;
       else if (field === 'bio') updateData.bio = trimmedText;
+      else if (field === 'instagram') updateData.instagram = trimmedText;
+      else if (field === 'tiktok') updateData.tiktok = trimmedText;
 
       updateUser(updateData);
-      
+
       Toast.show({
         type: 'success',
         text1: `${place} Updated! ✨`,
         text2: 'Your changes have been saved',
         visibilityTime: 2000,
       });
-      
+
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       router.back();
     } catch (error) {
@@ -250,8 +257,8 @@ const EditProfileField = () => {
   };
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <Stack.Screen 
+    <View style={[styles.container, ]}>
+      <Stack.Screen
         options={{
           headerShown: true,
           headerTitle: getFieldTitle(),
@@ -303,16 +310,8 @@ const EditProfileField = () => {
               </TouchableOpacity>
             </Animated.View>
           ),
-        }} 
+        }}
       />
-
-      {/* Background Elements */}
-      <View style={styles.backgroundContainer}>
-        <LinearGradient
-          colors={[colors.background, 'rgba(137, 0, 185, 0.03)', colors.background]}
-          style={styles.backgroundGradient}
-        />
-      </View>
 
       <Animated.View
         style={[
@@ -374,8 +373,8 @@ const EditProfileField = () => {
                   onBlur={() => setFocused(false)}
                   placeholder={
                     field === 'displayname' ? 'Enter your display name' :
-                    field === 'username' ? 'Enter your username' :
-                    'Tell us about yourself...'
+                      field === 'username' ? 'Enter your username' :
+                        'Tell us about yourself...'
                   }
                   style={[styles.textInput, { color: colors.text }]}
                   placeholderTextColor={colors.text + '60'}
@@ -386,7 +385,7 @@ const EditProfileField = () => {
                   autoCapitalize={field === 'username' ? 'none' : 'sentences'}
                 />
               </View>
-              
+
               {(field === 'bio' || field === 'username') && (
                 <Animated.View style={styles.characterCount}>
                   <Text
@@ -501,6 +500,7 @@ export default EditProfileField;
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor:'black'
   },
   loadingContainer: {
     flex: 1,
@@ -526,15 +526,12 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: 'rgba(137, 0, 185, 0.2)',
     alignItems: 'center',
     justifyContent: 'center',
-    marginLeft: 15,
   },
   doneButton: {
     borderRadius: 20,
     overflow: 'hidden',
-    marginRight: 15,
   },
   doneGradient: {
     paddingHorizontal: 20,

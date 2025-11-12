@@ -711,6 +711,18 @@ const Post = ({ post, avatarSize = 32, usernameFontSize = 22, isSnatchCircle = f
   const menuHeight = useSharedValue(0);
   const menuOpacity = useSharedValue(0);
 
+  const [expanded, setExpanded] = useState(false);
+  const width = useSharedValue(40); // collapsed width  
+
+  const animatedWidth = useAnimatedStyle(() => ({
+    width: withTiming(width.value, { duration: 250 }),
+  }));
+
+  const handleToggle = () => {
+    setExpanded(!expanded);
+    width.value = expanded ? 40 : 180; // retract or expand
+  };
+
   const openOutfitPartsMenu = () => {
 
     // Parse the product links to get outfit parts
@@ -1491,7 +1503,6 @@ const Post = ({ post, avatarSize = 32, usernameFontSize = 22, isSnatchCircle = f
       }
     })();
 
-
   return (
     <Animated.View entering={FadeInUp.delay(100)}>
       <Animated.View style={[styles.container, shakeAndShadowStyle]}>
@@ -1665,12 +1676,18 @@ const Post = ({ post, avatarSize = 32, usernameFontSize = 22, isSnatchCircle = f
 
             {/* Location Display - Under Top Header */}
             {post.location_name && (
-              <Animated.View style={[styles.locationContainer, fadedOutStyle]}>
-                <BlurView intensity={45} tint="dark" style={styles.locationBlur}>
-                  <Text style={styles.locationText} numberOfLines={1}>
-                    <Ionicons name="location" size={15} color="#ffffffff" />
-                    {" "}{post.location_name}
-                  </Text>
+              <Animated.View
+                style={[styles.locationContainer, fadedOutStyle, animatedWidth]}
+              >
+                <BlurView intensity={25} tint="dark" style={styles.locationBlur}>
+                  <TouchableOpacity onPress={handleToggle}>
+                    <Ionicons name="location" size={17} color="#fff" />
+                    {expanded && (
+                      <Text style={styles.locationText} numberOfLines={1}>
+                        {" "}{post.location_name}
+                      </Text>
+                    )}
+                  </TouchableOpacity>
                 </BlurView>
               </Animated.View>
             )}
@@ -2017,12 +2034,12 @@ const styles = StyleSheet.create({
   },
   topHeader: {
     position: 'absolute',
-    top: 8,
+    top: 3,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 8,
-    paddingVertical: 4,
+    paddingVertical: 3,
     borderRadius: 40,
     overflow: 'hidden',
     height: 56,
@@ -2687,7 +2704,7 @@ const styles = StyleSheet.create({
   },
   locationContainer: {
     position: 'absolute',
-    top: 72, // Position it right under the top header (56px height + 16px margin)
+    top: 60, 
     left: 20,
     right: 20,
     zIndex: 15,

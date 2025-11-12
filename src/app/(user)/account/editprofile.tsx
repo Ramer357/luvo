@@ -1,4 +1,3 @@
-// Add these imports at the top
 import {
   ActivityIndicator,
   Alert,
@@ -45,6 +44,8 @@ const EditProfile = () => {
   const slideAnim = useRef(new Animated.Value(30)).current;
   const avatarScaleAnim = useRef(new Animated.Value(0.8)).current;
   const itemAnimations = useRef([
+    new Animated.Value(0),
+    new Animated.Value(0),
     new Animated.Value(0),
     new Animated.Value(0),
     new Animated.Value(0),
@@ -335,6 +336,22 @@ const EditProfile = () => {
               onPress={() => router.push({ pathname: '/(user)/account/edit/[field]', params: { field: 'bio' } })}
               animationValue={itemAnimations[3]}
             />
+            
+            <ProfileItem
+              icon="camera-alt"
+              label="Instagram"
+              value={profile?.instagram || ''}
+              onPress={() => navigateToEdit('/(user)/account/edit/instagram')}
+              animationValue={itemAnimations[4]}
+            />
+
+            <ProfileItem
+              icon="music-note"
+              label="TikTok"
+              value={profile?.tiktok || ''}
+              onPress={() => navigateToEdit('/(user)/account/edit/tiktok')}
+              animationValue={itemAnimations[5]}
+            />
           </View>
         </Animated.View>
       </ScrollView>
@@ -347,7 +364,7 @@ export default EditProfile
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor:'black'
+    backgroundColor: 'black'
   },
   backgroundContainer: {
     position: 'absolute',
@@ -355,7 +372,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor:'black'
+    backgroundColor: 'black'
   },
   backgroundGradient: {
     flex: 1,
@@ -367,7 +384,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginLeft: 1,
-    backgroundColor:'transparent'
+    backgroundColor: 'transparent'
   },
   scrollContent: {
     paddingTop: 100,
