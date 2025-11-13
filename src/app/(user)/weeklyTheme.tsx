@@ -5,7 +5,7 @@ import Toast from 'react-native-toast-message';
 import React, { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { supabase } from '@/lib/supabase';
 import { Feather, Ionicons,  } from '@expo/vector-icons';
-import { getCurrentTheme } from '@/constants/weeklyThemes';
+import { getCurrentTheme, setCurrentTheme, theme } from '@/constants/weeklyThemes';
 import { BlurView } from 'expo-blur';
 import Post from '@/components/Post';
 import UserComponent from '@/components/UserComponent';
@@ -16,6 +16,7 @@ import Animated from 'react-native-reanimated';
 import useVoteTheme, { useGetAllVotes } from '@/api/theme_votes';
 import { useTheme } from '@react-navigation/native';
 import { useGetHasVoted, useRemoveHasVoted } from '@/api/profiles';
+import { useQueryClient } from '@tanstack/react-query';
 type Profile = Tables<'profiles'>;
 type PostType = Tables<"posts">
 type PostWithProfile = PostType & { profiles: Profile };
@@ -35,10 +36,10 @@ export default function WeeklyTheme() {
   const [themes, setThemes] = useState<Theme[]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const [leaderboardVisible, setLeaderboardVisible] = useState(false);
-  const themeMap: { [themeId: string]: { count: number } } = {};
-  const lastThemeRef = useRef(getCurrentTheme()[0]);
   const { data: hasVotedQuery } = useGetHasVoted();
   const { data: allThemesArray } = useGetAllVotes();
+  const {mutate: removeHasVoted} = useRemoveHasVoted();
+  const queryClient = useQueryClient();
   useEffect(() => {
     setHasVoted(!!hasVotedQuery);
   }, [hasVotedQuery])
@@ -144,34 +145,7 @@ export default function WeeklyTheme() {
       .sort((a, b) => b.score - a.score)
       .slice(0, 10); // top 10
   }, [posts]);
-  const {mutate: removeHasVoted} = useRemoveHasVoted();
-  
-  // useEffect(() => {
-  //   const checkAndResetWeeklyTheme = async () => {
-  //     const [currentTheme] = getCurrentTheme();
-  //     if (lastThemeRef.current !== currentTheme) {
-  //       // Week has changed, delete all weekly theme posts
-  //       const { error } = await supabase
-  //         .from('posts')
-  //         .delete()
-  //         .eq('is_weekly_theme', true);
-  //       if (!error) {
-  //         setPosts([]); // Clear posts in UI
-  //         lastThemeRef.current = currentTheme;
-  //         removeHasVoted();
-  //         Toast.show({ type: 'success', text1: 'Weekly theme reset!' });
-  //       } else {
-  //         Toast.show({ type: 'error', text1: 'Failed to reset weekly theme.' });
-  //       }
-  //     }
-  //   };
 
-  //   // Check on mount and whenever the theme changes
-  //   checkAndResetWeeklyTheme();
-  //   // Optionally, check periodically (e.g., every hour)
-  //   const interval = setInterval(checkAndResetWeeklyTheme, 60 * 60 * 1000); // every hour
-  //   return () => clearInterval(interval);
-  // }, []);
 // Add this function to your weeklyTheme.tsx file
 const setWeeklyThemeFromVotes = async () => {
   try {
@@ -181,6 +155,7 @@ const setWeeklyThemeFromVotes = async () => {
       .select('theme_id, vote_count')
       .order('vote_count', { ascending: false })
       .limit(1);
+    queryClient.invalidateQueries({queryKey: ['theme_votes', 'all', 'names']});
 
     if (votesError) throw votesError;
 
@@ -191,16 +166,7 @@ const setWeeklyThemeFromVotes = async () => {
 
     const winningTheme = allVotes[0].theme_id;
 
-    // Update the weekly_themes table with the winning theme
-    const { error: updateError } = await supabase
-      .from('weekly-themes')
-      .insert({
-        theme: winningTheme,
-        week_number: Number(getCurrentTheme()[1]),
-        voted_at: new Date().toISOString(),
-      });
-
-    if (updateError) throw updateError;
+    setCurrentTheme(winningTheme);
 
     // Clear all votes for next week
     const { error: clearError } = await supabase
@@ -209,6 +175,13 @@ const setWeeklyThemeFromVotes = async () => {
       .neq('theme_id', ''); // Delete all votes
 
     if (clearError) throw clearError;
+
+    const {error: deleteError} = await supabase
+    .from("posts")
+    .delete()
+    .eq("is_weekly_theme", true);
+
+    if(deleteError) throw deleteError;
 
     Toast.show({
       type: 'success',
@@ -232,15 +205,19 @@ const setWeeklyThemeFromVotes = async () => {
 useEffect(() => {
   const checkAndUpdateWeeklyTheme = async () => {
     const now = new Date();
-    const dayOfWeek = now.getDay(); // 0 = Sunday, 6 = Saturday
+    const dayOfWeek = now.getDay();
     const hour = now.getHours();
-    const minute = now.getMinutes();
+    const minutes = now.getMinutes();
 
-    // If it's Sunday at 11:59 PM or later
-    if (dayOfWeek === 0 && (hour === 23 && minute >= 59 || hour === 0)) {
-      await setWeeklyThemeFromVotes();
+    if((dayOfWeek === 0 && (hour >= 23 && minutes > 59)) || (dayOfWeek === 1 && hour === 0)){
+      try{
+        await setWeeklyThemeFromVotes();
+        setHasVoted(false);
+        removeHasVoted();
+      }
+      catch(err){console.error(err);}
     }
-  };
+  }
 
   checkAndUpdateWeeklyTheme();
   
@@ -264,7 +241,6 @@ useEffect(() => {
 
     deleteOldPosts();
   }, []);
-
   function shuffleArray(array: any[]) {
     for (let i = array.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
@@ -307,6 +283,7 @@ useEffect(() => {
       </View>
     );
   }
+  const now = new Date();
   return (
 
     <View style={styles.container}>
@@ -326,7 +303,7 @@ useEffect(() => {
           <View style={styles.themeHeader}>
             <View style={styles.themeWeek}>
               <Feather name='calendar' color={'white'} size={18} style={{ marginRight: 12, fontWeight: '600' }} />
-              <Text style={{ fontSize: 16, fontWeight: '600' }}>Week {getCurrentTheme()[1]}</Text>
+              <Text style={{ fontSize: 16, fontWeight: '600' }}>Day {now.getDay()}</Text>
             </View>
             <View style={{ backgroundColor: 'transparent', flexDirection: 'row', justifyContent: 'center', alignItems: "center", height: 24, alignSelf: 'center' }}>
               <Ionicons name='trophy-outline' color={'yellow'} size={18} style={{ marginRight: 8 }} />
@@ -334,8 +311,8 @@ useEffect(() => {
             </View>
           </View>
           <View style={styles.themeTitle}>
-            <Text style={{ fontSize: 24, fontWeight: '500', marginTop: 16 }}>{getCurrentTheme()[0]}</Text>
-            <Text style={{ marginTop: 16, fontSize: 15 }}>Share your best {getCurrentTheme()[0]} outfits and compete for outfit of the week!</Text>
+            <Text style={{ fontSize: 24, fontWeight: '500', marginTop: 16 }}>{getCurrentTheme()}</Text>
+            <Text style={{ marginTop: 16, fontSize: 15 }}>Share your best {getCurrentTheme()} outfits and compete for outfit of the week!</Text>
           </View>
           {posts.length ? (
             <View style={styles.currentWinner}>
@@ -375,7 +352,6 @@ useEffect(() => {
         {posts.length ? posts.map((post) => (
           <Post key={post.id} post={post} avatarSize={32} usernameFontSize={22} />
         )) : null}
-
         <Modal
           visible={votingModalVisible}
           animationType="slide"
@@ -397,7 +373,7 @@ useEffect(() => {
                 {hasVoted ? (
                 <View style={styles.votingHeader}>
                   <Text style={styles.votingTitle}>Check theme standings</Text>
-                  <Text style={styles.votingSubtitle}>See what theme comes next</Text>
+                  <Text style={styles.votingSubtitle}>{themes.length > 0 ? "See what theme comes next" : "No themes have been proposed yet"}</Text>
                 </View>
                 ) : (
                   <View style={styles.votingHeader}>
@@ -419,7 +395,7 @@ useEffect(() => {
                         style={[
                           styles.themeOption,
                           selectedTheme === theme.theme_id && styles.selectedThemeOption,
-                          { shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 6, shadowOffset: { width: 0, height: 3 } }
+                          hasVoted && { shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 6, shadowOffset: { width: 0, height: 3 } }
                         ]}
                         onPress={() => {
                           setSelectedTheme(selectedTheme === theme.theme_id ? '' : theme.theme_id);
@@ -479,7 +455,7 @@ useEffect(() => {
                       }
                     ]}
                     onPress={handleVote}
-                    disabled={!selectedTheme}
+                    disabled={!selectedTheme || themes.length <= 0}
                   >
                     <Text style={styles.submitButtonText}>Submit</Text>
                   </Pressable>

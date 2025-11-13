@@ -46,7 +46,7 @@ export default function ThemeProposalsAdmin() {
               status: 'approved',
               admin_notes: 'Approved for future voting rounds',
             });
-            insertToVote({theme_id: name})
+            insertToVote({theme_id: name});
           },
         },
       ]
