@@ -3,7 +3,7 @@ import { Text, View } from '@/components/Themed';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '@/providers/AuthProvider';
 import Colors from '@/constants/Colors';
-import { AntDesign, Feather, FontAwesome5, Ionicons, MaterialIcons } from '@expo/vector-icons';
+import { AntDesign, Entypo, Feather, FontAwesome5, Ionicons, MaterialIcons } from '@expo/vector-icons';
 import { useTheme } from '@react-navigation/native';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Avatar from '@/components/Avatar';
@@ -319,6 +319,12 @@ export default function TabTwoScreen() {
   const [loading, setLoading] = useState(false);
   const currentUserId = session?.user?.id;
 
+  const hasInstagram = !!profile?.instagram &&
+    /^(https?:\/\/)?(www\.)?instagram\.com\/[A-Za-z0-9._]+(\/)?(\?.*)?$/.test(profile.instagram);
+  const hasTikTok = !!profile?.tiktok &&
+    /^(https?:\/\/)?(www\.)?tiktok\.com\/@[\w.-]+(\/)?(\?.*)?$/.test(profile.tiktok);
+
+
   const updateUnreadCount = async () => {
     if (!currentUserId) return;
 
@@ -624,6 +630,27 @@ export default function TabTwoScreen() {
                   {profile?.bio && (
                     <Text style={styles.bio}>{profile.bio}</Text>
                   )}
+
+                  {/*linked accounts*/}
+                  <View style={{ flexDirection: 'row',marginBottom:10,}}>
+                    {hasInstagram && profile.instagram && (
+                      <TouchableOpacity
+                        onPress={() => Linking.openURL(profile.instagram!)}
+                        style={{ alignSelf: "flex-start", marginBottom: 12 }}
+                      >
+                        <Entypo name="instagram" size={26} color="#E1306C" />
+                      </TouchableOpacity>
+                    )}
+                
+                  {hasTikTok && profile?.tiktok && (
+                    <TouchableOpacity
+                      onPress={() => Linking.openURL(profile.tiktok!)}
+                      style={{marginBottom: 12, marginLeft: hasInstagram ? 12 : 0, }}
+                    >
+                      <Ionicons name="logo-tiktok" size={26} color="#ffffffff" />
+                    </TouchableOpacity>
+                  )}
+                  </View>
 
                   {/* Action Buttons */}
                   <View style={styles.actionButtons}>

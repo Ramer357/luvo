@@ -3,32 +3,27 @@ import { supabase } from '../../lib/supabase';
 import { useAuth } from '@/providers/AuthProvider';
 
 export const useUpdateProfile = () => {
-  const {session} = useAuth();
-    return useMutation({
-        mutationFn: async ({username, avatar_url, display_name, bio} : {username: string, avatar_url: string, display_name: string, bio: string}) => {
-            if(!session?.user) return null; 
-        const { data, error } = await supabase.from('profiles').upsert({
-                id: session?.user.id,
-                username,
-                avatar_url,
-                display_name,
-                bio,
-                updated_at: new Date().toDateString(),
-                email: session.user.email,
-        })
-        if (error) {
-            throw new Error(error.message);
-        }
-        return data;
-        },
-    onSuccess: () => {
-        console.assert("Updated avatar url in DB");
+  const { session } = useAuth();
+
+  return useMutation({
+    mutationFn: async (data: any) => {
+      if (!session?.user) return null;
+
+      const { error } = await supabase.from("profiles").upsert({
+        id: session.user.id,
+        ...data, // 👈 include TOT ce trimiți!
+        updated_at: new Date().toISOString(),
+        email: session.user.email,
+      });
+
+      if (error) throw new Error(error.message);
+
+      return true;
     },
-    onError: (error) => {
-        console.error(error.message);
-    },
+    onError: (err) => console.error(err),
   });
 };
+
 
 export const useGetUserById = (userId : string) => {
     // if(!session?.user) return null;

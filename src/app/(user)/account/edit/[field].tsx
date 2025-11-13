@@ -123,6 +123,8 @@ const EditProfileField = () => {
     if (field === 'displayname') originalValue = profile?.display_name || '';
     else if (field === 'username') originalValue = profile?.username || '';
     else if (field === 'bio') originalValue = profile?.bio || '';
+    else if (field === 'instagram') originalValue = profile?.instagram || '';
+    else if (field === 'tiktok') originalValue = profile?.tiktok || '';
 
     const changed = inputText.trim() !== originalValue;
     setHasChanges(changed);
@@ -160,7 +162,7 @@ const EditProfileField = () => {
       case 'displayname': return 'person';
       case 'username': return 'alternate-email';
       case 'bio': return 'info';
-      case 'instagram': return 'camera-alt';
+      case "instagram": return { lib: "entypo", name: "instagram" };
       case 'tiktok': return 'music-note';
       default: return 'edit';
     }
@@ -257,7 +259,7 @@ const EditProfileField = () => {
   };
 
   return (
-    <View style={[styles.container, ]}>
+    <View style={[styles.container,]}>
       <Stack.Screen
         options={{
           headerShown: true,
@@ -374,7 +376,9 @@ const EditProfileField = () => {
                   placeholder={
                     field === 'displayname' ? 'Enter your display name' :
                       field === 'username' ? 'Enter your username' :
-                        'Tell us about yourself...'
+                        field === 'instagram' ? 'Paste your instagram link here' :
+                          field === 'tiktok' ? 'Paste your tiktok link here' :
+                            'Tell us about yourself...'
                   }
                   style={[styles.textInput, { color: colors.text }]}
                   placeholderTextColor={colors.text + '60'}
@@ -500,7 +504,7 @@ export default EditProfileField;
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor:'black'
+    backgroundColor: 'black'
   },
   loadingContainer: {
     flex: 1,
