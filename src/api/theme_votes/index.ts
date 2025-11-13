@@ -72,15 +72,11 @@ export function useGetAllVotes(){
     })
 }
 export function useAddTheme(){
-    const {session} = useAuth();
     const queryClient = useQueryClient();
-    const [_, themeInfo] = getCurrentTheme();
-    const week: number = typeof themeInfo === "number" ? themeInfo : Number(themeInfo);
     return useMutation({
         mutationFn: async ({theme_id} : {theme_id : string}) => {
-            const {data, error} = await supabase.from('theme_votes').insert({theme_id, vote_count: 0, week});
+            const {data, error} = await supabase.from('theme_votes').insert({theme_id, vote_count: 0});
             if(error) throw new Error(error?.message);
-
             return data;
         },
         onSuccess: async () => {
