@@ -1,7 +1,7 @@
-import { StyleSheet, Image, TouchableOpacity, useColorScheme, Alert, Pressable, Modal, Platform, Appearance, ActivityIndicator, FlatList, ScrollView, Dimensions, Animated } from 'react-native';
+import { StyleSheet, Image, TouchableOpacity, useColorScheme, Alert, Pressable, Modal, Platform, Appearance, ActivityIndicator, FlatList, ScrollView, Dimensions, Animated, Linking } from 'react-native';
 import { Text, View } from '@/components/Themed';
 import { useAuth } from '@/providers/AuthProvider';
-import { FontAwesome5, Ionicons, Octicons, MaterialIcons } from '@expo/vector-icons';
+import { FontAwesome5, Ionicons, Octicons, MaterialIcons, Entypo } from '@expo/vector-icons';
 import { useTheme } from '@react-navigation/native';
 import { useEffect, useMemo, useState, useRef } from 'react';
 import Avatar from '@/components/Avatar';
@@ -127,15 +127,20 @@ export default function ProfilePage() {
       const { data, error } = await supabase
         .from('posts')
         .select('id, user_id, upVote, downVote, profiles(username, avatar_url)');
+
       if (!error && Array.isArray(data)) {
         setAllPosts(
           data.map((post) => ({
             ...post,
+            user_id: post.user_id ?? '', // <-- ensure it's always a string
+            upVote: post.upVote ?? 0,
+            downVote: post.downVote ?? 0,
             profiles: Array.isArray(post.profiles) ? post.profiles[0] : post.profiles,
           }))
         );
       }
     };
+
     fetchAllPosts();
   }, []);
 
@@ -471,7 +476,7 @@ export default function ProfilePage() {
             headerBackButtonDisplayMode: 'minimal',
             headerTitle: 'Profile',
             headerTitleStyle: { fontSize: 20, fontWeight: 'bold' },
-            headerStyle: { backgroundColor: colors.background },
+            headerStyle: { backgroundColor: "black" },
           }}
         />
 
@@ -484,13 +489,7 @@ export default function ProfilePage() {
           scrollEventThrottle={16}
           showsVerticalScrollIndicator={false}
           ListHeaderComponent={
-            <View style={[styles.container, { backgroundColor: colors.background }]}>
-              {/* Background Gradient */}
-              <LinearGradient
-                colors={['rgba(137, 0, 185, 0.1)', 'transparent']}
-                style={styles.backgroundGradient}
-              />
-
+            <View style={[styles.container, { backgroundColor: "black"}]}>
               {/* Profile Section */}
               <Animated.View
                 style={[
@@ -516,8 +515,8 @@ export default function ProfilePage() {
                         onPress={() => {
                           Toast.show({
                             type: 'info',
-                            text1: 'OOTW Winner',
-                            text2: 'This is the outfit of the week winner',
+                            text1: 'Outfit Clash Winner',
+                            text2: "This is the winner of this week's outfit clash.",
                             position: 'bottom',
                             visibilityTime: 2000,
                           });
@@ -587,6 +586,27 @@ export default function ProfilePage() {
                             {profile.bio}
                           </Text>
                         </View>
+                      )}
+                    </View>
+
+                    {/*linked accounts*/}
+                    <View style={{ flexDirection: 'row', marginBottom: 10, }}>
+                      {profile.instagram && (
+                        <TouchableOpacity
+                          onPress={() => Linking.openURL(profile.instagram!)}
+                          style={{ alignSelf: "flex-start", marginBottom: 12 }}
+                        >
+                          <Entypo name="instagram" size={26} color="#E1306C" />
+                        </TouchableOpacity>
+                      )}
+
+                      {profile?.tiktok && (
+                        <TouchableOpacity
+                          onPress={() => Linking.openURL(profile.tiktok!)}
+                          style={{ marginBottom: 12, marginLeft: profile.instagram ? 12 : 0, }}
+                        >
+                          <Ionicons name="logo-tiktok" size={26} color="#ffffffff" />
+                        </TouchableOpacity>
                       )}
                     </View>
 
@@ -715,7 +735,6 @@ export default function ProfilePage() {
                     </BlurView>
                   )}
 
-                  {/* THIS WAS MISSING - Show when compatibility EXISTS */}
                   {!compatibilityLoading && compatibility && (
                     <FashionCompatibility
                       score={compatibility.score}
@@ -795,7 +814,6 @@ export default function ProfilePage() {
                   Posts
                 </Text>
               </View>
-              {/* Add missing closing tag for the previous View */}
             </View>
           }
           contentContainerStyle={styles.flatListContent}
@@ -1019,7 +1037,7 @@ const styles = StyleSheet.create({
   },
   postsContainer: {
     flex: 1,
-    backgroundColor: 'transparent',
+    backgroundColor: "black"
   },
   flatListContent: {
     paddingBottom: 100,

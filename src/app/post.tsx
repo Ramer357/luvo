@@ -1933,10 +1933,10 @@ export default function Post() {
                     style={[styles.linkOptionGradient, { padding: 20, minHeight: 100 }]}
                   >
                     <View style={[styles.linkOptionIcon, { marginBottom: 12 }]}>
-                      <MaterialCommunityIcons name="star-four-points" size={32} color={isWeeklyTheme ? "white" : "#57B9FF"} />
+                      <Ionicons name="trophy" size={32} color={isWeeklyTheme ? "white" : "#57B9FF"} />
                     </View>
-                    <Text style={[styles.linkOptionTitle, { fontSize: 18, color: isWeeklyTheme ? "white" : "#57B9FF" }]}>Weekly Theme</Text>
-                    <Text style={[styles.linkOptionSubtitle, { fontSize: 13, color: isWeeklyTheme ? "rgba(255,255,255,0.9)" : "rgba(87, 185, 255, 0.8)" }]}>Join the weekly style challenge</Text>
+                    <Text style={[styles.linkOptionTitle, { fontSize: 18, color: isWeeklyTheme ? "white" : "#57B9FF" }]}>Outfit Clash</Text>
+                    <Text style={[styles.linkOptionSubtitle, { fontSize: 13, color: isWeeklyTheme ? "rgba(255,255,255,0.9)" : "rgba(87, 185, 255, 0.8)" }]}>Join the weekly Outfit Clash challenge</Text>
                     {isWeeklyTheme && (
                       <View style={styles.selectedIndicator}>
                         <Ionicons name="checkmark-circle" size={20} color="white" />
@@ -2328,12 +2328,12 @@ export default function Post() {
                         borderColor: '#57B9FF'
                       }]}>
                         {isWeeklyTheme && (
-                          <MaterialCommunityIcons name="star-four-points" size={18} color="white" />
+                          <Ionicons name='trophy-outline' color={'white'} size={18} style={{ marginRight: 8 }} />
                         )}
                       </Animated.View>
                       <View style={styles.optionTextContainer}>
-                        <Text style={styles.optionTitle}>Weekly Theme</Text>
-                        <Text style={styles.optionSubtitle}>Join the weekly style challenge</Text>
+                        <Text style={styles.optionTitle}>Outfit Clash</Text>
+                        <Text style={styles.optionSubtitle}>Join the weekly Outfit Clash challenge</Text>
                       </View>
                     </TouchableOpacity>
 
