@@ -31,7 +31,7 @@ export default function ThemeProposalsAdmin() {
   const {mutate: insertToVote} = useAddTheme();
 
 
-  const handleApprove = (id: string, name: string) => {
+  const handleApprove = (id: string, name: string, emoji: string) => {
     Alert.alert(
       'Approve Theme',
       `Approve "${name}" as a potential weekly theme?`,
@@ -46,7 +46,7 @@ export default function ThemeProposalsAdmin() {
               status: 'approved',
               admin_notes: 'Approved for future voting rounds',
             });
-            insertToVote({theme_id: name});
+            insertToVote({theme_id: name, emoji});
           },
         },
       ]
@@ -124,7 +124,7 @@ export default function ThemeProposalsAdmin() {
             
             <Pressable
               style={[styles.actionButton, styles.approveButton]}
-              onPress={() => handleApprove(item.id, item.name)}
+              onPress={() => handleApprove(item.id, item.name, item.emoji)}
             >
               <Ionicons name="checkmark" size={16} color="white" />
               <Text style={styles.actionButtonText}>Approve</Text>

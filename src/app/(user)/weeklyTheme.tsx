@@ -5,7 +5,6 @@ import Toast from 'react-native-toast-message';
 import React, { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { supabase } from '@/lib/supabase';
 import { Feather, Ionicons,  } from '@expo/vector-icons';
-import { getCurrentTheme, setCurrentTheme, theme } from '@/constants/weeklyThemes';
 import { BlurView } from 'expo-blur';
 import Post from '@/components/Post';
 import UserComponent from '@/components/UserComponent';
@@ -17,10 +16,17 @@ import useVoteTheme, { useGetAllVotes } from '@/api/theme_votes';
 import { useTheme } from '@react-navigation/native';
 import { useGetHasVoted, useRemoveHasVoted } from '@/api/profiles';
 import { useQueryClient } from '@tanstack/react-query';
+import useGetCurrentTheme, { useClearCurrentTheme, useSetCurrentTheme } from '@/api/current_weekly_theme';
 type Profile = Tables<'profiles'>;
 type PostType = Tables<"posts">
 type PostWithProfile = PostType & { profiles: Profile };
 type Theme = {
+  theme_id: string,
+  vote_count: number,
+  emoji: string | null,
+  created_at: string,
+}
+type ThemeVote = {
   theme_id: string,
   vote_count: number,
   emoji: string | null,
@@ -33,13 +39,20 @@ export default function WeeklyTheme() {
   const [hasVoted, setHasVoted] = useState<boolean>(false);
   const [votingModalVisible, setVotingModalVisible] = useState<boolean>(false);
   const [selectedTheme, setSelectedTheme] = useState<string>();
-  const [themes, setThemes] = useState<Theme[]>([]);
+  const [themes, setThemes] = useState<ThemeVote[]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const [leaderboardVisible, setLeaderboardVisible] = useState(false);
+  const [theme, setTheme] = useState<Theme>();
   const { data: hasVotedQuery } = useGetHasVoted();
-  const { data: allThemesArray } = useGetAllVotes();
+  const { data: allThemesArray, isPending:loadingThemes } = useGetAllVotes();
+  const {data: currentThemeQuery} = useGetCurrentTheme();
   const {mutate: removeHasVoted} = useRemoveHasVoted();
   const queryClient = useQueryClient();
+
+  useEffect(() => {
+    setTheme(currentThemeQuery);
+  }, [currentThemeQuery])
+
   useEffect(() => {
     setHasVoted(!!hasVotedQuery);
   }, [hasVotedQuery])
@@ -109,6 +122,7 @@ export default function WeeklyTheme() {
     if (!selectedTheme || hasVoted) return;
 
     try {
+      setSelectedTheme('');
       await voteTheme.mutateAsync({ theme_id: selectedTheme });
       
       setHasVoted(true);
@@ -146,84 +160,39 @@ export default function WeeklyTheme() {
       .slice(0, 10); // top 10
   }, [posts]);
 
-// Add this function to your weeklyTheme.tsx file
-const setWeeklyThemeFromVotes = async () => {
-  try {
-    // Get all theme votes
-    const { data: allVotes, error: votesError } = await supabase
-      .from('theme_votes')
-      .select('theme_id, vote_count')
-      .order('vote_count', { ascending: false })
-      .limit(1);
-    queryClient.invalidateQueries({queryKey: ['theme_votes', 'all', 'names']});
+const now = new Date();
 
-    if (votesError) throw votesError;
+const resetNewTheme = async () => {
+    
+    setHasVoted(false);
+    setSelectedTheme('');
+    removeHasVoted();
+    queryClient.invalidateQueries({queryKey: ['theme_votes', 'all']});
+}
+const runWeeklyUpdate = async () => {
+  // Call the RPC function
+  const { data, error } = await supabase.rpc("select_and_update_weekly_theme");
 
-    if (!allVotes || allVotes.length === 0) {
-      console.log('No votes found, using default theme');
-      return;
-    }
+  if (error) {
+    console.error("Weekly update failed:", error);
+    return;
+  }
 
-    const winningTheme = allVotes[0].theme_id;
-
-    setCurrentTheme(winningTheme);
-
-    // Clear all votes for next week
-    const { error: clearError } = await supabase
-      .from('theme_votes')
-      .delete()
-      .neq('theme_id', ''); // Delete all votes
-
-    if (clearError) throw clearError;
-
-    const {error: deleteError} = await supabase
-    .from("posts")
-    .delete()
-    .eq("is_weekly_theme", true);
-
-    if(deleteError) throw deleteError;
-
-    Toast.show({
-      type: 'success',
-      text1: 'Theme Updated!',
-      text2: `${winningTheme} is the new weekly theme!`
-    });
-
-    console.log(`Weekly theme set to: ${winningTheme}`);
-  } catch (error) {
-    console.error('Error setting weekly theme:', error);
-    Toast.show({
-      type: 'error',
-      text1: 'Failed to update theme',
-      text2: 'Please try again later'
-    });
+  if (data) {
+    queryClient.invalidateQueries({queryKey: ['current_weekly_theme']});
+    setTheme(data); // winning theme returned by RPC
   }
 };
-
-// Call this function at the end of each week (e.g., Sunday 11:59 PM)
-// You can use a scheduled job or check on app startup
 useEffect(() => {
-  const checkAndUpdateWeeklyTheme = async () => {
-    const now = new Date();
-    const dayOfWeek = now.getDay();
-    const hour = now.getHours();
-    const minutes = now.getMinutes();
-
-    if((dayOfWeek === 0 && (hour >= 23 && minutes > 59)) || (dayOfWeek === 1 && hour === 0)){
-      try{
-        await setWeeklyThemeFromVotes();
-        setHasVoted(false);
-        removeHasVoted();
-      }
-      catch(err){console.error(err);}
+  const checkAndUpdateWeeklyTheme = () => {
+    const startDate = new Date(theme?.created_at ?? '2025-11-17');
+    const currentDate = new Date();
+    const daysPassed = Math.floor((currentDate.getTime() - startDate.getTime()) / 86400000);
+    if((daysPassed >= 7)){
+        runWeeklyUpdate();
     }
   }
-
   checkAndUpdateWeeklyTheme();
-  
-  // Check every hour
-  const interval = setInterval(checkAndUpdateWeeklyTheme, 60 * 60 * 1000);
-  return () => clearInterval(interval);
 }, []);
 
   useEffect(() => {
@@ -272,6 +241,8 @@ useEffect(() => {
   const onRefresh = useCallback(() => {
     setRefreshing(true);
     fetchPosts()
+      .then(()=> queryClient.invalidateQueries({queryKey: ['current_weekly_theme']}))
+      .then(() => queryClient.invalidateQueries({queryKey: ['theme_votes', 'all']}))
       .then(() => setRefreshing(false))
       .catch(() => setRefreshing(false));
   }, []);
@@ -283,7 +254,6 @@ useEffect(() => {
       </View>
     );
   }
-  const now = new Date();
   return (
 
     <View style={styles.container}>
@@ -311,8 +281,8 @@ useEffect(() => {
             </View>
           </View>
           <View style={styles.themeTitle}>
-            <Text style={{ fontSize: 24, fontWeight: '500', marginTop: 16 }}>{getCurrentTheme()}</Text>
-            <Text style={{ marginTop: 16, fontSize: 15 }}>Share your best {getCurrentTheme()} outfits and compete for outfit of the week!</Text>
+            <Text style={{ fontSize: 24, fontWeight: '500', marginTop: 16 }}>{theme?.theme_id}</Text>
+            <Text style={{ marginTop: 16, fontSize: 15 }}>Share your best {theme?.theme_id} outfits and compete for outfit of the week!</Text>
           </View>
           {posts.length ? (
             <View style={styles.currentWinner}>
