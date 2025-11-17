@@ -260,11 +260,9 @@ export default function TakePhoto() {
   const takePicture = async () => {
     if (cameraRef.current) {
       const photo = await cameraRef.current.takePictureAsync({});
-      const croppedUri = await cropImage(photo.uri);
-      setPreviewUri(croppedUri);
+      setPreviewUri(photo.uri);
     }
   };
-
 
   const uploadPhoto = async () => {
     const uriToUpload = previewUri ?? selectedPhotoUri;

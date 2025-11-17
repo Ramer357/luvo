@@ -113,7 +113,7 @@ const FashionCompatibility: React.FC<CompatibilityProps> = ({
         },
       ]}
     >
-      <TouchableOpacity onPress={handlePress} activeOpacity={0.8}>
+      {/* <TouchableOpacity onPress={handlePress} activeOpacity={0.8}> */}
         <BlurView intensity={20} tint="dark" style={styles.blurContainer}>
           <LinearGradient
             colors={[
@@ -206,16 +206,16 @@ const FashionCompatibility: React.FC<CompatibilityProps> = ({
               </View>
 
               {/* Tap for more */}
-              <View style={styles.tapHint}>
+              {/* <View style={styles.tapHint}>
                 <Ionicons name="chevron-forward" size={16} color={colors.text} />
                 <Text style={[styles.tapText, { color: colors.text }]}>
                   Tap for detailed analysis
                 </Text>
-              </View>
+              </View> */}
             </View>
           </LinearGradient>
         </BlurView>
-      </TouchableOpacity>
+      {/* </TouchableOpacity> */}
     </Animated.View>
   );
 };
@@ -224,6 +224,7 @@ const styles = StyleSheet.create({
   container: {
     marginVertical: 15,
     marginHorizontal: 20,
+    backgroundColor: "black"
   },
   blurContainer: {
     borderRadius: 20,

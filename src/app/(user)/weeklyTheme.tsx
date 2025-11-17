@@ -277,7 +277,7 @@ useEffect(() => {
             </View>
             <View style={{ backgroundColor: 'transparent', flexDirection: 'row', justifyContent: 'center', alignItems: "center", height: 24, alignSelf: 'center' }}>
               <Ionicons name='trophy-outline' color={'yellow'} size={18} style={{ marginRight: 8 }} />
-              <Text style={{ fontSize: 16, fontWeight: '500' }}>OOTW</Text>
+              <Text style={{ fontSize: 16, fontWeight: '500' }}>Outfit clash</Text>
             </View>
           </View>
           <View style={styles.themeTitle}>

@@ -331,7 +331,6 @@ export default function FashionDNA() {
     if (styleData.length === 0) {
         return (
             <View style={[styles.container, { backgroundColor: 'black' }]}>
-                <ParticleBackground />
                 <Stack.Screen
                     options={{
                         headerShown: true,
