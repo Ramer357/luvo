@@ -346,7 +346,7 @@ export default function FriendList() {
           <View style={styles.premiumTabsContainer}>
             {/* <BlurView intensity={25} tint="dark" style={styles.tabsBlur}> */}
             <View style={styles.tabsRowPremium}>
-              {['Explore', 'Tags', 'Trending', 'Star Fits'].map((label: string) => (
+              {['Explore', 'Tags', 'Trending'].map((label: string) => (
                 <Pressable
                   key={label}
                   style={[
@@ -1447,7 +1447,7 @@ const styles = StyleSheet.create({
   timeframeSelector: {
     marginHorizontal: 5,
     backgroundColor: 'transparent',
-    marginRight: 20
+    marginRight: 0
     // marginBottom: 20,
   },
 

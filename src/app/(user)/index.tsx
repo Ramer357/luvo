@@ -327,7 +327,7 @@ export default function TabOneScreen() {
               <RefreshControl
                 refreshing={refetching}
                 onRefresh={onRefresh}
-                tintColor={Colors.light.tint}
+                tintColor={'transparent'}
                 progressViewOffset={110}
               />
             }
