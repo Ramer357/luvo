@@ -2,7 +2,10 @@ import { getCurrentTheme } from "@/constants/weeklyThemes";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/providers/AuthProvider";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-
+type Theme = {
+    theme_id: string,
+    emoji: string,
+}
 export default function useVoteTheme(){
     const {session} = useAuth();
     const queryClient = useQueryClient();
@@ -74,8 +77,8 @@ export function useGetAllVotes(){
 export function useAddTheme(){
     const queryClient = useQueryClient();
     return useMutation({
-        mutationFn: async ({theme_id} : {theme_id : string}) => {
-            const {data, error} = await supabase.from('theme_votes').insert({theme_id, vote_count: 0});
+        mutationFn: async (theme: Theme) => {
+            const {data, error} = await supabase.from('theme_votes').insert({theme_id:theme.theme_id, vote_count: 0, emoji: theme.emoji});
             if(error) throw new Error(error?.message);
             return data;
         },
