@@ -297,7 +297,7 @@ const calculateTrendingPosts = (allPosts: PostWithProfile[], timeframe: 'today' 
     .slice(0, 50);
 
   return (
-    <ScrollView scrollEnabled={tabsVisible} style={{ ...styles.container, backgroundColor: colors.background }} contentContainerStyle={{ paddingBottom: 110 }} >
+    <ScrollView scrollEnabled={tabsVisible} style={{ ...styles.container, backgroundColor: 'black' }} contentContainerStyle={{ paddingBottom: 110 }} >
       <Stack.Screen options={
         {
           headerSearchBarOptions: {
@@ -316,7 +316,7 @@ const calculateTrendingPosts = (allPosts: PostWithProfile[], timeframe: 'today' 
           headerLargeTitle: true,
           headerTitle: 'Discover',
           headerStyle: {
-            backgroundColor: colors.background,
+            backgroundColor: 'black',
           }
         }} />
 
@@ -329,6 +329,7 @@ const calculateTrendingPosts = (allPosts: PostWithProfile[], timeframe: 'today' 
           )}
           style={{ marginTop: 50 }}
           contentContainerStyle={{ gap: 15, marginTop: 20, marginLeft: 5 }}
+          showsHorizontalScrollIndicator={false}
         />
       )}
       {tabsVisible && (
@@ -965,7 +966,6 @@ const calculateTrendingPosts = (allPosts: PostWithProfile[], timeframe: 'today' 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    left: 10,
     top: 50,
   },
   title: {
@@ -1007,7 +1007,7 @@ premiumTabsContainer: {
   paddingVertical: 6,
   paddingHorizontal: 6,
   backgroundColor: 'transparent',
-  marginRight:20,
+  alignContent:'center',
 },
 
 tabsBlur: {
