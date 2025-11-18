@@ -29,10 +29,11 @@ type ShortProfile = {
   id: string,
   username: string,
   avatar_url: string | null,
-}
+  influence_score: number | null,
+} | null
 type PostWithProfile = Post & {
   profiles: ShortProfile;
-  location_name?: string;
+  location_name?: string | null;
   // Optional fields used in the component - added to satisfy type checks
   isStar?: boolean;
   star_id?: string | null;

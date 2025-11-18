@@ -8,7 +8,8 @@ type ShortProfile = {
   id: string,
   username: string,
   avatar_url: string | null,
-}
+  influence_score: number | null
+} | null
 type PostWithProfile = PostType & { profiles: ShortProfile };
 
 export const useGetAllPosts = () => {
@@ -54,7 +55,7 @@ export const useGetAllPosts = () => {
       // 3️⃣ Filter out posts the user shouldn’t see
       const visiblePosts = posts.filter(post => {
         if (!post.is_close_friends) return true;
-        return post.user_id === userId || closeFriendUserIds.includes(post.user_id);
+        return post.user_id === userId || closeFriendUserIds.includes(post?.user_id ?? '');
       });
 
       // 4️⃣ Assign score per post
@@ -63,8 +64,8 @@ export const useGetAllPosts = () => {
         let score = 0;
 
         // 👥 Relationship-based
-        if (followedIds.includes(post.user_id)) score += 5;
-        if (post.is_close_friends && closeFriendUserIds.includes(post.user_id)) score += 10;
+        if (followedIds.includes(post?.user_id ?? '')) score += 5;
+        if (post.is_close_friends && closeFriendUserIds.includes(post?.user_id ?? '')) score += 10;
 
         // 💬 Engagement-based
         if (!interactedPostIds.includes(post.id)) score += 2; // prioritize unseen posts
@@ -132,7 +133,7 @@ export const useGetPostById = (postId: string) => {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('posts')
-        .select('*,profiles(*)')
+        .select('*,profiles(id, username,avatar_url, influence_score)')
         .eq('id', postId)
         .single();
       if (error) throw new Error(error.message);

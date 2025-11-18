@@ -14,8 +14,8 @@ type ShortProfile = {
   id?: string;
   username?: string;
   avatar_url?: string | null;
-  isVerified?: boolean;
-  isCEO?: boolean;
+  isVerified?: boolean | null;
+  isCEO?: boolean | null;
 };
 
 type Profile = {
@@ -63,55 +63,55 @@ const UserComponent = ({
     }
   };
 
-  useEffect(() => {
-    const fetchUserProfile = async () => {
-      if (!user?.id) return;
-      try {
-        const { data, error } = await supabase
-          .from<Profile>('profiles')
-          .select('username, avatar_url, isVerified, isCEO')
-          .eq('id', user.id)
-          .maybeSingle();
+  // useEffect(() => {
+  //   const fetchUserProfile = async () => {
+  //     if (!user?.id) return;
+  //     try {
+  //       const { data, error } = await supabase
+  //         .from<Profile>('profiles')
+  //         .select('username, avatar_url, isVerified, isCEO')
+  //         .eq('id', user.id)
+  //         .maybeSingle();
 
-        if (error) {
-          console.error('Error fetching profile:', error);
-        } else if (data) {
-          setProfile(data);
-          setDisplayName(data.username ?? 'Unknown');
-          setAvatarUrl(data.avatar_url ?? null);
-        }
-      } catch (err) {
-        console.error('Unexpected error fetching profile:', err);
-      }
-    };
+  //       if (error) {
+  //         console.error('Error fetching profile:', error);
+  //       } else if (data) {
+  //         setProfile(data);
+  //         setDisplayName(data.username ?? 'Unknown');
+  //         setAvatarUrl(data.avatar_url ?? null);
+  //       }
+  //     } catch (err) {
+  //       console.error('Unexpected error fetching profile:', err);
+  //     }
+  //   };
 
-    const fetchStarProfile = async () => {
-      if (!isStar || !star_id) return;
+  //   const fetchStarProfile = async () => {
+  //     if (!isStar || !star_id) return;
 
-      try {
-        const { data, error } = await supabase
-          .from('star_accounts')
-          .select('name, avatar')
-          .eq('id', star_id)
-          .maybeSingle();
+  //     try {
+  //       const { data, error } = await supabase
+  //         .from('star_accounts')
+  //         .select('name, avatar')
+  //         .eq('id', star_id)
+  //         .maybeSingle();
 
-        if (error) console.error('Error fetching star account:', error);
+  //       if (error) console.error('Error fetching star account:', error);
 
-        if (!data) {
-          setDisplayName('Unknown Star');
-          setAvatarUrl(null);
-        } else {
-          setDisplayName(data.name ?? 'Unknown Star');
-          setAvatarUrl(data.avatar ?? null);
-        }
-      } catch (err) {
-        console.error('Unexpected error fetching star account:', err);
-      }
-    };
+  //       if (!data) {
+  //         setDisplayName('Unknown Star');
+  //         setAvatarUrl(null);
+  //       } else {
+  //         setDisplayName(data.name ?? 'Unknown Star');
+  //         setAvatarUrl(data.avatar ?? null);
+  //       }
+  //     } catch (err) {
+  //       console.error('Unexpected error fetching star account:', err);
+  //     }
+  //   };
 
-    fetchStarProfile();
-    fetchUserProfile();
-  }, [isStar, star_id, user]);
+  //   fetchStarProfile();
+  //   fetchUserProfile();
+  // }, [isStar, star_id, user]);
 
   const publicAvatarUrl = avatarUrl
     ? `https://dnypqbxkdjvxgnxykhia.supabase.co/storage/v1/object/public/avatars/${avatarUrl}`

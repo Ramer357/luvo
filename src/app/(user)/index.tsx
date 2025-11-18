@@ -28,7 +28,8 @@ type ShortProfile = {
   id: string,
   username: string,
   avatar_url: string | null,
-}
+  influence_score: number | null
+} | null
 type PostWithProfile = PostType & { profiles: ShortProfile; isStar?: boolean };
 
 type ReportReasonProps = {
