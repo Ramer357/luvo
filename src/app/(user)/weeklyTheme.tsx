@@ -14,15 +14,15 @@ import { useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming } f
 import Animated from 'react-native-reanimated';
 import useVoteTheme, { useGetAllVotes } from '@/api/theme_votes';
 import { useTheme } from '@react-navigation/native';
-import { useGetHasVoted, useRemoveHasVoted } from '@/api/profiles';
+import { useGetHasVoted } from '@/api/profiles';
 import { useQueryClient } from '@tanstack/react-query';
-import useGetCurrentTheme, { useClearCurrentTheme, useSetCurrentTheme } from '@/api/current_weekly_theme';
+import useGetCurrentTheme from '@/api/current_weekly_theme';
+
 type Profile = Tables<'profiles'>;
 type PostType = Tables<"posts">
 type PostWithProfile = PostType & { profiles: Profile };
 type Theme = {
   theme_id: string,
-  vote_count: number,
   emoji: string | null,
   created_at: string,
 }
@@ -42,13 +42,12 @@ export default function WeeklyTheme() {
   const [themes, setThemes] = useState<ThemeVote[]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const [leaderboardVisible, setLeaderboardVisible] = useState(false);
-  const [theme, setTheme] = useState<Theme>();
+  const [theme, setTheme] = useState<Theme | null>();
   const { data: hasVotedQuery } = useGetHasVoted();
   const { data: allThemesArray, isPending:loadingThemes } = useGetAllVotes();
   const {data: currentThemeQuery} = useGetCurrentTheme();
-  const {mutate: removeHasVoted} = useRemoveHasVoted();
-  const queryClient = useQueryClient();
 
+  const queryClient = useQueryClient();
   useEffect(() => {
     setTheme(currentThemeQuery);
   }, [currentThemeQuery])
@@ -162,39 +161,6 @@ export default function WeeklyTheme() {
 
 const now = new Date();
 
-const resetNewTheme = async () => {
-    
-    setHasVoted(false);
-    setSelectedTheme('');
-    removeHasVoted();
-    queryClient.invalidateQueries({queryKey: ['theme_votes', 'all']});
-}
-const runWeeklyUpdate = async () => {
-  // Call the RPC function
-  const { data, error } = await supabase.rpc("select_and_update_weekly_theme");
-
-  if (error) {
-    console.error("Weekly update failed:", error);
-    return;
-  }
-
-  if (data) {
-    queryClient.invalidateQueries({queryKey: ['current_weekly_theme']});
-    setTheme(data); // winning theme returned by RPC
-  }
-};
-useEffect(() => {
-  const checkAndUpdateWeeklyTheme = () => {
-    const startDate = new Date(theme?.created_at ?? '2025-11-17');
-    const currentDate = new Date();
-    const daysPassed = Math.floor((currentDate.getTime() - startDate.getTime()) / 86400000);
-    if((daysPassed >= 7)){
-        runWeeklyUpdate();
-    }
-  }
-  checkAndUpdateWeeklyTheme();
-}, []);
-
   useEffect(() => {
     const deleteOldPosts = async () => {
       // Get ISO string for 7 days ago
@@ -264,7 +230,7 @@ useEffect(() => {
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
         }
       >
-        <Pressable style={posts.length ? styles.themeContainer : [styles.themeContainer, { aspectRatio: 1.4 }]} onPress={() => setLeaderboardVisible(true)}>
+        <Pressable style={posts.length ? styles.themeContainer : [styles.themeContainer, { aspectRatio: themes.length > 0 ? 1.5 : 1.8 }]} onPress={() => setLeaderboardVisible(true)}>
           <LinearGradient
             colors={["rgba(106, 0, 205, 1)", 'rgba(0, 102, 204, 0.4)']}
             end={{ x: 0.2, y: 2 }}
@@ -295,22 +261,26 @@ useEffect(() => {
             colors={["rgba(106, 0, 205, 1)", 'red']}
             end={{ x: 0.5, y: 0.2 }}
           />
-          <Pressable style={styles.voteButton}
-            onPress={(e) => {
-              e.stopPropagation();
-              setVotingModalVisible(true);
-            }}
-            // disabled={hasVoted}
-          >
-            <LinearGradient
-              colors={hasVoted ? ['#4CAF50', '#45a049'] : ['#8e00c1ff', '#8e00c1ff']}
-              style={{ ...StyleSheet.absoluteFillObject, borderRadius: 8 }}
-            />
-            <View style={styles.voteButtonContent}>
-              <Ionicons name='heart' size={20} color={'white'} style={{ marginRight: 8 }} />
-              <Text style={styles.voteButtonText}>{hasVoted ? 'Thanks! Check standings' : 'Vote for the next theme!'}</Text>
-            </View>
-          </Pressable>
+          {themes.length > 0 && (
+            <Pressable style={styles.voteButton}
+              onPress={(e) => {
+                e.stopPropagation();
+                setVotingModalVisible(true);
+              }}
+              // disabled={hasVoted}
+            >
+              <LinearGradient
+                colors={hasVoted ? ['#4CAF50', '#45a049'] : ['#8e00c1ff', '#8e00c1ff']}
+                style={{ ...StyleSheet.absoluteFillObject, borderRadius: 8 }}
+              />
+              <View style={styles.voteButtonContent}>
+                <Ionicons name='heart' size={20} color={'white'} style={{ marginRight: 8 }} />
+                <Text style={styles.voteButtonText}>{hasVoted ? 'Thanks! Check standings' : 'Vote for the next theme!'}</Text>
+              </View>
+            </Pressable>
+          )}
+
+
         </Pressable>
 
         {!posts.length ? (
@@ -500,6 +470,7 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: 'transparent',
     justifyContent: 'center',
+    marginTop: '50%',
     alignItems: 'center',
   },
   card: {

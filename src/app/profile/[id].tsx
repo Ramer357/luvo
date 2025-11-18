@@ -29,8 +29,6 @@ const { width, height } = Dimensions.get('window');
 type PostWithProfile = {
   id: string;
   user_id: string;
-  upVote: number | null;
-  downVote: number | null;
   profiles: {
     username: string;
     avatar_url: string | null;
@@ -126,15 +124,13 @@ export default function ProfilePage() {
     const fetchAllPosts = async () => {
       const { data, error } = await supabase
         .from('posts')
-        .select('id, user_id, upVote, downVote, profiles(username, avatar_url)');
+        .select('id, user_id, profiles(username, avatar_url)');
 
       if (!error && Array.isArray(data)) {
         setAllPosts(
           data.map((post) => ({
             ...post,
             user_id: post.user_id ?? '', // <-- ensure it's always a string
-            upVote: post.upVote ?? 0,
-            downVote: post.downVote ?? 0,
             profiles: Array.isArray(post.profiles) ? post.profiles[0] : post.profiles,
           }))
         );
@@ -214,33 +210,6 @@ export default function ProfilePage() {
     }
   };
 
-  const leaderboard = useMemo(() => {
-    if (!allPosts) return [];
-    type UserMapValue = {
-      userId: string;
-      username: string;
-      avatar: string;
-      score: number;
-    };
-    const userMap: { [key: string]: UserMapValue } = {};
-    allPosts.forEach(post => {
-      const userId = post.user_id || 'unknown';
-      if (!userMap[userId]) {
-        userMap[userId] = {
-          userId,
-          username: post.profiles?.username || 'Unknown',
-          avatar: post.profiles?.avatar_url || '',
-          score: 0,
-        };
-      }
-      userMap[userId].score += (post.upVote ?? 0) - (post.downVote ?? 0);
-    });
-    return Object.values(userMap)
-      .sort((a, b) => b.score - a.score)
-      .slice(0, 10);
-  }, [allPosts]);
-
-  const isNumberOne = leaderboard.length > 0 && leaderboard[0].userId === profile?.id;
 
   const handleFollowingList = () => {
     Haptic.impactAsync(Haptic.ImpactFeedbackStyle.Light);
@@ -589,9 +558,9 @@ export default function ProfilePage() {
                       )}
                     </View>
 
-                    {/*linked accounts*/}
+                    {/* linked accounts */}
                     <View style={{ flexDirection: 'row', marginBottom: 10, }}>
-                      {profile.instagram && (
+                      {profile?.instagram && (
                         <TouchableOpacity
                           onPress={() => Linking.openURL(profile.instagram!)}
                           style={{ alignSelf: "flex-start", marginBottom: 12 }}
