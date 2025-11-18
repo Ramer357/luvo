@@ -16,7 +16,8 @@ import useVoteTheme, { useGetAllVotes } from '@/api/theme_votes';
 import { useTheme } from '@react-navigation/native';
 import { useGetHasVoted, useRemoveHasVoted } from '@/api/profiles';
 import { useQueryClient } from '@tanstack/react-query';
-import useGetCurrentTheme, { useClearCurrentTheme, useSetCurrentTheme } from '@/api/current_weekly_theme';
+import useGetCurrentTheme from '@/api/current_weekly_theme';
+
 type Profile = Tables<'profiles'>;
 type PostType = Tables<"posts">
 type PostWithProfile = PostType & { profiles: Profile };
