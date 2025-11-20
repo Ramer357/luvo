@@ -28,6 +28,7 @@ import { Facebook } from 'react-content-loader/native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import * as ImageManipulator from 'expo-image-manipulator';
+import { Client } from "@gradio/client";
 
 const screenHeight = Dimensions.get('window').height;
 
@@ -87,87 +88,100 @@ export default function TakePhoto() {
 
   async function scanWithSerpAPI(photoUri: string) {
     if (!photoUri?.trim()) return;
+
     setLensLoading(true);
     setLensResults({});
     setIsScanning(true);
 
-    const fileName = `photo-${Date.now()}-${Math.floor(Math.random() * 100000)}.jpg`;
-    const filePath = `${userId ?? 'anon'}/${fileName}`;
-
     try {
-      // Read image as base64
-      const fileData = await FileSystem.readAsStringAsync(photoUri, {
-        encoding: 'base64',
-      });
-
-      // Convert base64 to Uint8Array
-      const byteCharacters = atob(fileData);
-      const byteNumbers = new Array(byteCharacters.length);
-      for (let i = 0; i < byteCharacters.length; i++) {
-        byteNumbers[i] = byteCharacters.charCodeAt(i);
-      }
-      const byteArray = new Uint8Array(byteNumbers);
-
-      // Upload to Supabase
-      const { data: uploadData, error: uploadError } = await supabase.storage
-        .from('images')
-        .upload(filePath, byteArray, {
-          contentType: 'image/jpeg',
-          upsert: true,
-        });
-
-      if (uploadError) throw new Error('Supabase upload error');
-
-      // Get public URL
-      const { data: publicUrlData } = supabase
-        .storage
-        .from('images')
-        .getPublicUrl(filePath);
-
-      if (!publicUrlData?.publicUrl) throw new Error('Could not get image URL');
-
-      // Scan with SerpAPI
-      const response = await fetch(
-        `https://serpapi.com/search.json?engine=google_lens&url=${encodeURIComponent(
-          publicUrlData.publicUrl
-        )}&api_key=9b23eaba9b04a0dc64a7f10e8710b0605273d058e5ebdb48d7a51274583ceaf1`
+      //Resize/compress the image to reduce size
+      const resized = await ImageManipulator.manipulateAsync(
+        photoUri,
+        [{ resize: { width: 512 } }], // shrink width to 512px
+        { compress: 0.7, format: ImageManipulator.SaveFormat.JPEG }
       );
 
-      const data = await response.json();
+      //Convert to base64
+      const base64Image = await FileSystem.readAsStringAsync(resized.uri, {
+        encoding: "base64",
+      });
 
-      // ✅ Filter results
-      const allResults = [
-        ...(data.shopping_results || []),
-        ...(data.visual_matches || []),
-        ...(data.image_results || []),
-      ];
+      //Send to local segmentation server
+      const segResponse = await fetch("http://192.168.0.128:4000/segment", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ image: base64Image }),
+      });
 
-      const filteredResults = allResults.filter((item) => {
-        const url = item?.link?.toLowerCase?.() || '';
-        // Block excluded domains
-        if (excludedDomains.some((domain) => url.includes(domain.toLowerCase()))) {
-          return false;
+      const segData = await segResponse.json();
+      const segmentedItems = segData?.segmentedItems || [];
+
+      if (!segmentedItems.length) {
+        console.warn("No segmented items returned from local server");
+        setLensResults({ items: [] });
+        return;
+      }
+
+      const finalResults: any[] = [];
+
+      //Loop over segmented items and query SerpAPI
+      for (const item of segmentedItems) {
+        try {
+          const b64 = item.image.includes(",") ? item.image.split(",")[1] : item.image;
+
+          console.log("Scanning segmented item:", item.label);
+          console.log("Base64 preview:", b64.substring(0, 100));
+
+          const API_KEY = "9b23eaba9b04a0dc64a7f10e8710b0605273d058e5ebdb48d7a51274583ceaf1";
+
+          const serpResponse = await fetch(
+            `https://serpapi.com/search?engine=google_lens&api_key=${API_KEY}`,
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ image_content: b64 }),
+            }
+          );
+
+          const serpData = await serpResponse.json();
+
+          if (!serpData || typeof serpData !== "object") {
+            console.warn("SerpAPI returned invalid data for item:", item.label, serpData);
+            continue;
+          }
+
+          const allResults = [
+            ...(serpData.shopping_results || []),
+            ...(serpData.visual_matches || []),
+            ...(serpData.image_results || []),
+          ];
+
+          const filteredResults = allResults.filter((result) => {
+            const url = result?.link?.toLowerCase?.() || "";
+            if (excludedDomains.some((domain) => url.includes(domain.toLowerCase()))) return false;
+            return allowedRetailers.some((retailer) => url.includes(retailer.toLowerCase()));
+          });
+
+          finalResults.push({
+            label: item.label,
+            original: serpData,
+            filtered: filteredResults,
+          });
+        } catch (err) {
+          console.error("SerpAPI scan failed for", item.label, err);
+          continue;
         }
-        // Allow only if matches allowed retailer
-        return allowedRetailers.some((retailer) =>
-          url.includes(retailer.toLowerCase())
-        );
-      });
+      }
 
-      // ✅ Replace lensResults with filtered version
-      setLensResults({
-        ...data,
-        filtered_results: filteredResults,
-      });
+      setLensResults({ items: finalResults });
     } catch (err) {
-      console.error('Scan error:', err);
-      setLensResults({});
+      console.error("Full Scan Error:", err);
+      setLensResults({ items: [] });
+    } finally {
+      setLensLoading(false);
+      setIsScanning(false);
     }
-
-    setLensLoading(false);
-    setIsScanning(false);
   }
-
 
   useEffect(() => {
     navigation.setOptions({ tabBarStyle: { display: 'none' } });
