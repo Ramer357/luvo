@@ -9,7 +9,7 @@ import Animated, {
   interpolate,
   withSequence
 } from 'react-native-reanimated';
-
+import Svg, { G, Path } from 'react-native-svg';
 import Colors from '@/constants/Colors';
 import { useColorScheme } from 'react-native';
 import { AntDesign, Entypo, FontAwesome5, MaterialCommunityIcons, MaterialIcons } from '@expo/vector-icons';
@@ -19,6 +19,8 @@ import UniversalHeader from '../universalHeader';
 import { useAuth } from '@/providers/AuthProvider';
 import { NotificationService } from '@/api/notificationAPI';
 import { useNotificationCount } from '@/providers/NotificationCountContext';
+import HomeFillIcon from '@/constants/home-fill-icon';
+import HomeOutlineIcon from '@/constants/home-outline-icon';
 
 // Animated Tab Icon Component
 const AnimatedTabIcon = ({ focused, icon, badge = 0 }: { focused: boolean, icon: React.ReactNode, badge: number }) => {
@@ -141,11 +143,10 @@ const CustomTabBar = ({ state, descriptors, navigation }: { state: any, descript
               switch (route.name) {
                 case 'index':
                   return (
-                    <MaterialCommunityIcons
-                      name={isFocused ? "home" : "home-outline"}
-                      color={isFocused ? '#fff' : "rgba(106, 0, 205, 1)"}
-                      size={40}
-                    />
+                    isFocused ? (<HomeFillIcon size={32}/> ) : 
+                    (<HomeOutlineIcon size={32} />
+
+                    )
                   );
                 case 'discovery':
                   return (
