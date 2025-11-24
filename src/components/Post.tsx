@@ -2015,7 +2015,7 @@ const styles = StyleSheet.create({
   },
   imageWrapper: {
     position: 'relative',
-    width: 350,
+    width: 380,
     height: 600,
     marginTop: 40,
     borderRadius: 30,
