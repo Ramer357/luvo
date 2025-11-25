@@ -1479,7 +1479,7 @@ const styles = StyleSheet.create({
   },
 
   hotStyleCard: {
-    width: 80,
+    width: 96,
     height: 80,
     borderRadius: 16,
     marginRight: 12,

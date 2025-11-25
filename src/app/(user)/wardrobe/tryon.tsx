@@ -11,6 +11,7 @@ const { width } = Dimensions.get('window');
 import { supabase } from '@/lib/supabase'; // assuming you have this configured
 import * as FileSystem from 'expo-file-system/legacy';
 import * as mime from 'react-native-mime-types';
+import DressIcon from '@/constants/dress-icon'
 
 
 const TryOnPage = () => {
@@ -21,6 +22,7 @@ const TryOnPage = () => {
   const [selectedBottom, setSelectedBottom] = useState<string | null>(null);
   const [selectedDress, setSelectedDress] = useState<string | null>(null);
   const [selectedOuter, setSelectedOuter] = useState<string | null>(null);
+  const [selectedType, setSelectedType] = useState<string | null>(null);
   const [isGenerating, setIsGenerating] = useState<boolean>(false);
 
   const [generatedOutfit, setGeneratedOutfit] = useState<string | null>(null);
@@ -98,6 +100,7 @@ const uploadImage = async (uri: string) => {
             if(type === 'bottom') setSelectedBottom(result.assets[0].uri);
             if(type === 'dress') setSelectedDress(result.assets[0].uri);
             if(type === 'outerwear') setSelectedOuter(result.assets[0].uri);
+            setSelectedType(type);
             setActiveStep(3);
             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
         }
@@ -217,7 +220,7 @@ const generateOutfit = async () => {
         {/* Outfit Parts Section */}
         <View style={styles.outfitSection}>
           <Text style={[styles.sectionTitle, { color: colors.text }]}>
-            Choose Outfit Parts (select one or more)
+            Choose One Outfit Part
           </Text>
           
           <ScrollView horizontal showsHorizontalScrollIndicator={false}>
@@ -241,13 +244,17 @@ const generateOutfit = async () => {
                 }
               }
               const selectedPartImage = getItemType();
+
               return (
+              <>
+              {(!selectedType || selectedType === item.toLowerCase()) && (
               <Pressable 
                 key={item}
                 style={styles.outfitPartCard}
                 onPress={() => {
-                    pickParts(item.toLowerCase()) 
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
+                    pickParts(item.toLowerCase());
+                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+
                 }}
               >
                 {!selectedPartImage ? (
@@ -258,16 +265,17 @@ const generateOutfit = async () => {
                     >
                       <MaterialCommunityIcons 
                         name={"tshirt-crew"}
-                        size={30} 
+                        size={32} 
                         color="white" 
                       />
+
                       <Text style={styles.partText}>{item}</Text>
                       <Ionicons name="add-circle" size={24} color="rgba(255,255,255,0.8)" />
                     </LinearGradient>
                   </BlurView>
                 ) : (
                 <>
-                  <Pressable onPress={() => setItemType(null)} style={styles.closeButton}>
+                  <Pressable onPress={() => {setItemType(null); setSelectedType(null);}} style={styles.closeButton}>
                     <AntDesign name='close' size={16} color={'white'} />
                   </Pressable>
                   <Image
@@ -275,11 +283,15 @@ const generateOutfit = async () => {
                     style = {styles.partImage}
                     resizeMode='cover'
                   />
+                  <Text style={{position: 'absolute', bottom: 16, fontSize: 16, alignSelf: 'center', color: 'white', shadowOpacity: 1, shadowOffset: {width: 2, height: -2}, shadowRadius: 3 }}>{item}</Text>
                 </>
 
                 )}
                 
               </Pressable>
+
+              )}
+              </>
             )})}
           </ScrollView>
         </View>
@@ -313,10 +325,11 @@ const generateOutfit = async () => {
         </View>
 
         {/* Generate Button */}
+        {!generatedOutfit && (
         <Pressable 
           style={styles.generateButton}
           onPress={generateOutfit}
-          disabled={isGenerating}
+          disabled={(isGenerating || !!generatedOutfit)}
         >
           <LinearGradient
             colors={isGenerating ? ['#6a006d', '#8900b9'] : ['#8900b9', '#c93bfc']}
@@ -338,6 +351,8 @@ const generateOutfit = async () => {
 
           </LinearGradient>
         </Pressable>
+        )}
+
       </ScrollView>
     </View>
   )
