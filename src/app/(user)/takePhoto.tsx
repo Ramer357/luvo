@@ -28,6 +28,8 @@ import { Facebook } from 'react-content-loader/native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import * as ImageManipulator from 'expo-image-manipulator';
+import Reanimated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
+import { PanResponder, GestureResponderEvent, PanResponderGestureState, Modal } from 'react-native';
 
 const screenHeight = Dimensions.get('window').height;
 
@@ -43,6 +45,13 @@ export default function TakePhoto() {
   const [flash, setFlash] = useState<FlashMode>('off');
   const modalHeight = screenHeight * 0.4;
   const [previewUri, setPreviewUri] = useState<string | null>(null);
+  const [displayedImageSize, setDisplayedImageSize] = useState<{ width: number; height: number } | null>(null);
+  const [naturalImageSize, setNaturalImageSize] = useState<{ width: number; height: number } | null>(null);
+  const [imageLoading, setImageLoading] = useState(false);
+  const [imageError, setImageError] = useState<string | null>(null);
+  const [showCropRect, setShowCropRect] = useState(false);
+  const [cropPreviewUri, setCropPreviewUri] = useState<string | null>(null);
+  const [previewing, setPreviewing] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const isFocused = useIsFocused();
   const scanModalHeight = 440; // or match your modal's maxHeight
@@ -84,6 +93,151 @@ export default function TakePhoto() {
   ];
 
   const excludedDomains = ['twitch', 'tiktok', 'youtube', 'reddit', 'twitter', 'Instagram', 'x', 'twitter', 'pinterest', 'SoundCloud', 'Facebook'];
+
+  const rectX = useSharedValue(50);
+  const rectY = useSharedValue(50);
+  const rectWidth = useSharedValue(200);
+  const rectHeight = useSharedValue(200);
+  const containerSize = displayedImageSize; // alias
+  const imageFrameRef = useRef<{ x: number; y: number; width: number; height: number } | null>(null);
+  const [editing, setEditing] = useState(false);
+  const editingRef = useRef(false);
+
+  useEffect(() => {
+    editingRef.current = editing;
+  }, [editing]);
+
+  // Calculate image frame (actual displayed image box when using resizeMode 'contain')
+  useEffect(() => {
+    const nat = naturalImageSize;
+    const cont = containerSize;
+    if (!nat || !cont) {
+      imageFrameRef.current = null;
+      return;
+    }
+    const scale = Math.min(cont.width / nat.width, cont.height / nat.height);
+    const imageW = nat.width * scale;
+    const imageH = nat.height * scale;
+    const offsetX = (cont.width - imageW) / 2;
+    const offsetY = (cont.height - imageH) / 2;
+    imageFrameRef.current = { x: offsetX, y: offsetY, width: imageW, height: imageH };
+
+    // Initialize rect to centered square inside image frame if default values haven't been set explicitly
+    const cur = imageFrameRef.current;
+    if (cur) {
+      const defaultW = Math.min(cur.width * 0.6, cur.height * 0.6);
+      rectWidth.value = defaultW;
+      rectHeight.value = defaultW;
+      rectX.value = cur.x + (cur.width - defaultW) / 2;
+      rectY.value = cur.y + (cur.height - defaultW) / 2;
+    }
+  }, [naturalImageSize, containerSize]);
+
+  // PanResponder for moving the rectangle
+  const moveRef = useRef({
+    startX: 0,
+    startY: 0,
+    startW: 0,
+    startH: 0,
+    mode: null as null | 'move' | 'tl' | 'tr' | 'bl' | 'br',
+  });
+
+  const moveResponder = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => editingRef.current,
+      onMoveShouldSetPanResponder: () => editingRef.current,
+      onPanResponderGrant: (evt) => {
+        const { locationX, locationY } = evt.nativeEvent;
+        moveRef.current.startX = rectX.value;
+        moveRef.current.startY = rectY.value;
+        moveRef.current.startW = rectWidth.value;
+        moveRef.current.startH = rectHeight.value;
+
+        const handleRadius = 24;
+        const w = rectWidth.value;
+        const h = rectHeight.value;
+        if (locationX <= handleRadius && locationY <= handleRadius) moveRef.current.mode = 'tl';
+        else if (locationX >= w - handleRadius && locationY <= handleRadius) moveRef.current.mode = 'tr';
+        else if (locationX <= handleRadius && locationY >= h - handleRadius) moveRef.current.mode = 'bl';
+        else if (locationX >= w - handleRadius && locationY >= h - handleRadius) moveRef.current.mode = 'br';
+        else moveRef.current.mode = 'move';
+      },
+      onPanResponderMove: (_, gesture) => {
+        if (!imageFrameRef.current) return;
+        const cur = imageFrameRef.current;
+        const minSize = 20;
+
+        const dx = gesture.dx;
+        const dy = gesture.dy;
+        const mode = moveRef.current.mode;
+
+        if (mode === 'move') {
+          let nx = moveRef.current.startX + dx;
+          let ny = moveRef.current.startY + dy;
+          nx = Math.max(cur.x, Math.min(nx, cur.x + cur.width - rectWidth.value));
+          ny = Math.max(cur.y, Math.min(ny, cur.y + cur.height - rectHeight.value));
+          rectX.value = nx;
+          rectY.value = ny;
+        } else if (mode === 'tl') {
+          let nx = moveRef.current.startX + dx;
+          let ny = moveRef.current.startY + dy;
+          let nw = moveRef.current.startW - dx;
+          let nh = moveRef.current.startH - dy;
+          // clamp
+          nw = Math.max(minSize, Math.min(nw, cur.x + cur.width - nx));
+          nh = Math.max(minSize, Math.min(nh, cur.y + cur.height - ny));
+          nx = Math.max(cur.x, Math.min(nx, moveRef.current.startX + moveRef.current.startW - minSize));
+          ny = Math.max(cur.y, Math.min(ny, moveRef.current.startY + moveRef.current.startH - minSize));
+          rectX.value = nx;
+          rectY.value = ny;
+          rectWidth.value = nw;
+          rectHeight.value = nh;
+        } else if (mode === 'tr') {
+          let ny = moveRef.current.startY + dy;
+          let nw = moveRef.current.startW + dx;
+          let nh = moveRef.current.startH - dy;
+          nw = Math.max(minSize, Math.min(nw, cur.x + cur.width - moveRef.current.startX));
+          nh = Math.max(minSize, Math.min(nh, cur.y + cur.height - ny));
+          ny = Math.max(cur.y, Math.min(ny, moveRef.current.startY + moveRef.current.startH - minSize));
+          rectY.value = ny;
+          rectWidth.value = nw;
+          rectHeight.value = nh;
+        } else if (mode === 'bl') {
+          let nx = moveRef.current.startX + dx;
+          let nw = moveRef.current.startW - dx;
+          let nh = moveRef.current.startH + dy;
+          nw = Math.max(minSize, Math.min(nw, cur.x + cur.width - nx));
+          nh = Math.max(minSize, Math.min(nh, cur.y + cur.height - moveRef.current.startY));
+          nx = Math.max(cur.x, Math.min(nx, moveRef.current.startX + moveRef.current.startW - minSize));
+          rectX.value = nx;
+          rectWidth.value = nw;
+          rectHeight.value = nh;
+        } else if (mode === 'br') {
+          let nw = moveRef.current.startW + dx;
+          let nh = moveRef.current.startH + dy;
+          nw = Math.max(minSize, Math.min(nw, cur.x + cur.width - moveRef.current.startX));
+          nh = Math.max(minSize, Math.min(nh, cur.y + cur.height - moveRef.current.startY));
+          rectWidth.value = nw;
+          rectHeight.value = nh;
+        }
+      },
+      onPanResponderRelease: () => {
+        moveRef.current.mode = null;
+      },
+    })
+  ).current;
+
+  //RECTANGLE CROP SELECT COLOR AND MORE
+  const rectStyle = useAnimatedStyle(() => ({
+    position: 'absolute',
+    left: rectX.value,
+    top: rectY.value,
+    width: rectWidth.value,
+    height: rectHeight.value,
+    borderWidth: 2,
+    borderColor: '#ffde59',
+    backgroundColor: 'rgba(0,0,0,0.2)',
+  }));
 
   async function scanWithSerpAPI(photoUri: string) {
     if (!photoUri?.trim()) return;
@@ -205,8 +359,23 @@ export default function TakePhoto() {
     fetchUser();
   }, []);
 
+  useEffect(() => {
+    // Update natural image size when preview or selected image changes
+    const uri = previewUri ?? selectedPhotoUri;
+    if (!uri) {
+      setNaturalImageSize(null);
+      return;
+    }
 
-  // Remove filePath here, use userId where needed
+    Image.getSize(
+      uri,
+      (width, height) => setNaturalImageSize({ width, height }),
+      (err) => {
+        console.warn('Failed to get image size', err);
+        setNaturalImageSize(null);
+      }
+    );
+  }, [previewUri, selectedPhotoUri]);
 
   useEffect(() => {
     if (!galleryPermission?.granted) {
@@ -265,7 +434,6 @@ export default function TakePhoto() {
     }
   };
 
-
   const uploadPhoto = async () => {
     const uriToUpload = previewUri ?? selectedPhotoUri;
     if (!uriToUpload) return;
@@ -276,15 +444,36 @@ export default function TakePhoto() {
   };
 
   const cropImage = async (uri: string) => {
-    // Open the manipulator for cropping
-    const cropped = await ImageManipulator.manipulateAsync(
-      uri,
-      [{ crop: { originX: 0, originY: 0, width: 1000, height: 1000 } }], // Example: square crop
-      { compress: 1, format: ImageManipulator.SaveFormat.JPEG }
-    );
-    return cropped.uri;
-  };
+    // Determine natural size
+    const getNaturalSize = () =>
+      new Promise<{ width: number; height: number }>((resolve, reject) => {
+        Image.getSize(
+          uri,
+          (width, height) => resolve({ width, height }),
+          (err) => reject(err)
+        );
+      });
 
+    try {
+      const nat = await getNaturalSize();
+      // default square crop: use min dimension to keep inside bounds
+      const size = Math.min(nat.width, nat.height);
+      const originX = Math.max(0, Math.floor((nat.width - size) / 2));
+      const originY = Math.max(0, Math.floor((nat.height - size) / 2));
+
+      const cropOpts = { originX, originY, width: size, height: size };
+
+      const cropped = await ImageManipulator.manipulateAsync(
+        uri,
+        [{ crop: cropOpts }],
+        { compress: 1, format: ImageManipulator.SaveFormat.JPEG }
+      );
+      return cropped.uri;
+    } catch (err) {
+      console.error('Default crop failed, returning original uri', err);
+      return uri;
+    }
+  };
 
   const openGallery = async () => {
     // Request permission (optional for iOS, required for Android)
@@ -328,52 +517,190 @@ export default function TakePhoto() {
     <SafeAreaView style={styles.container}>
       {(previewUri || selectedPhotoUri) ? (
         <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#000' }}>
-          <Image
-            source={{ uri: previewUri ?? selectedPhotoUri! }}
-            style={{ width: "100%", height: "100%", borderRadius: 20 }}
-          />
-          <View style={{ flexDirection: 'row', marginTop: 20 }}>
-            <TouchableOpacity
-              style={[styles.retakeButton, { marginRight: 10, zIndex: 20 }]}
-              onPress={() => {
-                setPreviewUri(null);
-                setSelectedPhotoUri(null);
-              }}
-              disabled={isUploading}
-            >
-              <AntDesign name="close" size={25} color={"white"} />
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[styles.scanButton, { marginLeft: 0, backgroundColor: "rgba(106, 0, 205, 1)" }]}
-              onPress={async () => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-                await scanWithSerpAPI(previewUri ?? selectedPhotoUri!);
-              }}
-              disabled={lensLoading || isUploading}
-            >
-              {lensLoading ? (
-                <ActivityIndicator color="#fff" />
-              ) : (
-                <AntDesign
-                  name="scan"
-                  size={20}
-                  color="#fff"
-                  style={{ marginRight: 0 }}
-                />
+          <View style={{ flex: 1, width: '100%', position: 'relative' }}
+            onLayout={(e) =>
+              setDisplayedImageSize({
+                width: e.nativeEvent.layout.width,
+                height: e.nativeEvent.layout.height,
+              })
+            }
+            pointerEvents="box-none"
+          >
+            <Image
+              source={{ uri: (previewUri ?? selectedPhotoUri) || '' }}
+              style={{ width: '100%', height: '100%' }}
+              resizeMode="contain"
+              onLoadStart={() => { setImageLoading(true); setImageError(null); }}
+              onLoadEnd={() => setImageLoading(false)}
+              onError={(err) => { console.warn('Preview image load error', err); setImageError(String(err || 'load failed')); setImageLoading(false); }}
+            />
 
-              )}
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.nextButton}
-              onPress={uploadPhoto}
-              disabled={isUploading}
-            >
-              {isUploading ? (
-                <ActivityIndicator color="#fff" />
-              ) : (
-                <Text style={styles.permissionButtonText}>Next</Text>
-              )}
-            </TouchableOpacity>
+            {imageLoading && (
+              <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, justifyContent: 'center', alignItems: 'center' }}>
+                <ActivityIndicator size="large" color="#fff" />
+              </View>
+            )}
+
+            {imageError && (
+              <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, justifyContent: 'center', alignItems: 'center' }}>
+                <Text style={{ color: '#fff' }}>Image failed to load</Text>
+              </View>
+            )}
+
+            {(showCropRect || editing) && (
+              <>
+                <Reanimated.View style={[rectStyle, { zIndex: 20, backgroundColor: 'transparent', borderWidth: 3, borderColor: '#ffde59', shadowColor: '#000', shadowOpacity: 0.6, shadowRadius: 6 }]} pointerEvents="none" />
+
+                {/* Touch area for moving the rect */}
+                <Reanimated.View
+                  style={[rectStyle, { backgroundColor: 'transparent', zIndex: 30 }]}
+                  {...moveResponder.panHandlers}
+                >
+                  {/* Top-left */}
+                  <Reanimated.View
+                    pointerEvents="none"
+                    style={{ position: 'absolute', left: -10, top: -10, width: 12, height: 12, borderRadius: 16, backgroundColor: '#ffde59', zIndex: 40 }}
+                  />
+                  {/* Top-right */}
+                  <Reanimated.View
+                    pointerEvents="none"
+                    style={{ position: 'absolute', right: -10, top: -10, width: 12, height: 12, borderRadius: 16, backgroundColor: '#ffde59', zIndex: 40 }}
+                  />
+                  {/* Bottom-left */}
+                  <Reanimated.View
+                    pointerEvents="none"
+                    style={{ position: 'absolute', left: -10, bottom: -10, width: 12, height: 12, borderRadius: 16, backgroundColor: '#ffde59', zIndex: 40 }}
+                  />
+                  {/* Bottom-right resize handle */}
+                  <Reanimated.View
+                    pointerEvents="none"
+                    style={{ position: 'absolute', right: -10, bottom: -10, width: 12, height: 12, borderRadius: 16, backgroundColor: '#ffde59', zIndex: 40 }}
+                  />
+                </Reanimated.View>
+              </>
+            )}
+          </View>
+
+          <View style={styles.bottomControlsContainer} pointerEvents="box-none">
+            <View style={styles.bottomControlsRow}>
+              {/* Left: Retake (X) */}
+              <View style={{ width: 84, alignItems: 'flex-start', backgroundColor: 'transparent' }}>
+                <TouchableOpacity
+                  style={styles.retakeButton}
+                  onPress={() => {
+                    // Exit edit/scan mode and clear preview to return to camera
+                    setEditing(false);
+                    setShowCropRect(false);
+                    setPreviewing(false);
+                    setPreviewUri(null);
+                    setSelectedPhotoUri(null);
+                    setLensResults(null);
+                    setLensLoading(false);
+                    setIsScanning(false);
+                  }}
+                  disabled={isUploading}
+                >
+                  <AntDesign name="close" size={22} color={"white"} />
+                </TouchableOpacity>
+              </View>
+
+              {/* Center: Scan */}
+              <View style={{ alignItems: 'center', justifyContent: 'center', backgroundColor: 'transparent' }}>
+                <TouchableOpacity
+                  style={editing ? [styles.scanButtonLarge] : [styles.scanButton]}
+                  onPress={async () => {
+                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+
+                    const imageUri = previewUri ?? selectedPhotoUri;
+                    if (!imageUri) return; // early return if null
+
+                    if (!editing) {
+                      // Enter edit mode
+                      setEditing(true);
+                      setShowCropRect(true);
+                      return;
+                    }
+
+                    try {
+                      // Confirm crop and scan (allow border to render)
+                      await new Promise((r) => setTimeout(r, 220));
+
+                      const nat = naturalImageSize;
+                      const frame = imageFrameRef.current;
+                      const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
+
+                      let cropOpts = null as any;
+
+                      if (nat && frame) {
+                        const relX = rectX.value - frame.x;
+                        const relY = rectY.value - frame.y;
+                        const scale = nat.width / frame.width;
+
+                        const originX = Math.round(relX * scale);
+                        const originY = Math.round(relY * scale);
+                        let width = Math.round(rectWidth.value * scale);
+                        let height = Math.round(rectHeight.value * scale);
+
+                        // Ensure inside nat bounds
+                        width = clamp(width, 1, Math.max(1, nat.width - originX));
+                        height = clamp(height, 1, Math.max(1, nat.height - originY));
+                        const ox = clamp(originX, 0, nat.width - 1);
+                        const oy = clamp(originY, 0, nat.height - 1);
+                        cropOpts = { originX: ox, originY: oy, width, height };
+                      } else {
+                        const ox = Math.max(0, Math.floor(rectX.value));
+                        const oy = Math.max(0, Math.floor(rectY.value));
+                        const width = Math.max(1, Math.floor(rectWidth.value));
+                        const height = Math.max(1, Math.floor(rectHeight.value));
+                        cropOpts = { originX: ox, originY: oy, width, height };
+                      }
+
+                      const cropped = await ImageManipulator.manipulateAsync(
+                        imageUri,
+                        [{ crop: cropOpts }],
+                        { compress: 1, format: ImageManipulator.SaveFormat.JPEG }
+                      );
+
+                      await scanWithSerpAPI(cropped.uri);
+                    } catch (err) {
+                      console.error("Crop or scan error:", err, { displayedImageSize, naturalImageSize, rect: { x: rectX.value, y: rectY.value, w: rectWidth.value, h: rectHeight.value } });
+                    } finally {
+                      setEditing(false);
+                      setShowCropRect(false);
+                    }
+                  }}
+                  disabled={lensLoading || isUploading}
+                >
+                  {lensLoading ? (
+                    <ActivityIndicator color={editing ? '#000' : '#fff'} />
+                  ) : (
+                    <AntDesign
+                      name="scan"
+                      size={editing ? 36 : 26}
+                      color={editing ? '#000' : '#fff'}
+                      style={{ marginRight: 0 }}
+                    />
+                  )}
+                </TouchableOpacity>
+              </View>
+
+              {/* Right: Next */}
+              <View style={{ width: 84, alignItems: 'flex-end', backgroundColor: 'transparent' }}>
+                {!editing && (
+                  <TouchableOpacity
+                    style={styles.nextButton}
+                    onPress={uploadPhoto}
+                    disabled={isUploading}
+                  >
+                    {isUploading ? (
+                      <ActivityIndicator color="#fff" />
+                    ) : (
+                      <Feather name="arrow-right" size={22} color="#fff" />
+                    )}
+                  </TouchableOpacity>
+                )}
+              </View>
+            </View>
           </View>
         </View>
       ) : (
@@ -434,15 +761,39 @@ export default function TakePhoto() {
             {!galleryVisible && (
               <>
                 {/* Capture */}
-                <TouchableOpacity onPress={takePicture} style={styles.captureButton}>
+                <TouchableOpacity
+                  onPress={async () => {
+                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+                    await takePicture();
+                  }}
+                  style={styles.captureButton}
+                >
                   <View style={styles.innerCircle} />
                 </TouchableOpacity>
 
                 {/* Toggle Gallery */}
                 <TouchableOpacity
-                  onPress={openGallery}
+                  onPress={async () => {
+                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+                    openGallery();
+                  }}
                   style={styles.toggleGalleryButton}
                 >
+                  <BlurView
+                    intensity={50}
+                    tint="dark"
+                    style={{
+                      position: 'absolute',
+                      top: 0,
+                      left: 0,
+                      width: 50,
+                      height: 50,
+                      borderRadius: 35,
+                      zIndex: -10,
+                      overflow: 'hidden'
+                    }}
+                    pointerEvents="box-none"
+                  />
                   <MaterialIcons name="photo-library" size={28} color="#fff" />
                 </TouchableOpacity>
 
@@ -508,6 +859,38 @@ export default function TakePhoto() {
         }}
         pointerEvents="box-none"
       >
+        <Modal visible={previewing} transparent animationType="fade">
+          <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.8)', justifyContent: 'center', alignItems: 'center' }}>
+            <View style={{ width: '86%', backgroundColor: '#111', borderRadius: 12, overflow: 'hidden', padding: 12 }}>
+              {cropPreviewUri ? (
+                <Image source={{ uri: cropPreviewUri }} style={{ width: '100%', height: 300, backgroundColor: '#222' }} resizeMode="contain" />
+              ) : (
+                <View style={{ height: 300, justifyContent: 'center', alignItems: 'center' }}>
+                  <ActivityIndicator color="#fff" />
+                </View>
+              )}
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 12 }}>
+                <TouchableOpacity style={{ padding: 10 }} onPress={() => setPreviewing(false)}>
+                  <Text style={{ color: '#fff' }}>Edit</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={{ padding: 10 }}
+                  onPress={async () => {
+                    if (!cropPreviewUri) return;
+                    setPreviewing(false);
+                    try {
+                      await scanWithSerpAPI(cropPreviewUri);
+                    } catch (err) {
+                      console.error('Scanning preview failed', err);
+                    }
+                  }}
+                >
+                  <Text style={{ color: '#ffde59' }}>Scan</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          </View>
+        </Modal>
         <BlurView
           intensity={50}
           tint="dark"
@@ -708,14 +1091,23 @@ const styles = StyleSheet.create({
   permissionButton: {
     marginTop: 20, padding: 10, backgroundColor: '#1e90ff', borderRadius: 5,
   },
+  bottomControlsContainer: {
+    position: 'absolute', left: 0, right: 0, bottom: 28, zIndex: 80, paddingHorizontal: 20, backgroundColor: 'transparent',
+  },
+  bottomControlsRow: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: 'transparent'
+  },
   retakeButton: {
-    padding: 10, borderRadius: 100, marginBottom: 83, opacity: 30,
+    width: 52, height: 52, borderRadius: 26, backgroundColor: 'rgba(255,255,255,0.06)', alignItems: 'center', justifyContent: 'center'
   },
   nextButton: {
-    padding: 10, backgroundColor: "rgba(106, 0, 205, 1)", borderRadius: 27, marginBottom: 90, marginLeft: 180, width: 70, height: "30%"
+    width: 50, height: 50, backgroundColor: "rgba(106, 0, 205, 1)", borderRadius: 99, alignItems: 'center', justifyContent: 'center'
   },
   scanButton: {
-    padding: 10, backgroundColor: "rgba(106, 0, 205, 1)", borderRadius: 27, marginBottom: 90, marginLeft: 0, width: 40, height: "30%"
+    width: 60, height: 60, backgroundColor: "rgba(106, 0, 205, 1)", borderRadius: 30, alignItems: 'center', justifyContent: 'center'
+  },
+  scanButtonLarge: {
+    width: 110, height: 110, borderRadius: 55, backgroundColor: '#ffde59', alignItems: 'center', justifyContent: 'center'
   },
   permissionButtonText: {
     color: '#fff', textAlign: 'center',

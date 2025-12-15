@@ -21,6 +21,8 @@ import React from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import * as Location from 'expo-location';
 import { Tables } from '@/types/types';
+import { PanResponder } from 'react-native';
+import * as ImageManipulator from 'expo-image-manipulator';
 
 const { width, height } = Dimensions.get('window');
 type PostType = Tables<'posts'>;
@@ -131,7 +133,7 @@ export default function Post() {
     'kapa', 'sense', 'echitextil', 'ladycozac', 'atelierstoica'
   ];
 
-  const excludedDomains = ['twitch', 'tiktok', 'youtube', 'reddit', 'twitter', 'instagram', 'x', 'twitter', 'pinterest','sadovodbaza'];
+  const excludedDomains = ['twitch', 'tiktok', 'youtube', 'reddit', 'twitter', 'instagram', 'x', 'twitter', 'pinterest', 'sadovodbaza'];
 
   const [showStyleSelector, setShowStyleSelector] = useState(false);
   const styleSelectorOpacity = useSharedValue(0);
@@ -157,6 +159,23 @@ export default function Post() {
   const [showLinkOptions, setShowLinkOptions] = useState(false);
   const linkOptionsOpacity = useSharedValue(0);
   const linkOptionsScale = useSharedValue(0.8);
+
+  // Crop preview states
+  const [showCropPreview, setShowCropPreview] = useState(false);
+  const [previewUri, setPreviewUri] = useState<string | null>(null);
+  const [selectedPhotoUri, setSelectedPhotoUri] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [showCropRect, setShowCropRect] = useState(false);
+  const [naturalImageSize, setNaturalImageSize] = useState({ width: 0, height: 0 });
+  const [displayedImageSize, setDisplayedImageSize] = useState({ width: 0, height: 0 });
+
+  // Crop rectangle animation values
+  const rectX = useSharedValue(50);
+  const rectY = useSharedValue(100);
+  const rectWidth = useSharedValue(300);
+  const rectHeight = useSharedValue(300);
+
+  const imageFrameRef = React.useRef<any>(null);
 
   const linkOptionsAnimatedStyle = useAnimatedStyle(() => ({
     opacity: linkOptionsOpacity.value,
@@ -190,77 +209,73 @@ export default function Post() {
     opacity: pageOpacity.value,
   }));
 
-  // Enhanced particle background
-  const ParticleBackground = () => {
-    // Move all hooks to the top level
-    const opacityValues = Array.from({ length: 12 }, () => useSharedValue(Math.random() * 0.3 + 0.1));
-    const translateYValues = Array.from({ length: 12 }, () => useSharedValue(0));
+  const rectStyle = useAnimatedStyle(() => ({
+    left: rectX.value,
+    top: rectY.value,
+    width: rectWidth.value,
+    height: rectHeight.value,
+  }));
 
-    const particles = React.useMemo(() =>
-      Array.from({ length: 12 }, (_, i) => ({
-        id: i,
-        left: Math.random() * width,
-        top: Math.random() * height,
-        size: Math.random() * 3 + 1,
-        color: ['rgba(106, 0, 205, 1)', '#EC4899', '#8B5CF6'][Math.floor(Math.random() * 3)],
-      })), []
-    );
+  const moveResponder = React.useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: () => true,
+      onPanResponderMove: (evt, gestureState) => {
+        const touchX = evt.nativeEvent.pageX;
+        const touchY = evt.nativeEvent.pageY;
 
-    React.useEffect(() => {
-      particles.forEach((particle, i) => {
-        // Floating animation
-        const floatAnimation = () => {
-          translateYValues[i].value = withRepeat(
-            withSequence(
-              withTiming(-15, { duration: 3000 + Math.random() * 2000 }),
-              withTiming(15, { duration: 3000 + Math.random() * 2000 })
-            ),
-            -1,
-            false
-          );
-        };
+        if (!imageFrameRef.current) return;
 
-        // Opacity animation
-        const opacityAnimation = () => {
-          opacityValues[i].value = withRepeat(
-            withSequence(
-              withTiming(0.4, { duration: 2500 }),
-              withTiming(0.1, { duration: 2500 })
-            ),
-            -1,
-            false
-          );
-        };
+        const frameX = imageFrameRef.current.x || 0;
+        const frameY = imageFrameRef.current.y || 0;
+        const frameWidth = imageFrameRef.current.width || 0;
+        const frameHeight = imageFrameRef.current.height || 0;
 
-        // Start animations with random delays
-        setTimeout(() => {
-          floatAnimation();
-          opacityAnimation();
-        }, Math.random() * 2000);
-      });
-    }, [particles, opacityValues, translateYValues]);
+        // Convert touch position to relative position within the image container
+        const relTouchX = touchX - frameX;
+        const relTouchY = touchY - frameY;
 
-    return (
-      <View style={StyleSheet.absoluteFill}>
-        {particles.map((particle, i) => (
-          <Animated.View
-            key={particle.id}
-            style={useAnimatedStyle(() => ({
-              position: 'absolute',
-              left: particle.left,
-              top: particle.top,
-              width: particle.size,
-              height: particle.size,
-              backgroundColor: particle.color,
-              borderRadius: particle.size / 2,
-              opacity: opacityValues[i].value,
-              transform: [{ translateY: translateYValues[i].value }],
-            }))}
-          />
-        ))}
-      </View>
-    );
-  };
+        const rectLeft = rectX.value;
+        const rectTop = rectY.value;
+        const rectRight = rectLeft + rectWidth.value;
+        const rectBottom = rectTop + rectHeight.value;
+
+        // Check if touch is near corners (resize handles)
+        const cornerSize = 30;
+        const topLeftDist = Math.sqrt((relTouchX - rectLeft) ** 2 + (relTouchY - rectTop) ** 2);
+        const topRightDist = Math.sqrt((relTouchX - rectRight) ** 2 + (relTouchY - rectTop) ** 2);
+        const bottomLeftDist = Math.sqrt((relTouchX - rectLeft) ** 2 + (relTouchY - rectBottom) ** 2);
+        const bottomRightDist = Math.sqrt((relTouchX - rectRight) ** 2 + (relTouchY - rectBottom) ** 2);
+
+        if (topLeftDist < cornerSize) {
+          // Top-left corner
+          rectX.value = Math.max(0, Math.min(relTouchX, rectRight - 50));
+          rectY.value = Math.max(0, Math.min(relTouchY, rectBottom - 50));
+          rectWidth.value = rectRight - rectX.value;
+          rectHeight.value = rectBottom - rectY.value;
+        } else if (topRightDist < cornerSize) {
+          // Top-right corner
+          rectY.value = Math.max(0, Math.min(relTouchY, rectBottom - 50));
+          rectWidth.value = Math.max(50, relTouchX - rectLeft);
+          rectHeight.value = rectBottom - rectY.value;
+        } else if (bottomLeftDist < cornerSize) {
+          // Bottom-left corner
+          rectX.value = Math.max(0, Math.min(relTouchX, rectRight - 50));
+          rectHeight.value = Math.max(50, relTouchY - rectTop);
+        } else if (bottomRightDist < cornerSize) {
+          // Bottom-right corner
+          rectWidth.value = Math.max(50, relTouchX - rectLeft);
+          rectHeight.value = Math.max(50, relTouchY - rectTop);
+        } else if (relTouchX > rectLeft && relTouchX < rectRight && relTouchY > rectTop && relTouchY < rectBottom) {
+          // Drag entire rectangle
+          const newX = relTouchX - rectWidth.value / 2;
+          const newY = relTouchY - rectHeight.value / 2;
+          rectX.value = Math.max(0, Math.min(newX, frameWidth - rectWidth.value));
+          rectY.value = Math.max(0, Math.min(newY, frameHeight - rectHeight.value));
+        }
+      },
+    })
+  ).current;
 
   const animatedImageStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: imageTranslateY.value }],
@@ -362,40 +377,61 @@ export default function Post() {
     setSearchResults([]);
   }, []);
 
-  async function handleGenerateOutfitLinks() {
-    if (!photoUri) {
-      Toast.show({ type: 'error', text1: 'No photo to scan!' });
-      return;
-    }
-
-    // Start scanning animation
-    setIsScanning(true);
-    setIsUploading(true);
-    setLensLoading(true);
-    setLensResults({});
-
-    // Animate scanning effect
-    scanOpacity.value = withTiming(1, { duration: 300 });
-    scanLineY.value = withRepeat(
-      withSequence(
-        withTiming(-200, { duration: 100, easing: Easing.out(Easing.quad) }), // Start at very top
-        withTiming(317, { duration: 1800, easing: Easing.linear }), // End at bottom 
-        withTiming(-200, { duration: 400, easing: Easing.in(Easing.quad) }) // Reset to top
-      ),
-      -1,
-      false
-    );
-
-    // Add a timestamp or random string to the filename to make it unique
-    const fileName = `photo-${Date.now()}-${Math.floor(Math.random() * 100000)}.jpg`;
-    const filePath = `${session?.user?.id || 'anon'}/${fileName}`;
-    setUploadedImagePath(filePath);
+  async function cropAndScan() {
+    if (!selectedPhotoUri) return;
 
     try {
-      // Upload to Supabase
-      const photoUriStr = Array.isArray(photoUri) ? photoUri[0] : photoUri;
-      const fileType = 'image/jpeg';
-      const fileData = await FileSystem.readAsStringAsync(photoUriStr, {
+      // Get image dimensions
+      const result = await Image.getSize(selectedPhotoUri);
+      if (!result) {
+        Toast.show({ type: 'error', text1: 'Could not get image dimensions' });
+        return;
+      }
+
+      // Calculate crop region based on animated values
+      const scaleX = naturalImageSize.width / displayedImageSize.width;
+      const scaleY = naturalImageSize.height / displayedImageSize.height;
+
+      const cropRegion = {
+        originX: Math.round(rectX.value * scaleX),
+        originY: Math.round(rectY.value * scaleY),
+        width: Math.round(rectWidth.value * scaleX),
+        height: Math.round(rectHeight.value * scaleY),
+      };
+
+      // Crop the image
+      const croppedResult = await ImageManipulator.manipulateAsync(
+        selectedPhotoUri,
+        [{ crop: cropRegion }],
+        { compress: 0.8, format: ImageManipulator.SaveFormat.JPEG }
+      );
+
+      // Close crop preview
+      setShowCropPreview(false);
+      setEditing(false);
+      setShowCropRect(false);
+
+      // Start scanning with cropped image
+      setIsScanning(true);
+      setIsUploading(true);
+      setLensLoading(true);
+      scanOpacity.value = withTiming(1, { duration: 300 });
+      scanLineY.value = withRepeat(
+        withSequence(
+          withTiming(-200, { duration: 100, easing: Easing.out(Easing.quad) }),
+          withTiming(317, { duration: 1800, easing: Easing.linear }),
+          withTiming(-200, { duration: 400, easing: Easing.in(Easing.quad) })
+        ),
+        -1,
+        false
+      );
+
+      // Upload cropped image to Supabase
+      const fileName = `photo-crop-${Date.now()}-${Math.floor(Math.random() * 100000)}.jpg`;
+      const filePath = `${session?.user?.id || 'anon'}/${fileName}`;
+      setUploadedImagePath(filePath);
+
+      const fileData = await FileSystem.readAsStringAsync(croppedResult.uri, {
         encoding: 'base64',
       });
       const byteCharacters = atob(fileData);
@@ -408,16 +444,16 @@ export default function Post() {
       const { data: uploadData, error: uploadError } = await supabase.storage
         .from('images')
         .upload(filePath, byteArray, {
-          contentType: fileType,
+          contentType: 'image/jpeg',
           upsert: true,
         });
 
       if (uploadError) {
-        Toast.show({ type: 'error', text1: 'Supabase upload error!' });
-        setIsUploading(false);
-        setLensLoading(false);
+        Toast.show({ type: 'error', text1: 'Upload error!' });
         setIsScanning(false);
         scanOpacity.value = withTiming(0, { duration: 300 });
+        setIsUploading(false);
+        setLensLoading(false);
         return;
       }
 
@@ -428,65 +464,53 @@ export default function Post() {
 
       if (!publicUrlData?.publicUrl) {
         Toast.show({ type: 'error', text1: 'Could not get image URL!' });
-        setIsUploading(false);
-        setLensLoading(false);
         setIsScanning(false);
         scanOpacity.value = withTiming(0, { duration: 300 });
+        setIsUploading(false);
+        setLensLoading(false);
         return;
       }
 
       // Scan with SerpAPI
-      const response = await fetch(
-        `https://serpapi.com/search.json?engine=google_lens&url=${encodeURIComponent(publicUrlData.publicUrl)}&api_key=9b23eaba9b04a0dc64a7f10e8710b0605273d058e5ebdb48d7a51274583ceaf1`
-      );
-      const data = await response.json();
+      await scanWithSerpAPI(publicUrlData.publicUrl);
 
-      // Filter and limit results
-      const allResults = [
-        ...(data.related_content || []),
-        ...(data.visual_matches || [])
-      ];
-      const filtered = allResults.filter((item: any) => {
-        const link = (item.link || '').toLowerCase();
-        return (
-          allowedRetailers.some(retailer => link.includes(retailer)) &&
-          !excludedDomains.some(domain => link.includes(domain))
-        );
-      }).slice(0, 4);
-
-      const seenKinds = new Set<string>();
-      const uniqueResults: any[] = [];
-      filtered.forEach(item => {
-        const kind = (
-          item.title ||
-          item.query ||
-          item.displayName ||
-          ''
-        ).toLowerCase().match(/(dress|shirt|top|pants|jeans|skirt|jacket|coat|shoe|sneaker|boot|bag|hat|shorts|suit|blazer|sweater|hoodie|t-shirt|cardigan|sock|scarf|accessory)/);
-
-        const kindKey = kind ? kind[0] : (item.title || item.query || item.displayName || '').slice(0, 20).toLowerCase();
-
-        if (!seenKinds.has(kindKey)) {
-          seenKinds.add(kindKey);
-          uniqueResults.push(item);
-        }
-      });
-
-      // Stop scanning animation and show results
       setTimeout(() => {
         setIsScanning(false);
         scanOpacity.value = withTiming(0, { duration: 300 });
-        setLensResults({ variants: uniqueResults.slice(0, 4) });
-      }, 2000); // Let scanning animation run for 2 seconds
-
-    } catch (err) {
-      Toast.show({ type: 'error', text1: 'Scan error!' });
-      setLensResults({});
+        // Go to post options screen (public or outfit clash)
+        setShowPostOptions(true);
+        postOptionsOpacity.value = withTiming(1, { duration: 600 });
+        postOptionsScale.value = withTiming(1, { duration: 600, easing: Easing.out(Easing.back(1.2)) });
+      }, 2000);
+    } catch (error) {
+      console.error('Crop/scan error:', error);
+      Toast.show({ type: 'error', text1: 'Error processing image' });
       setIsScanning(false);
       scanOpacity.value = withTiming(0, { duration: 300 });
+      setIsUploading(false);
+      setLensLoading(false);
     }
-    setIsUploading(false);
-    setLensLoading(false);
+  }
+
+  async function handleGenerateOutfitLinks() {
+    if (!photoUri) {
+      Toast.show({ type: 'error', text1: 'No photo to scan!' });
+      return;
+    }
+
+    // Open crop preview instead of directly scanning
+    const photoUriStr = Array.isArray(photoUri) ? photoUri[0] : photoUri;
+    setPreviewUri(photoUriStr);
+    setSelectedPhotoUri(photoUriStr);
+    setShowCropPreview(true);
+    setEditing(true);
+    setShowCropRect(true);
+
+    // Reset crop rect to default position
+    rectX.value = 50;
+    rectY.value = 100;
+    rectWidth.value = 300;
+    rectHeight.value = 300;
   }
 
   type OutfitPart = {
@@ -1419,6 +1443,102 @@ export default function Post() {
             </Animated.View>
           )}
 
+          {/* Crop Preview Modal */}
+          {showCropPreview && (
+            <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0, 0, 0, 0.95)', zIndex: 999, justifyContent: 'center', alignItems: 'center' }]}>
+              <BlurView intensity={90} tint="dark" style={StyleSheet.absoluteFill} />
+
+              <View style={{ flex: 1, width: '100%', justifyContent: 'center', alignItems: 'center', padding: 0 }}>
+                <Text style={{ color: 'white', fontSize: 18, fontWeight: 'bold', marginBottom: 20 }}>Select the outfit part to scan</Text>
+
+                {/* Image Container */}
+                <View
+                  onLayout={(e) => {
+                    imageFrameRef.current = e.nativeEvent.layout;
+                  }}
+                  {...moveResponder.panHandlers}
+                  style={{ width: '100%', height: 400, backgroundColor: 'black', borderRadius: 12, overflow: 'hidden', position: 'relative' }}
+                >
+                  <Image
+                    source={{ uri: previewUri || '' }}
+                    style={{ width: '100%', height: '100%' }}
+                    resizeMode="contain"
+                    onLoad={(e) => {
+                      setNaturalImageSize({
+                        width: e.nativeEvent.source.width,
+                        height: e.nativeEvent.source.height,
+                      });
+                    }}
+                    onLayout={(e) => {
+                      setDisplayedImageSize({
+                        width: e.nativeEvent.layout.width,
+                        height: e.nativeEvent.layout.height,
+                      });
+                    }}
+                  />
+
+                  {/* Crop Rectangle */}
+                  {showCropRect && editing && (
+                    <Animated.View
+                      style={[
+                        rectStyle,
+                        {
+                          position: 'absolute',
+                          borderWidth: 2,
+                          borderColor: '#ffff00',
+                        },
+                      ]}
+                    >
+                      {/* Corner handles */}
+                      <View style={{ position: 'absolute', width: 20, height: 20, backgroundColor: '#ffff00', top: -10, left: -10, borderRadius: 10 }} />
+                      <View style={{ position: 'absolute', width: 20, height: 20, backgroundColor: '#ffff00', top: -10, right: -10, borderRadius: 10 }} />
+                      <View style={{ position: 'absolute', width: 20, height: 20, backgroundColor: '#ffff00', bottom: -10, left: -10, borderRadius: 10 }} />
+                      <View style={{ position: 'absolute', width: 20, height: 20, backgroundColor: '#ffff00', bottom: -10, right: -10, borderRadius: 10 }} />
+                    </Animated.View>
+                  )}
+                </View>
+
+                {/* Action Buttons */}
+                <View style={{ flexDirection: 'row', marginTop: 30, gap: 12, width: '100%' }}>
+                  <TouchableOpacity
+                    style={{ flex: 1 }}
+                    onPress={() => {
+                      setShowCropPreview(false);
+                      setEditing(false);
+                      setShowCropRect(false);
+                    }}
+                    activeOpacity={0.8}
+                  >
+                    <LinearGradient
+                      colors={['rgba(75, 85, 99, 1)', 'rgba(55, 65, 81, 1)']}
+                      style={{ padding: 15, borderRadius: 12, alignItems: 'center' }}
+                    >
+                      <Text style={{ color: 'white', fontWeight: 'bold', fontSize: 16 }}>Close</Text>
+                    </LinearGradient>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    style={{ flex: 1 }}
+                    onPress={cropAndScan}
+                    disabled={isScanning || isUploading}
+                    activeOpacity={0.8}
+                  >
+                    <LinearGradient
+                      colors={isScanning || isUploading ? ['#666', '#888'] : ['rgba(106, 0, 205, 1)', 'rgba(106, 0, 205, 0.8)']}
+                      style={{ padding: 15, borderRadius: 12, alignItems: 'center' }}
+                    >
+                      {isScanning || isUploading ? (
+                        <ActivityIndicator color="white" size="small" />
+                      ) : (
+                        <Text style={{ color: 'white', fontWeight: 'bold', fontSize: 16 }}>Crop & Scan</Text>
+                      )}
+                    </LinearGradient>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            </View>
+          )}
+
           {/* Link Options Step */}
           {showLinkOptions && !isScanning && !lensResults.variants?.length && (
             <Animated.View style={[styles.introCaptionStepContainer, linkOptionsAnimatedStyle]}>
@@ -1491,7 +1611,7 @@ export default function Post() {
                 <Text style={styles.skipButtonText}>Skip for now</Text>
               </TouchableOpacity> */}
               <Text style={{
-                color: '#fff',        
+                color: '#fff',
                 fontSize: 14,
                 fontStyle: 'italic',
                 marginVertical: 8,
