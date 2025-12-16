@@ -23,6 +23,8 @@ import * as Location from 'expo-location';
 import { Tables } from '@/types/types';
 import { PanResponder } from 'react-native';
 import * as ImageManipulator from 'expo-image-manipulator';
+import { cancelAnimation } from 'react-native-reanimated';
+
 
 const { width, height } = Dimensions.get('window');
 type PostType = Tables<'posts'>;
@@ -135,6 +137,10 @@ export default function Post() {
 
   const excludedDomains = ['twitch', 'tiktok', 'youtube', 'reddit', 'twitter', 'instagram', 'x', 'twitter', 'pinterest', 'sadovodbaza'];
 
+
+  const normalize = (value: string) =>
+    value.toLowerCase().replace(/[^a-z0-9]/g, '');
+
   const [showStyleSelector, setShowStyleSelector] = useState(false);
   const styleSelectorOpacity = useSharedValue(0);
   const styleSelectorScale = useSharedValue(0.8);
@@ -216,66 +222,131 @@ export default function Post() {
     height: rectHeight.value,
   }));
 
+  const dragOffsetX = React.useRef(0);
+  const dragOffsetY = React.useRef(0);
+
+
   const moveResponder = React.useRef(
     PanResponder.create({
       onStartShouldSetPanResponder: () => true,
       onMoveShouldSetPanResponder: () => true,
-      onPanResponderMove: (evt, gestureState) => {
-        const touchX = evt.nativeEvent.pageX;
-        const touchY = evt.nativeEvent.pageY;
 
+      onPanResponderGrant: (evt) => {
         if (!imageFrameRef.current) return;
 
-        const frameX = imageFrameRef.current.x || 0;
-        const frameY = imageFrameRef.current.y || 0;
-        const frameWidth = imageFrameRef.current.width || 0;
-        const frameHeight = imageFrameRef.current.height || 0;
+        const { pageX, pageY } = evt.nativeEvent;
+        const { x = 0, y = 0 } = imageFrameRef.current;
 
-        // Convert touch position to relative position within the image container
-        const relTouchX = touchX - frameX;
-        const relTouchY = touchY - frameY;
+        dragOffsetX.current = pageX - x - rectX.value;
+        dragOffsetY.current = pageY - y - rectY.value;
+      },
 
-        const rectLeft = rectX.value;
-        const rectTop = rectY.value;
-        const rectRight = rectLeft + rectWidth.value;
-        const rectBottom = rectTop + rectHeight.value;
+      onPanResponderMove: (evt) => {
+        if (!imageFrameRef.current) return;
 
-        // Check if touch is near corners (resize handles)
+        const { pageX, pageY } = evt.nativeEvent;
+        const frame = imageFrameRef.current;
+
+        const frameX = frame.x || 0;
+        const frameY = frame.y || 0;
+        const frameW = frame.width || 0;
+        const frameH = frame.height || 0;
+
+        const touchX = pageX - frameX;
+        const touchY = pageY - frameY;
+
+        const minSize = 50;
         const cornerSize = 30;
-        const topLeftDist = Math.sqrt((relTouchX - rectLeft) ** 2 + (relTouchY - rectTop) ** 2);
-        const topRightDist = Math.sqrt((relTouchX - rectRight) ** 2 + (relTouchY - rectTop) ** 2);
-        const bottomLeftDist = Math.sqrt((relTouchX - rectLeft) ** 2 + (relTouchY - rectBottom) ** 2);
-        const bottomRightDist = Math.sqrt((relTouchX - rectRight) ** 2 + (relTouchY - rectBottom) ** 2);
 
-        if (topLeftDist < cornerSize) {
-          // Top-left corner
-          rectX.value = Math.max(0, Math.min(relTouchX, rectRight - 50));
-          rectY.value = Math.max(0, Math.min(relTouchY, rectBottom - 50));
-          rectWidth.value = rectRight - rectX.value;
-          rectHeight.value = rectBottom - rectY.value;
-        } else if (topRightDist < cornerSize) {
-          // Top-right corner
-          rectY.value = Math.max(0, Math.min(relTouchY, rectBottom - 50));
-          rectWidth.value = Math.max(50, relTouchX - rectLeft);
-          rectHeight.value = rectBottom - rectY.value;
-        } else if (bottomLeftDist < cornerSize) {
-          // Bottom-left corner
-          rectX.value = Math.max(0, Math.min(relTouchX, rectRight - 50));
-          rectHeight.value = Math.max(50, relTouchY - rectTop);
-        } else if (bottomRightDist < cornerSize) {
-          // Bottom-right corner
-          rectWidth.value = Math.max(50, relTouchX - rectLeft);
-          rectHeight.value = Math.max(50, relTouchY - rectTop);
-        } else if (relTouchX > rectLeft && relTouchX < rectRight && relTouchY > rectTop && relTouchY < rectBottom) {
-          // Drag entire rectangle
-          const newX = relTouchX - rectWidth.value / 2;
-          const newY = relTouchY - rectHeight.value / 2;
-          rectX.value = Math.max(0, Math.min(newX, frameWidth - rectWidth.value));
-          rectY.value = Math.max(0, Math.min(newY, frameHeight - rectHeight.value));
+        const left = rectX.value;
+        const top = rectY.value;
+        const right = left + rectWidth.value;
+        const bottom = top + rectHeight.value;
+
+        const distTL = Math.hypot(touchX - left, touchY - top);
+        const distTR = Math.hypot(touchX - right, touchY - top);
+        const distBL = Math.hypot(touchX - left, touchY - bottom);
+        const distBR = Math.hypot(touchX - right, touchY - bottom);
+
+        /* ─────────────── Resize ─────────────── */
+
+        // Top-Left
+        if (distTL < cornerSize) {
+          const newLeft = Math.max(0, Math.min(touchX, right - minSize));
+          const newTop = Math.max(0, Math.min(touchY, bottom - minSize));
+
+          rectX.value = newLeft;
+          rectY.value = newTop;
+          rectWidth.value = right - newLeft;
+          rectHeight.value = bottom - newTop;
+          return;
+        }
+
+        // Top-Right
+        if (distTR < cornerSize) {
+          const newTop = Math.max(0, Math.min(touchY, bottom - minSize));
+          const newWidth = Math.min(
+            Math.max(minSize, touchX - left),
+            frameW - left
+          );
+
+          rectY.value = newTop;
+          rectWidth.value = newWidth;
+          rectHeight.value = bottom - newTop;
+          return;
+        }
+
+        // Bottom-Left
+        if (distBL < cornerSize) {
+          const newLeft = Math.max(0, Math.min(touchX, right - minSize));
+          const newHeight = Math.min(
+            Math.max(minSize, touchY - top),
+            frameH - top
+          );
+
+          rectX.value = newLeft;
+          rectWidth.value = right - newLeft;
+          rectHeight.value = newHeight;
+          return;
+        }
+
+        // Bottom-Right
+        if (distBR < cornerSize) {
+          rectWidth.value = Math.min(
+            Math.max(minSize, touchX - left),
+            frameW - left
+          );
+          rectHeight.value = Math.min(
+            Math.max(minSize, touchY - top),
+            frameH - top
+          );
+          return;
+        }
+
+        /* ─────────────── Drag ─────────────── */
+
+        if (
+          touchX > left &&
+          touchX < right &&
+          touchY > top &&
+          touchY < bottom
+        ) {
+          const newX = touchX - dragOffsetX.current;
+          const newY = touchY - dragOffsetY.current;
+
+          rectX.value = Math.max(
+            0,
+            Math.min(newX, frameW - rectWidth.value)
+          );
+          rectY.value = Math.max(
+            0,
+            Math.min(newY, frameH - rectHeight.value)
+          );
         }
       },
     })
   ).current;
+
 
   const animatedImageStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: imageTranslateY.value }],
@@ -349,21 +420,54 @@ export default function Post() {
     setSearchLoading(false);
   }
 
+  function isAllowedRetailer(item: any): boolean {
+    const haystack = normalize(
+      `${item.link || ''} ${item.source || ''} ${item.title || ''}`
+    );
+
+    //Block excluded domains
+    for (const bad of excludedDomains) {
+      if (haystack.includes(normalize(bad))) return false;
+    }
+
+    //Allow only known retailers
+    return allowedRetailers.some(retailer =>
+      haystack.includes(normalize(retailer))
+    );
+  }
+
   async function scanWithSerpAPI(url: string) {
-    if (!url.trim()) return;
+    if (!url?.trim()) {
+      console.log('[SCAN] ❌ Empty URL');
+      return;
+    }
     setLensLoading(true);
-    setLensResults({});
+
     try {
       const response = await fetch(
-        `https://serpapi.com/search.json?engine=google_lens&url=${encodeURIComponent(url)}&api_key=9b23eaba9b04a0dc64a7f10e8710b0605273d058e5ebdb48d7a51274583ceaf1`
+        `https://serpapi.com/search.json?engine=google_lens&url=${encodeURIComponent(
+          url
+        )}&api_key=9b23eaba9b04a0dc64a7f10e8710b0605273d058e5ebdb48d7a51274583ceaf1`
       );
+
       const data = await response.json();
-      setLensResults(data);
+
+      const rawVariants =
+        data?.visual_matches ||
+        data?.shopping_results ||
+        [];
+
+      const filteredVariants = rawVariants.filter(isAllowedRetailer);
+
+      setLensResults({ variants: filteredVariants });
     } catch (err) {
-      console.error('SerpAPI error:', err);
-      setLensResults({});
+      console.error('[SCAN] 💥 SerpAPI error:', err);
+
+      // Always set a safe fallback shape
+      setLensResults({ variants: [] });
+    } finally {
+      setLensLoading(false);
     }
-    setLensLoading(false);
   }
 
   useEffect(() => {
@@ -381,16 +485,17 @@ export default function Post() {
     if (!selectedPhotoUri) return;
 
     try {
-      // Get image dimensions
-      const result = await Image.getSize(selectedPhotoUri);
-      if (!result) {
-        Toast.show({ type: 'error', text1: 'Could not get image dimensions' });
-        return;
-      }
+      const { width, height } = await new Promise<{ width: number; height: number }>((resolve, reject) => {
+        Image.getSize(
+          selectedPhotoUri,
+          (w, h) => resolve({ width: w, height: h }), // success callback
+          (err) => reject(err) // failure callback
+        );
+      });
 
-      // Calculate crop region based on animated values
-      const scaleX = naturalImageSize.width / displayedImageSize.width;
-      const scaleY = naturalImageSize.height / displayedImageSize.height;
+
+      const scaleX = width / displayedImageSize.width;
+      const scaleY = height / displayedImageSize.height;
 
       const cropRegion = {
         originX: Math.round(rectX.value * scaleX),
@@ -399,98 +504,75 @@ export default function Post() {
         height: Math.round(rectHeight.value * scaleY),
       };
 
-      // Crop the image
-      const croppedResult = await ImageManipulator.manipulateAsync(
+      const cropped = await ImageManipulator.manipulateAsync(
         selectedPhotoUri,
         [{ crop: cropRegion }],
         { compress: 0.8, format: ImageManipulator.SaveFormat.JPEG }
       );
 
-      // Close crop preview
       setShowCropPreview(false);
       setEditing(false);
       setShowCropRect(false);
 
-      // Start scanning with cropped image
       setIsScanning(true);
       setIsUploading(true);
-      setLensLoading(true);
+      setShowLinkOptions(false);
+      setLensResults({ variants: [] });
+
+      // Start scan animation
       scanOpacity.value = withTiming(1, { duration: 300 });
       scanLineY.value = withRepeat(
         withSequence(
-          withTiming(-200, { duration: 100, easing: Easing.out(Easing.quad) }),
-          withTiming(317, { duration: 1800, easing: Easing.linear }),
-          withTiming(-200, { duration: 400, easing: Easing.in(Easing.quad) })
+          withTiming(-200, { duration: 100 }),
+          withTiming(317, { duration: 1800 }),
+          withTiming(-200, { duration: 400 })
         ),
         -1,
         false
       );
 
-      // Upload cropped image to Supabase
-      const fileName = `photo-crop-${Date.now()}-${Math.floor(Math.random() * 100000)}.jpg`;
-      const filePath = `${session?.user?.id || 'anon'}/${fileName}`;
-      setUploadedImagePath(filePath);
+      // Upload to Supabase
+      const fileName = `crop-${Date.now()}.jpg`;
+      const filePath = `${session?.user?.id ?? 'anon'}/${fileName}`;
 
-      const fileData = await FileSystem.readAsStringAsync(croppedResult.uri, {
-        encoding: 'base64',
+      const base64 = await FileSystem.readAsStringAsync(cropped.uri, { encoding: 'base64' });
+      const bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
+
+      const { error } = await supabase.storage.from('images').upload(filePath, bytes, {
+        contentType: 'image/jpeg',
+        upsert: true,
       });
-      const byteCharacters = atob(fileData);
-      const byteNumbers = new Array(byteCharacters.length);
-      for (let i = 0; i < byteCharacters.length; i++) {
-        byteNumbers[i] = byteCharacters.charCodeAt(i);
-      }
-      const byteArray = new Uint8Array(byteNumbers);
+      if (error) throw error;
 
-      const { data: uploadData, error: uploadError } = await supabase.storage
-        .from('images')
-        .upload(filePath, byteArray, {
-          contentType: 'image/jpeg',
-          upsert: true,
-        });
-
-      if (uploadError) {
-        Toast.show({ type: 'error', text1: 'Upload error!' });
-        setIsScanning(false);
-        scanOpacity.value = withTiming(0, { duration: 300 });
-        setIsUploading(false);
-        setLensLoading(false);
-        return;
-      }
-
-      const { data: publicUrlData } = supabase
-        .storage
-        .from('images')
-        .getPublicUrl(filePath);
-
-      if (!publicUrlData?.publicUrl) {
-        Toast.show({ type: 'error', text1: 'Could not get image URL!' });
-        setIsScanning(false);
-        scanOpacity.value = withTiming(0, { duration: 300 });
-        setIsUploading(false);
-        setLensLoading(false);
-        return;
-      }
+      const { data } = supabase.storage.from('images').getPublicUrl(filePath);
+      if (!data?.publicUrl) throw new Error('Public URL failed');
 
       // Scan with SerpAPI
-      await scanWithSerpAPI(publicUrlData.publicUrl);
+      await scanWithSerpAPI(data.publicUrl);
 
-      setTimeout(() => {
-        setIsScanning(false);
-        scanOpacity.value = withTiming(0, { duration: 300 });
-        // Go to post options screen (public or outfit clash)
-        setShowPostOptions(true);
-        postOptionsOpacity.value = withTiming(1, { duration: 600 });
-        postOptionsScale.value = withTiming(1, { duration: 600, easing: Easing.out(Easing.back(1.2)) });
-      }, 2000);
-    } catch (error) {
-      console.error('Crop/scan error:', error);
-      Toast.show({ type: 'error', text1: 'Error processing image' });
-      setIsScanning(false);
+      // Stop animation + finalize UI
+      cancelAnimation(scanLineY);
       scanOpacity.value = withTiming(0, { duration: 300 });
+
+      setIsScanning(false);
+      setIsUploading(false);
+      setShowLinkOptions(true);
+
+    } catch (err) {
+      console.error('Crop/Scan error:', err);
+
+      cancelAnimation(scanLineY);
+      scanOpacity.value = withTiming(0, { duration: 300 });
+
+      setIsScanning(false);
       setIsUploading(false);
       setLensLoading(false);
+
+      Toast.show({ type: 'error', text1: 'Failed to scan image' });
     }
   }
+
+
 
   async function handleGenerateOutfitLinks() {
     if (!photoUri) {
@@ -1116,7 +1198,7 @@ export default function Post() {
           )}
 
           {/* Cool Style Selector */}
-          {showStyleSelector && !showCaption && (
+          {showStyleSelector && !showCaption && !isScanning &&(
             <Animated.View style={[styles.introStyleContainer, styleSelectorAnimatedStyle]}>
               <Text style={styles.introStyleTitle}>Pick your style</Text>
               <ScrollView
@@ -1194,7 +1276,7 @@ export default function Post() {
           )}
 
           {/* Caption Input Step */}
-          {showCaption && !showLinkOptions && (
+          {showCaption && !showLinkOptions && !isScanning &&(
             <Animated.View style={[styles.introCaptionStepContainer, captionAnimatedStyle]}>
               <Text style={styles.introStyleTitle}>What's on your mind?</Text>
 
@@ -1242,7 +1324,7 @@ export default function Post() {
           )}
 
           {/* Location Selector Step */}
-          {showLocationSelector && !showLinkOptions && (
+          {showLocationSelector && !showLinkOptions && !isScanning &&(
             <Animated.View style={[styles.introCaptionStepContainer2, locationAnimatedStyle]}>
               <Text style={styles.introStyleTitle}>📍 Add Location</Text>
 
@@ -1311,7 +1393,7 @@ export default function Post() {
                 </BlurView>
 
                 {/* Autocomplete Suggestions */}
-                {showLocationSuggestions && locationSuggestions.length > 0 && (
+                {showLocationSuggestions && locationSuggestions.length > 0 && !isScanning &&(
                   <BlurView intensity={30} tint="dark" style={styles.locationSuggestionsContainer}>
                     <ScrollView
                       style={styles.locationSuggestionsScroll}
@@ -1347,7 +1429,7 @@ export default function Post() {
               </View>
 
               {/* Selected Location Display - Enhanced */}
-              {selectedLocation && (
+              {selectedLocation && !isScanning &&(
                 <BlurView intensity={10} tint="dark" style={styles.selectedLocationContainer}>
                   <View style={styles.selectedLocationContent}>
                     <Ionicons name="location" size={20} color="rgba(106, 0, 205, 1)" />
@@ -1421,7 +1503,7 @@ export default function Post() {
                     </TouchableOpacity>
                   </View>
 
-                  {/* Skip Button */}
+                  {/* Skip Button
                   <TouchableOpacity
                     style={styles.skipButton}
                     onPress={() => {
@@ -1437,7 +1519,7 @@ export default function Post() {
                     activeOpacity={0.8}
                   >
                     <Text style={styles.skipButtonText}>Skip location</Text>
-                  </TouchableOpacity>
+                  </TouchableOpacity> */}
                 </>
               )}
             </Animated.View>
@@ -1485,15 +1567,16 @@ export default function Post() {
                         {
                           position: 'absolute',
                           borderWidth: 2,
-                          borderColor: '#ffff00',
+                          borderColor: '#ffde59',
+                          backgroundColor: 'rgba(0,0,0,0.2)',
                         },
                       ]}
                     >
                       {/* Corner handles */}
-                      <View style={{ position: 'absolute', width: 20, height: 20, backgroundColor: '#ffff00', top: -10, left: -10, borderRadius: 10 }} />
-                      <View style={{ position: 'absolute', width: 20, height: 20, backgroundColor: '#ffff00', top: -10, right: -10, borderRadius: 10 }} />
-                      <View style={{ position: 'absolute', width: 20, height: 20, backgroundColor: '#ffff00', bottom: -10, left: -10, borderRadius: 10 }} />
-                      <View style={{ position: 'absolute', width: 20, height: 20, backgroundColor: '#ffff00', bottom: -10, right: -10, borderRadius: 10 }} />
+                      <View style={{ position: 'absolute', width: 20, height: 20, backgroundColor: '#ffde59', top: -10, left: -10, borderRadius: 10 }} />
+                      <View style={{ position: 'absolute', width: 20, height: 20, backgroundColor: '#ffde59', top: -10, right: -10, borderRadius: 10 }} />
+                      <View style={{ position: 'absolute', width: 20, height: 20, backgroundColor: '#ffde59', bottom: -10, left: -10, borderRadius: 10 }} />
+                      <View style={{ position: 'absolute', width: 20, height: 20, backgroundColor: '#ffde59', bottom: -10, right: -10, borderRadius: 10 }} />
                     </Animated.View>
                   )}
                 </View>
@@ -1530,7 +1613,7 @@ export default function Post() {
                       {isScanning || isUploading ? (
                         <ActivityIndicator color="white" size="small" />
                       ) : (
-                        <Text style={{ color: 'white', fontWeight: 'bold', fontSize: 16 }}>Crop & Scan</Text>
+                        <Text style={{ color: 'white', fontWeight: 'bold', fontSize: 16 }}>Scan</Text>
                       )}
                     </LinearGradient>
                   </TouchableOpacity>
@@ -1551,6 +1634,7 @@ export default function Post() {
                   onPress={() => {
                     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
                     handleGenerateOutfitLinks();
+                    setShowLinkOptions(false);
                   }}
                   activeOpacity={0.8}
                 >
@@ -1864,139 +1948,142 @@ export default function Post() {
           )}
 
           {/* Results in Intro */}
-          {!isScanning && lensResults.variants?.length > 0 && showLinkOptions && (
-            <View style={styles.introResultsContainer}>
-              <Text style={styles.introStyleTitle3}> Found Products</Text>
+          {!isScanning &&
+            showLinkOptions &&
+            Array.isArray(lensResults.variants) &&
+            lensResults.variants.length > 0 && (
+              <View style={styles.introResultsContainer}>
+                <Text style={styles.introStyleTitle3}> Found Products</Text>
 
-              <ScrollView style={styles.resultsScrollView} contentContainerStyle={styles.resultsContainer}>
-                {lensResults.variants.map((item: any, idx: number) => {
-                  const productId = item.link || `product-${idx}`;
-                  const isSelected = selectedProducts.has(productId);
+                <ScrollView style={styles.resultsScrollView} contentContainerStyle={styles.resultsContainer}>
+                  {lensResults.variants.map((item: any, idx: number) => {
+                    const productId = item.link || `product-${idx}`;
+                    const isSelected = selectedProducts.has(productId);
 
-                  return (
-                    <TouchableOpacity
-                      key={idx}
-                      style={styles.introResultItem}
-                      onPress={() => {
-                        // Add haptic feedback
-                        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+                    return (
+                      <TouchableOpacity
+                        key={idx}
+                        style={styles.introResultItem}
+                        onPress={() => {
+                          // Add haptic feedback
+                          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
 
-                        // Update selected products
-                        setSelectedProducts(prev => {
-                          const newSet = new Set(prev);
-                          if (newSet.has(productId)) {
-                            newSet.delete(productId);
-                          } else {
-                            newSet.add(productId);
-                          }
-                          return newSet;
-                        });
+                          // Update selected products
+                          setSelectedProducts(prev => {
+                            const newSet = new Set(prev);
+                            if (newSet.has(productId)) {
+                              newSet.delete(productId);
+                            } else {
+                              newSet.add(productId);
+                            }
+                            return newSet;
+                          });
 
-                        // Add to links
-                        setLinks(prev =>
-                          insertLinkToInputs(
-                            prev,
-                            item.link || '',
-                            item.title || item.query || item.displayName || 'View Product',
-                            item.thumbnail || ''
-                          )
-                        );
+                          // Add to links
+                          setLinks(prev =>
+                            insertLinkToInputs(
+                              prev,
+                              item.link || '',
+                              item.title || item.query || item.displayName || 'View Product',
+                              item.thumbnail || ''
+                            )
+                          );
 
-                        Toast.show({
-                          type: 'success',
-                          text1: isSelected ? 'Product removed!' : 'Product selected!',
-                          text2: item.title || item.query || item.displayName || 'View Product',
-                        });
-                      }}
-                      activeOpacity={0.8}
-                    >
-                      <BlurView intensity={0} tint="dark" style={[
-                        styles.introResultContent,
-                        { borderColor: isSelected ? 'rgba(106, 0, 205, 1)' : 'rgba(255,255,255,0.1)' }
-                      ]}>
-                        {item.thumbnail && (
-                          <Image
-                            source={{ uri: item.thumbnail }}
-                            style={styles.introResultImage}
+                          Toast.show({
+                            type: 'success',
+                            text1: isSelected ? 'Product removed!' : 'Product selected!',
+                            text2: item.title || item.query || item.displayName || 'View Product',
+                          });
+                        }}
+                        activeOpacity={0.8}
+                      >
+                        <BlurView intensity={0} tint="dark" style={[
+                          styles.introResultContent,
+                          { borderColor: isSelected ? 'rgba(106, 0, 205, 1)' : 'rgba(255,255,255,0.1)' }
+                        ]}>
+                          {item.thumbnail && (
+                            <Image
+                              source={{ uri: item.thumbnail }}
+                              style={styles.introResultImage}
+                            />
+                          )}
+                          <View style={styles.introResultText}>
+                            <Text style={styles.introResultTitle} numberOfLines={2}>
+                              {(item.title || item.query || item.displayName || 'View Product').slice(0, 40)}
+                            </Text>
+                            {item.source && (
+                              <Text style={styles.introResultSource}>
+                                {item.source}
+                              </Text>
+                            )}
+                            {item.price && (
+                              <Text style={styles.introResultPrice}>
+                                {typeof item.price === 'string' ? item.price : item.price?.value}
+                              </Text>
+                            )}
+                          </View>
+
+                          {/* Dynamic icon based on selection */}
+                          <Ionicons
+                            name={isSelected ? "checkmark-circle" : "add-circle"}
+                            size={24}
+                            color={isSelected ? "rgba(106, 0, 205, 1)" : "rgba(255,255,255,0.5)"}
                           />
-                        )}
-                        <View style={styles.introResultText}>
-                          <Text style={styles.introResultTitle} numberOfLines={2}>
-                            {(item.title || item.query || item.displayName || 'View Product').slice(0, 40)}
-                          </Text>
-                          {item.source && (
-                            <Text style={styles.introResultSource}>
-                              {item.source}
-                            </Text>
-                          )}
-                          {item.price && (
-                            <Text style={styles.introResultPrice}>
-                              {typeof item.price === 'string' ? item.price : item.price?.value}
-                            </Text>
-                          )}
-                        </View>
+                        </BlurView>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </ScrollView>
 
-                        {/* Dynamic icon based on selection */}
-                        <Ionicons
-                          name={isSelected ? "checkmark-circle" : "add-circle"}
-                          size={24}
-                          color={isSelected ? "rgba(106, 0, 205, 1)" : "rgba(255,255,255,0.5)"}
-                        />
-                      </BlurView>
-                    </TouchableOpacity>
-                  );
-                })}
-              </ScrollView>
-
-              {/* Action Buttons */}
-              <View style={styles.postScanActions}>
-                {/* Manual Search Button */}
-                <TouchableOpacity
-                  style={[styles.linkOptionCard, { marginBottom: 15 }]}
-                  onPress={() => {
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-                    // Show manual search in intro
-                    setShowManualSearch(true);
-                    manualSearchOpacity.value = withTiming(1, { duration: 600 });
-                    manualSearchScale.value = withTiming(1, { duration: 600, easing: Easing.out(Easing.back(1.2)) });
-                  }}
-                  activeOpacity={0.8}
-                >
-                  <LinearGradient
-                    colors={['rgba(16, 185, 129, 1)', 'rgba(5, 150, 105, 1)']}
-                    style={[styles.linkOptionGradient, { padding: 12, minHeight: 65 }]} // Reduced height as requested
+                {/* Action Buttons */}
+                <View style={styles.postScanActions}>
+                  {/* Manual Search Button */}
+                  <TouchableOpacity
+                    style={[styles.linkOptionCard, { marginBottom: 15 }]}
+                    onPress={() => {
+                      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+                      // Show manual search in intro
+                      setShowManualSearch(true);
+                      manualSearchOpacity.value = withTiming(1, { duration: 600 });
+                      manualSearchScale.value = withTiming(1, { duration: 600, easing: Easing.out(Easing.back(1.2)) });
+                    }}
+                    activeOpacity={0.8}
                   >
-                    <View style={[styles.linkOptionIcon, { marginBottom: 8 }]}>
-                      <Ionicons name="search" size={24} color="white" />
-                    </View>
-                    <Text style={[styles.linkOptionTitle, { fontSize: 16, marginBottom: 4 }]}>Add More Manually</Text>
-                    <Text style={[styles.linkOptionSubtitle, { fontSize: 12 }]}>Search for additional products</Text>
-                  </LinearGradient>
-                </TouchableOpacity>
+                    <LinearGradient
+                      colors={['rgba(16, 185, 129, 1)', 'rgba(5, 150, 105, 1)']}
+                      style={[styles.linkOptionGradient, { padding: 12, minHeight: 65 }]} // Reduced height as requested
+                    >
+                      <View style={[styles.linkOptionIcon, { marginBottom: 8 }]}>
+                        <Ionicons name="search" size={24} color="white" />
+                      </View>
+                      <Text style={[styles.linkOptionTitle, { fontSize: 16, marginBottom: 4 }]}>Add More Manually</Text>
+                      <Text style={[styles.linkOptionSubtitle, { fontSize: 12 }]}>Search for additional products</Text>
+                    </LinearGradient>
+                  </TouchableOpacity>
 
-                {/* Finish Button */}
-                <TouchableOpacity
-                  style={styles.finishButton}
-                  onPress={() => {
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-                    // Go to post options instead of finishing
-                    setShowPostOptions(true);
-                    postOptionsOpacity.value = withTiming(1, { duration: 600 });
-                    postOptionsScale.value = withTiming(1, { duration: 600, easing: Easing.out(Easing.back(1.2)) });
-                  }}
-                  activeOpacity={0.8}
-                >
-                  <LinearGradient
-                    colors={['rgba(106, 0, 205, 1)', 'rgba(106, 0, 205, 1)']}
-                    style={styles.continueButtonGradient}
+                  {/* Finish Button */}
+                  <TouchableOpacity
+                    style={styles.finishButton}
+                    onPress={() => {
+                      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+                      // Go to post options instead of finishing
+                      setShowPostOptions(true);
+                      postOptionsOpacity.value = withTiming(1, { duration: 600 });
+                      postOptionsScale.value = withTiming(1, { duration: 600, easing: Easing.out(Easing.back(1.2)) });
+                    }}
+                    activeOpacity={0.8}
                   >
-                    <Text style={styles.continueButtonText}>Next</Text>
-                    <Ionicons name="arrow-forward" size={16} color="white" />
-                  </LinearGradient>
-                </TouchableOpacity>
+                    <LinearGradient
+                      colors={['rgba(106, 0, 205, 1)', 'rgba(106, 0, 205, 1)']}
+                      style={styles.continueButtonGradient}
+                    >
+                      <Text style={styles.continueButtonText}>Next</Text>
+                      <Ionicons name="arrow-forward" size={16} color="white" />
+                    </LinearGradient>
+                  </TouchableOpacity>
+                </View>
               </View>
-            </View>
-          )}
+            )}
 
           {/* Post Options Step */}
           {showPostOptions && (
