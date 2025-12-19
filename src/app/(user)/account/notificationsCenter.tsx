@@ -211,9 +211,9 @@ const NotificationsCenter = () => {
 
     const navigateToPost = (postId: string) => {
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-        router.push({
+        router.replace({
             pathname: '/account/[id]',
-            params: { id: postId, }
+            params: { id: postId },
         });
     };
 

@@ -69,7 +69,7 @@ const AccountPostPage = () => {
   return (
     <ScrollView>
       <View style={styles.container}>
-        <Stack.Screen options={{ headerShown: true, headerTitle: "Your post", headerBackButtonDisplayMode: 'minimal', headerStyle: { backgroundColor: colors.background } }} />
+        <Stack.Screen options={{ headerShown: true, headerTitle: "Your post", headerBackButtonDisplayMode: 'generic', headerStyle: { backgroundColor: colors.background } }} />
         {/* <View key={post.id?.toString() ?? Math.random().toString()} style={styles.card}>
             <View style={styles.cardHeader}>
               <Avatar
