@@ -1,27 +1,27 @@
-import { ActivityIndicator, StyleSheet, Dimensions, Image, FlatList, ScrollView, TouchableOpacity, TouchableWithoutFeedback, Animated, Easing, RefreshControl, Modal, Pressable, TextInput, Alert } from 'react-native';
-import NetInfo from '@react-native-community/netinfo';
-import EditScreenInfo from '@/components/EditScreenInfo';
+import {
+  ActivityIndicator,
+  StyleSheet,
+  FlatList,
+  RefreshControl,
+  Pressable,
+  TextInput,
+  Alert,
+  ListRenderItem
+} from 'react-native';
 import { Text, View } from '@/components/Themed';
-import { Button } from 'react-native-elements';
-import { Redirect, useFocusEffect, useNavigation, useRouter } from 'expo-router';
+import { Redirect, useNavigation } from 'expo-router';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { useAuth } from '@/providers/AuthProvider';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import React, { useEffect, useMemo, useRef, useState, useCallback } from 'react';
+import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { supabase } from '@/lib/supabase';
 import { Ionicons, MaterialIcons } from '@expo/vector-icons';
-import useSavePost, { useGetSaved, useUnSavePost } from '@/api/saved';
 import Post from '@/components/Post';
 import { Tables } from '@/types/types';
-import { useHeartAnimation } from '@/components/useHeartAnimation';
 import { useTheme } from '@react-navigation/native';
 import BottomSheet, { BottomSheetView } from '@gorhom/bottom-sheet';
 import useReportPost from '@/api/reports';
 import Toast from 'react-native-toast-message';
-import { useGetIsFriend } from '@/api/close-friends';
 import { useGetAllPosts } from '@/api/posts';
-import Colors from '@/constants/Colors';
-
 
 type PostType = Tables<'posts'>;
 type ShortProfile = {
@@ -32,211 +32,83 @@ type ShortProfile = {
 } | null
 type PostWithProfile = PostType & { profiles: ShortProfile; isStar?: boolean };
 
+const REPORT_REASONS = [
+  { text: "I don't like it", value: "I don't like it" },
+  { text: 'Inappropriate content ( NSFW )', value: 'Inappropriate content(NSFW)' },
+  { text: 'Spam or scam', value: 'Spam or scam' },
+  { text: 'Impersonation or identity theft', value: 'Impersonation or identity theft' },
+  { text: 'Offensive language, bullying or threats', value: 'Offensive language, bullying or threats' },
+  { text: 'Violence or hate', value: 'Violence or hate' },
+] as const;
+
+const CHARACTER_LIMIT = 50;
+
+// FlatList performance constants
+const FLATLIST_CONFIG = {
+  MAX_TO_RENDER_PER_BATCH: 3,
+  INITIAL_NUM_TO_RENDER: 2,
+  WINDOW_SIZE: 5,
+  UPDATE_CELLS_BATCHING_PERIOD: 50,
+} as const;
+
+// Layout constants
+const LAYOUT_CONFIG = {
+  PADDING_TOP: 110,
+  PADDING_BOTTOM: 120,
+  REFRESH_OFFSET: 110,
+} as const;
+
 type ReportReasonProps = {
   text: string,
   onPress: () => void
 }
+
 export function ReportReason({ text, onPress }: ReportReasonProps) {
   const { colors } = useTheme();
+
+  const containerStyle = React.useMemo(() => ({
+    borderTopWidth: 0.4,
+    borderColor: colors.cardElement,
+    padding: 16,
+    flexDirection: 'row' as const,
+    justifyContent: 'space-between' as const
+  }), [colors.cardElement]);
+
+  const textStyle = React.useMemo(() => ({ fontSize: 16 }), []);
+
   return (
-    <Pressable onPress={onPress} style={{ borderTopWidth: 0.4, borderColor: colors.cardElement, padding: 16, flexDirection: 'row', justifyContent: 'space-between' }}>
-      <Text style={{ fontSize: 16 }}>{text}</Text>
+    <Pressable onPress={onPress} style={containerStyle}>
+      <Text style={textStyle}>{text}</Text>
       <Ionicons name='chevron-forward' size={20} color={colors.cardElement} />
     </Pressable>
   )
 }
 
+// 🎯 MEMOIZED POST CARD - Prevents unnecessary re-renders
+const MemoizedPost = React.memo(
+  ({ post, onReport }: { post: PostWithProfile; onReport: () => void }) => {
+    return (
+      <Post
+        post={post}
+        onReport={onReport}
+      />
+    );
+  }
+);
+
 export default function TabOneScreen() {
-  const router = useRouter();
-  // const { session, profile, isAdmin } = useAuth();
   const { colors } = useTheme();
-  // const [posts, setPosts] = useState<any[]>([]);
-  // const [loading, setLoading] = useState(true);
-  const [swiperKey, setSwiperKey] = useState(0);
-  const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL;
-  const [likedPosts, setLikedPosts] = useState<{ [key: string]: boolean }>({});
   const { session } = useAuth();
   const [onboardingComplete, setOnboardingComplete] = useState<boolean | null>(null);
-  // const [savedPosts, setSavedPosts] = useState<{ [key: string]: boolean }>({});
   const [selectedPost, setSelectedPost] = useState<PostWithProfile>();
   const [reportStep, setReportStep] = useState<'select' | 'details'>('select');
   const [additionalReason, setAdditionalReason] = useState<string>('');
   const [reportReason, setReportReason] = useState<string>('');
   const navigation = useNavigation() as BottomTabNavigationProp<any>;
-  const scrollRef = useRef<ScrollView>(null);
+  const flatListRef = useRef<FlatList>(null);
   const bottomSheetRef = useRef<BottomSheet>(null);
 
-  async function diagnoseSupabaseAuth() {
-    try {
-      // 1. Check Network Connection
-      const netInfo = await NetInfo.fetch();
-      console.log('Network Connected:', netInfo.isConnected);
-
-      // 2. Verify Supabase Credentials
-      console.log('Supabase URL:', process.env.EXPO_PUBLIC_SUPABASE_URL);
-      console.log('Anon Key Present:', !!process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY);
-
-      // 3. Test Authentication
-      const { data, error } = await supabase.auth.getUser();
-      if (error) console.error('User Retrieval Error:', error);
-
-      // 4. Check Stored Session
-      const { data: sessionData } = await supabase.auth.getSession();
-      console.log('Session Exists:', !!sessionData.session);
-
-    } catch (err) {
-      console.error('Supabase Diagnosis Failed:', err);
-    }
-  }
-  useEffect(() => {
-    diagnoseSupabaseAuth();
-  }, [session]);
-
   const { mutate: reportPost } = useReportPost();
-
-  const getAvatarUrl = (avatarPath: string) => {
-    if (!avatarPath) return 'https://ui-avatars.com/api/?name=User';
-    if (avatarPath.startsWith('http')) return avatarPath;
-    return `${supabaseUrl}/storage/v1/object/public/avatars/${avatarPath}`;
-  };
-
-  const handleReportPost = (post: PostWithProfile) => {
-    bottomSheetRef.current?.snapToIndex(0);
-    setSelectedPost(post);
-    setReportStep('select');
-  }
-
-  const handleSendReport = () => {
-    if (additionalReason.length > 50) {
-      return Alert.alert('Please do not use more than 50 characters on the additional reason!');
-    }
-    reportPost({ reason: reportReason, post_id: selectedPost?.id ?? '', additional: additionalReason });
-    setAdditionalReason('');
-    setReportReason('');
-    bottomSheetRef.current?.close();
-    Toast.show({ type: 'success', text1: 'Succesfully reported post!', text2: 'Admins will review your report and will act accordingly' });
-  }
-
-  // function timeSince(dateString: string): string {
-  //   if (!dateString) return 'unknown date';
-
-  //   const createdAt = new Date(dateString);
-  //   if (isNaN(createdAt.getTime())) return 'invalid date';
-
-  //   const now = new Date();
-  //   const seconds = Math.floor((now.getTime() - createdAt.getTime()) / 1000);
-
-  //   const intervals = [
-  //     { label: 'year', seconds: 31536000 },
-  //     { label: 'month', seconds: 2592000 },
-  //     { label: 'day', seconds: 86400 },
-  //     { label: 'hour', seconds: 3600 },
-  //     { label: 'minute', seconds: 60 },
-  //     { label: 'second', seconds: 1 },
-  //   ];
-
-  //   for (let interval of intervals) {
-  //     const count = Math.floor(seconds / interval.seconds);
-  //     if (count >= 1) {
-  //       const plural = count > 1 ? 's' : '';
-  //       return `${count} ${interval.label}${plural} ago`;
-  //     }
-  //   }
-
-  //   return 'just now';
-  // }
-
-  useEffect(() => {
-    const loadLikedPosts = async () => {
-      const stored = await AsyncStorage.getItem('likedPosts');
-      if (stored) {
-        setLikedPosts(JSON.parse(stored));
-      }
-    };
-
-    loadLikedPosts();
-  }, []);
-
-  function shuffleArray(array: any[]) {
-    for (let i = array.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [array[i], array[j]] = [array[j], array[i]];
-    }
-    return array;
-  }
-
-  async function checkTokenValidity() {
-    try {
-      const { data: { session }, error } = await supabase.auth.getSession();
-
-      if (error) {
-        console.error('Session Error:', error);
-        return;
-      }
-
-      if (session) {
-        console.log('Token Expiration:', session.expires_at);
-        console.log('Current Timestamp:', Date.now());
-
-        // Manual token refresh if close to expiration
-        if (session.expires_at && session.expires_at < Date.now() + (5 * 60 * 1000)) {
-          console.log('Token near expiration, attempting refresh');
-          const { data, error } = await supabase.auth.refreshSession();
-          if (error) {
-            console.error('Token Refresh Failed:', error);
-          }
-        }
-      } else {
-        console.log('No active session');
-      }
-    } catch (err) {
-      console.error('Token Validation Error:', err);
-    }
-  }
-
-  // const forYouAlgorithm = async () => {
-  //   // 1️⃣ Get all profiles
-  //   const { data: profiles } = await supabase
-  //     .from('profiles')
-  //     .select('id, influence_score');
-
-  //   // 2️⃣ Get all posts
-  //   const { data: posts } = await supabase
-  //     .from('posts')
-  //     .select('id, links'); // links is an array
-
-  //   // 3️⃣ Build combined score map
-  //   const scoreMap: Record<string, number> = {};
-
-  //   (profiles || []).forEach(profile => {
-  //     // Start with the user's influence_score as base
-  //     let score = profile.influence_score ?? 0;
-
-  //     // Get all posts for this user
-  //     const userPosts = (posts || []).filter(post => post.user_id === profile.id);
-
-  //     // Add +1 point per post that has at least one link
-  //     userPosts.forEach(post => {
-  //       if (post.links && Array.isArray(post.links) && post.links.length > 0) {
-  //         score += 1;
-  //       }
-  //     });
-
-  //     scoreMap[profile.id] = score;
-  //   });
-
-  //   return scoreMap;
-  // };
-
-  // useEffect(() => {
-  //   const calculateScores = async () => {
-  //     const scores = await forYouAlgorithm();
-  //     console.log('User Scores:', scores);
-  //   };
-
-  //   calculateScores();
-  // }, []);
-
 
   const {
     data: posts = [],
@@ -246,49 +118,106 @@ export default function TabOneScreen() {
     isRefetching: refetching
   } = useGetAllPosts();
 
+  // ♻️ MEMOIZED CALLBACKS - Prevents recreating functions on every render
   const onRefresh = useCallback(() => {
     refetch();
   }, [refetch]);
 
-  useEffect(() => {
-    const unsubscribe = navigation.addListener('tabPress', (e) => {
-      onRefresh();
-      scrollRef.current?.scrollTo({ y: 0, animated: true });
-      setTimeout(() => {
-        scrollRef.current?.scrollTo({ y: -5, animated: false });
-      }, 300); // after animation duration
-    });
-    return unsubscribe;
-  }, [navigation, onRefresh]);
+  const handleReportPost = useCallback((post: PostWithProfile) => {
+    bottomSheetRef.current?.snapToIndex(0);
+    setSelectedPost(post);
+    setReportStep('select');
+  }, []);
 
-  useEffect(() => {
-    if (session?.user?.id) {
-      checkOnboardingStatus();
+  const handleSendReport = useCallback(() => {
+    if (additionalReason.length > CHARACTER_LIMIT) {
+      return Alert.alert(`Please do not use more than ${CHARACTER_LIMIT} characters on the additional reason!`);
     }
-  }, [session]);
+    reportPost({
+      reason: reportReason,
+      post_id: selectedPost?.id ?? '',
+      additional: additionalReason
+    }, {
+      onSuccess: () => {
+        setAdditionalReason('');
+        setReportReason('');
+        bottomSheetRef.current?.close();
+        Toast.show({
+          type: 'success',
+          text1: 'Successfully reported post!',
+          text2: 'Admins will review your report and will act accordingly'
+        });
+      },
+      onError: (error) => {
+        Toast.show({
+          type: 'error',
+          text1: 'Failed to report post',
+          text2: error instanceof Error ? error.message : 'Please try again'
+        });
+      }
+    });
+  }, [additionalReason, reportReason, selectedPost, reportPost]);
 
-  const checkOnboardingStatus = async () => {
+  // 📜 FLATLIST RENDER ITEM - Stable reference
+  const renderItem: ListRenderItem<PostWithProfile> = useCallback(({ item }) => {
+    return (
+      <MemoizedPost 
+        post={item} 
+        onReport={() => handleReportPost(item)} 
+      />
+    );
+  }, [handleReportPost]);
+
+  // 🔑 KEY EXTRACTOR - Stable reference
+  const keyExtractor = useCallback((item: PostWithProfile) => item.id, []);
+
+  // 📏 GET ITEM LAYOUT - Enables scroll optimization (if you know post height)
+  // Uncomment this if all your posts have a consistent height
+  // const ESTIMATED_POST_HEIGHT = 600; // Adjust based on your post card height
+  // const getItemLayout = useCallback((data: any, index: number) => ({
+  //   length: ESTIMATED_POST_HEIGHT,
+  //   offset: ESTIMATED_POST_HEIGHT * index,
+  //   index,
+  // }), []);
+
+  // 🔐 ONBOARDING CHECK
+  const checkOnboardingStatus = useCallback(async () => {
+    if (!session?.user?.id) return;
+
     try {
       const { data, error } = await supabase
         .from('profiles')
         .select('onboarding_completed')
-        .eq('id', session?.user?.id ?? '')
+        .eq('id', session.user.id)
         .single();
 
       if (error) throw error;
-
       setOnboardingComplete(data?.onboarding_completed || false);
     } catch (error) {
       console.error('Error checking onboarding status:', error);
       setOnboardingComplete(false);
     }
-  };
+  }, [session?.user?.id]);
 
-  // In your render logic
+  useEffect(() => {
+    checkOnboardingStatus();
+  }, [checkOnboardingStatus]);
+
+  // 🔄 TAB PRESS - Scroll to top on tab press
+  useEffect(() => {
+    const unsubscribe = navigation.addListener('tabPress', () => {
+      flatListRef.current?.scrollToOffset({ offset: 0, animated: true });
+      onRefresh();
+    });
+    return unsubscribe;
+  }, [navigation, onRefresh]);
+
+  // 🚪 REDIRECT TO ONBOARDING
   if (session && onboardingComplete === false) {
     return <Redirect href="/(auth)/questions" />;
   }
 
+  // ⏳ LOADING STATE
   if (loading) {
     return (
       <View style={styles.center}>
@@ -296,6 +225,8 @@ export default function TabOneScreen() {
       </View>
     );
   }
+
+  // ❌ ERROR STATE
   if (error) {
     return (
       <View style={styles.center}>
@@ -307,6 +238,7 @@ export default function TabOneScreen() {
     );
   }
 
+  // 📭 EMPTY STATE
   if (!posts.length) {
     return (
       <View style={styles.center}>
@@ -315,39 +247,44 @@ export default function TabOneScreen() {
     );
   }
 
-
   return (
     <>
       <View style={{ flex: 1, backgroundColor: 'transparent' }}>
         <View style={styles.container}>
-          <ScrollView
-            ref={scrollRef}
-            contentContainerStyle={{ paddingTop: 110, paddingBottom: 120, alignItems: 'center' }}
+          {/* 🚀 OPTIMIZED FLATLIST - Replaces ScrollView */}
+          <FlatList
+            ref={flatListRef}
+            data={posts}
+            renderItem={renderItem}
+            keyExtractor={keyExtractor}
+            
+            // 🎨 STYLING
+            contentContainerStyle={styles.flatListContent}
             showsVerticalScrollIndicator={false}
+            
+            // ♻️ REFRESH CONTROL
             refreshControl={
               <RefreshControl
                 refreshing={refetching}
                 onRefresh={onRefresh}
                 tintColor={'transparent'}
-                progressViewOffset={110}
+                progressViewOffset={LAYOUT_CONFIG.REFRESH_OFFSET}
               />
             }
-          >
 
-            {posts
-              .map((post) => (
-                <Post
-                  key={post.id}
-                  post={post}
-                  avatarSize={32}
-                  usernameFontSize={22}
-                  onReport={() => handleReportPost(post)}
-                />
-              ))}
-
-          </ScrollView>
+            // ⚡ PERFORMANCE OPTIMIZATIONS
+            removeClippedSubviews={true}
+            maxToRenderPerBatch={FLATLIST_CONFIG.MAX_TO_RENDER_PER_BATCH}
+            initialNumToRender={FLATLIST_CONFIG.INITIAL_NUM_TO_RENDER}
+            windowSize={FLATLIST_CONFIG.WINDOW_SIZE}
+            updateCellsBatchingPeriod={FLATLIST_CONFIG.UPDATE_CELLS_BATCHING_PERIOD}
+            
+            // 🎯 OPTIMIZATION: Uncomment if posts have consistent height
+            // getItemLayout={getItemLayout}
+          />
         </View>
 
+        {/* 📋 REPORT BOTTOM SHEET */}
         <BottomSheet
           ref={bottomSheetRef}
           snapPoints={['80%']}
@@ -355,48 +292,78 @@ export default function TabOneScreen() {
           enablePanDownToClose
           enableDynamicSizing={false}
           backgroundStyle={{ backgroundColor: colors.background }}
-          handleIndicatorStyle={{ backgroundColor: colors.cardElement, height: 2, width: 32 }}
+          handleIndicatorStyle={{ 
+            backgroundColor: colors.cardElement, 
+            height: 2, 
+            width: 32 
+          }}
         >
-          <BottomSheetView style={{ ...styles.modalContent, backgroundColor: colors.background }}>
+          <BottomSheetView style={{ 
+            ...styles.modalContent, 
+            backgroundColor: colors.background 
+          }}>
             {reportStep === 'select' && (
               <>
-                <Text style={{ color: colors.text, fontSize: 16, marginBottom: 50, textAlign: 'center', fontWeight: '700' }}>Report</Text>
-                <Text style={{ color: colors.text, fontSize: 20, textAlign: 'center', fontWeight: '600', marginBottom: 10 }}>
+                <Text style={styles.reportTitle}>Report</Text>
+                <Text style={styles.reportQuestion}>
                   Why do you want to report this post?
                 </Text>
-                <Text style={{ color: colors.gray, fontSize: 16, textAlign: 'center', fontWeight: '500', marginBottom: 20, padding: 10 }}>
+                <Text style={styles.reportSubtext}>
                   Your report is anonymous and the user won't be notified about your identity.
                 </Text>
-                <ReportReason text="I don't like it" onPress={() => { setReportStep('details'); setReportReason("I don't like it") }} />
-                <ReportReason text='Inappropiate content ( NSFW )' onPress={() => { setReportStep('details'); setReportReason('Inappropiate content(NSFW)') }} />
-                <ReportReason text='Spam or scam' onPress={() => { setReportStep('details'); setReportReason('Spam or scam') }} />
-                <ReportReason text='Impersonation or identity theft' onPress={() => { setReportStep('details'); setReportReason('Impersonation or identity theft') }} />
-                <ReportReason text='Offensive language, bullying or threats' onPress={() => { setReportStep('details'); setReportReason('Offensive language, bullying or threats') }} />
-                <ReportReason text='Violence or hate' onPress={() => { setReportStep('details'); setReportReason('Violence or hate') }} />
+                {REPORT_REASONS.map((reason) => (
+                  <ReportReason
+                    key={reason.value}
+                    text={reason.text}
+                    onPress={() => {
+                      setReportStep('details');
+                      setReportReason(reason.value);
+                    }}
+                  />
+                ))}
               </>
             )}
 
             {reportStep === 'details' && (
               <>
-                {/* <View style={{flexDirection: "row", justifyContent: 'center', alignContent: 'center', alignItems: 'center', backgroundColor: 'transparent', marginBottom: 32}}> */}
-                <Text style={{ color: colors.text, fontSize: 16, marginBottom: 32, textAlign: 'center', fontWeight: '700' }}>Report</Text>
-                <Pressable style={{ position: 'absolute', top: 8, left: 8 }} onPress={() => setReportStep('select')}>
-                  <MaterialIcons name='arrow-back-ios-new' size={16} color={colors.text} />
+                <Text style={styles.reportTitle}>Report</Text>
+                <Pressable 
+                  style={styles.backButton} 
+                  onPress={() => setReportStep('select')}
+                >
+                  <MaterialIcons 
+                    name='arrow-back-ios-new' 
+                    size={16} 
+                    color={colors.text} 
+                  />
                 </Pressable>
-                {/* </View> */}
-                <Text style={{ color: colors.text, fontSize: 20, textAlign: 'center', fontWeight: '600', marginBottom: 24 }}>
+                <Text style={styles.reportQuestion}>
                   Would you like to add any additional details?
                 </Text>
-                <View style={{ backgroundColor: colors.card, width: '92%', alignSelf: 'center', borderRadius: 16, height: '64%', padding: 10, paddingBottom: 0 }}>
-                  <TextInput value={additionalReason} onChangeText={setAdditionalReason} placeholder='Optional details' textAlignVertical='top' placeholderTextColor={colors.cardElement} style={{ height: 32, color: colors.text }} />
-                  <Text style={{ position: 'absolute', bottom: 16, right: 16, marginRight: 8, color: additionalReason.length <= 50 ? colors.cardElement : 'red' }}>{additionalReason.length}/50</Text>
+                <View style={[styles.textInputContainer, { backgroundColor: colors.card }]}>
+                  <TextInput 
+                    value={additionalReason} 
+                    onChangeText={setAdditionalReason} 
+                    placeholder='Optional details' 
+                    textAlignVertical='top' 
+                    placeholderTextColor={colors.cardElement} 
+                    style={{ height: 32, color: colors.text }} 
+                  />
+                  <Text style={[
+                    styles.characterCount,
+                    { color: additionalReason.length <= CHARACTER_LIMIT ? colors.cardElement : 'red' }
+                  ]}>
+                    {additionalReason.length}/{CHARACTER_LIMIT}
+                  </Text>
                 </View>
-                <Pressable style={{ alignSelf: "flex-end", marginRight: 20, top: 32 }} onPress={handleSendReport}>
-                  <Text style={{ color: 'red', fontWeight: '600', fontSize: 16 }}>Send Report</Text>
+                <Pressable 
+                  style={styles.sendReportButton} 
+                  onPress={handleSendReport}
+                >
+                  <Text style={styles.sendReportText}>Send Report</Text>
                 </Pressable>
               </>
             )}
-
           </BottomSheetView>
         </BottomSheet>
       </View>
@@ -404,32 +371,11 @@ export default function TabOneScreen() {
   );
 }
 
-const { width } = Dimensions.get('window');
 const styles = StyleSheet.create({
-
-  modalContainer: {
-    flex: 1,
-    justifyContent: 'flex-end'
-  },
-  modalContent: {
-    // position: 'absolute',
-    // bottom: 0,
-    paddingVertical: 5,
-  },
   container: {
-    // marginTop: 110,
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  title: {
-    fontSize: 20,
-    fontWeight: 'bold',
-  },
-  separator: {
-    marginVertical: 30,
-    height: 1,
-    width: '80%',
   },
   center: {
     flex: 1,
@@ -437,50 +383,61 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  card: {
-    marginBottom: 30,
-    backgroundColor: '#222',
-    borderRadius: 16,
+  flatListContent: {
+    paddingTop: LAYOUT_CONFIG.PADDING_TOP,
+    paddingBottom: LAYOUT_CONFIG.PADDING_BOTTOM,
     alignItems: 'center',
-    padding: 20,
-    width: width * 1,
-    height: width * 1.7,
-    shadowColor: '#000',
-    shadowOpacity: 0.2,
-    shadowRadius: 10,
-    elevation: 5,
   },
-  image: {
-    width: '105%',
-    height: '90%',
-    borderRadius: 12,
-    marginBottom: 16,
+  modalContent: {
+    paddingVertical: 5,
   },
-  caption: {
-    color: 'white',
-    fontSize: 18,
-    marginTop: 25,
-    alignSelf: "flex-start"
+  reportTitle: {
+    fontSize: 16,
+    marginBottom: 50,
+    textAlign: 'center',
+    fontWeight: '700'
   },
-  timeText: {
-    color: '#aaa',
-    fontSize: 12,
+  reportQuestion: {
+    fontSize: 20,
+    textAlign: 'center',
+    fontWeight: '600',
+    marginBottom: 10
+  },
+  reportSubtext: {
+    fontSize: 16,
+    textAlign: 'center',
     fontWeight: '500',
-    fontStyle: 'italic',
-    bottom: 80,
+    marginBottom: 20,
+    padding: 10,
+    color: '#888'
   },
-  badgeWrapper: {
-    alignSelf: 'flex-start',
-    backgroundColor: '#222',
-    paddingVertical: 4,
-    paddingHorizontal: 10,
-    borderRadius: 12,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.5,
-    shadowRadius: 2,
-    elevation: 3,
-    marginLeft: 55,
+  backButton: {
+    position: 'absolute',
+    top: 8,
+    left: 8
+  },
+  textInputContainer: {
+    width: '92%',
+    alignSelf: 'center',
+    borderRadius: 16,
+    height: '64%',
+    padding: 10,
+    paddingBottom: 0
+  },
+  characterCount: {
+    position: 'absolute',
+    bottom: 16,
+    right: 16,
+    marginRight: 8
+  },
+  sendReportButton: {
+    alignSelf: "flex-end",
     marginRight: 20,
+    top: 32
   },
+  sendReportText: {
+    color: 'red',
+    fontWeight: '600',
+    fontSize: 16
+  }
 });

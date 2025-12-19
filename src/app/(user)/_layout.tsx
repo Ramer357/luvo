@@ -31,8 +31,9 @@ const AnimatedTabIcon = ({ focused, icon, badge = 0 }: { focused: boolean, icon:
 
   useEffect(() => {
     scale.value = withSpring(focused ? 1 : 0.85, {
-      damping: 15,
-      stiffness: 200,
+      damping: 100,
+      velocity: 3,
+      stiffness: 1000,
     });
     translateY.value = withSpring(focused ? -3 : 0, {
       damping: 20,
