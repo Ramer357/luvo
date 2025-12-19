@@ -15,7 +15,7 @@ export default function useReportPost(){
                     additional: additional
                 })
 
-                if(error) return console.error(error.message);
+                if(error) throw new Error(error.message);
                 return data;
             },
         })

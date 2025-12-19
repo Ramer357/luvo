@@ -1,26 +1,28 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { TouchableOpacity, Text, View, Image, TouchableWithoutFeedback, StyleSheet, Dimensions, Pressable, Modal, Animated as RNAnimated, ScrollView } from 'react-native'
-import { supabase } from '@/lib/supabase'
-import { Tables } from '@/types/types'
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { TouchableOpacity, Text, View, Image, TouchableWithoutFeedback, StyleSheet, Dimensions, Pressable, Modal, Animated as RNAnimated, ScrollView, Share, Linking } from 'react-native';
+import { supabase } from '@/lib/supabase';
+import { Tables } from '@/types/types';
 import * as Haptics from 'expo-haptics';
-import { Entypo, Feather, FontAwesome, FontAwesome5, FontAwesome6, Ionicons, MaterialCommunityIcons, MaterialIcons, Octicons } from '@expo/vector-icons';
+import { Entypo, Feather, Ionicons, MaterialCommunityIcons, MaterialIcons, Octicons } from '@expo/vector-icons';
 import Avatar from './Avatar';
 import useSavePost, { useGetSaved, useUnSavePost } from '@/api/saved';
 import { useAuth } from '@/providers/AuthProvider';
-import Animated, { Extrapolation, FadeInUp, interpolate, useAnimatedStyle, useSharedValue, withSpring, withTiming, withRepeat, Easing, withSequence, withDelay, FadeIn, FadeOut, FadeOutDown, runOnJS } from 'react-native-reanimated';
+import Animated, { FadeInUp, useAnimatedStyle, useSharedValue, withSpring, withTiming, withRepeat, Easing, withSequence, FadeOutDown, runOnJS } from 'react-native-reanimated';
 import { useTheme } from '@react-navigation/native';
 import UserComponent from './UserComponent';
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import ImageViewer from 'react-native-image-zoom-viewer';
-import { Gesture, GestureDetector, GestureHandlerRootView, PinchGestureHandler, type PinchGestureHandlerGestureEvent } from 'react-native-gesture-handler';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { useHeartAnimation } from './useHeartAnimation';
 import LottieView from 'lottie-react-native';
-import Colors from '@/constants/Colors';
 import { NotificationHelpers, NotificationService } from '@/api/notificationAPI';
 import { router } from 'expo-router';
-import { Share, Linking } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
+import { formatCount, extractBrandFromLink, guessType, getTypeColor } from '@/utils/postUtils';
+import { REACTIONS } from '@/constants/PostConstants';
+import ProductDetailsModal from './Post/ProductDetailsModal';
+import {PostSkeleton} from './Post/PostSkeleton';
 
 
 type Post = Tables<'posts'>;
@@ -56,298 +58,11 @@ type PostProps =
     onLikeAnimations?: () => void  // Add callback for parent animations
   }
 
-const SCREEN_WIDTH = Dimensions.get('window').width;
-const REACTIONS = [
-  { key: 'love', icon: '😍' },
-  { key: 'fire', icon: '🔥' },
-  { key: 'skull', icon: '💀' },
-  { key: 'laugh', icon: '😂' },
-];
 const containerSize = 120;
 const itemSize = 36;
 const margin = 12;
 
 const supabaseUrl = 'https://dnypqbxkdjvxgnxykhia.supabase.co';
-
-function formatCount(n: number): string {
-  if (n < 1000) return n.toString();
-  if (n < 1_000_000) return (n / 1000).toFixed(n % 1000 === 0 ? 0 : 1) + 'K';
-  return (n / 1_000_000).toFixed(n % 1_000_000 === 0 ? 0 : 1) + 'M';
-}
-
-const getTypeColor = (type: string) => {
-  switch (type) {
-    case 'top': return '#FF6B6B';
-    case 'bottom': return '#4ECDC4';
-    case 'shoes': return '#45B7D1';
-    case 'other': return '#FFA07A';
-    default: return 'rgba(106, 0, 205, 1)';
-  }
-};
-
-
-// Add this component after the OutfitPartsInlineMenu component
-const ProductDetailsModal = ({
-  visible,
-  onClose,
-  product
-}: {
-  visible: boolean;
-  onClose: () => void;
-  product: any;
-}) => {
-  const [copied, setCopied] = useState(false);
-
-  const handleCopyLink = async () => {
-    if (product?.link) {
-      await Clipboard.setStringAsync(product.link);
-      setCopied(true);
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-      setTimeout(() => setCopied(false), 2000);
-    }
-  };
-
-  const handleShare = async () => {
-    try {
-      await Share.share({
-        message: `Check out this ${product?.title || 'item'}: ${product?.link || ''}`,
-        url: product?.link,
-        title: product?.title,
-      });
-    } catch (error) {
-      console.error('Error sharing:', error);
-    }
-  };
-
-  const handleBuyNow = () => {
-    if (product?.link) {
-      Linking.openURL(product.link);
-    }
-  };
-
-  if (!visible || !product) return null;
-
-  return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="slide"
-      onRequestClose={onClose}
-      statusBarTranslucent={true}
-    >
-      <Pressable style={styles.productModalOverlay} onPress={onClose}>
-        <Animated.View
-          style={styles.productModalContainer}
-          entering={FadeInUp.springify()}
-          exiting={FadeOutDown.duration(200)}
-        >
-          <BlurView intensity={30} tint="dark" style={styles.productModalBlur}>
-            <LinearGradient
-              colors={[
-                'rgba(137, 0, 185, 0.4)',
-                'rgba(255, 255, 255, 0.1)',
-                'rgba(0, 0, 0, 0.3)'
-              ]}
-              style={StyleSheet.absoluteFill}
-            />
-
-            {/* Header */}
-            <View style={styles.productModalHeader}>
-              <Text style={styles.productModalTitle}>Product Details</Text>
-              <Pressable onPress={onClose} style={styles.productModalClose}>
-                <Ionicons name="close" size={24} color="white" />
-              </Pressable>
-            </View>
-
-            <ScrollView style={styles.productModalContent} showsVerticalScrollIndicator={false}>
-              {/* Product Image */}
-              {product.image && (
-                <View style={styles.productImageContainer}>
-                  <Image
-                    source={{ uri: product.image }}
-                    style={styles.productModalImage}
-                    resizeMode="cover"
-                  />
-                </View>
-              )}
-
-              {/* Product Info */}
-              <View style={styles.productInfo}>
-                <Text style={styles.productTitle}>{product.title || 'Untitled Item'}</Text>
-
-                {product.brand && (
-                  <View style={styles.productBrandContainer}>
-                    <MaterialCommunityIcons name="store" size={16} color="white" />
-                    <Text style={styles.productBrand}>{product.brand}</Text>
-                  </View>
-                )}
-
-                {/* Product Type Tag */}
-                <View style={styles.productTypeContainer}>
-                  <View style={[styles.productTypeTag, { backgroundColor: getTypeColor(guessType(product.title)) }]}>
-                    <Text style={styles.productTypeText}>{product.type || 'other'}</Text>
-                  </View>
-                </View>
-
-                {/* Product Description */}
-                <View style={styles.productDescription}>
-                  <Text style={styles.productDescriptionTitle}>Details</Text>
-                  <Text style={styles.productDescriptionText}>
-                    {product.description || 'A stylish piece from your favorite outfit collection.'}
-                  </Text>
-                </View>
-
-                {/* Additional Tags */}
-                <View style={styles.productTags}>
-                  <Text style={styles.productTagsTitle}>Tags</Text>
-                  <View style={styles.productTagsContainer}>
-                    <View style={styles.productTag}>
-                      <Text style={styles.productTagText}>#{product.type || 'fashion'}</Text>
-                    </View>
-                    <View style={styles.productTag}>
-                      <Text style={styles.productTagText}>#outfit</Text>
-                    </View>
-                    <View style={styles.productTag}>
-                      <Text style={styles.productTagText}>#style</Text>
-                    </View>
-                    {product.brand && (
-                      <View style={styles.productTag}>
-                        <Text style={styles.productTagText}>#{product.brand.toLowerCase()}</Text>
-                      </View>
-                    )}
-                  </View>
-                </View>
-              </View>
-            </ScrollView>
-
-            {/* Action Buttons */}
-            <View style={styles.productModalActions}>
-              {/* Share and Copy Row */}
-              <View style={styles.productActionRow}>
-                <Pressable onPress={handleShare} style={styles.productActionButton}>
-                  <Feather name="share" size={20} color="white" />
-                  <Text style={styles.productActionText}>Share</Text>
-                </Pressable>
-
-                <Pressable onPress={handleCopyLink} style={styles.productActionButton}>
-                  <MaterialCommunityIcons
-                    name={copied ? "check" : "content-copy"}
-                    size={20}
-                    color={copied ? "#4CAF50" : "white"}
-                  />
-                  <Text style={[styles.productActionText, { color: copied ? "#4CAF50" : "white" }]}>
-                    {copied ? "Copied!" : "Copy Link"}
-                  </Text>
-                </Pressable>
-              </View>
-
-              {/* Buy Now Button */}
-              {product.link && (
-                <Pressable onPress={handleBuyNow} style={styles.buyNowButton}>
-                  <LinearGradient
-                    colors={['#8900b9', '#d946ef']}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 0 }}
-                    style={styles.buyNowGradient}
-                  >
-                    <MaterialCommunityIcons name="shopping" size={24} color="white" />
-                    <Text style={styles.buyNowText}>Buy Now</Text>
-                  </LinearGradient>
-                </Pressable>
-              )}
-            </View>
-          </BlurView>
-        </Animated.View>
-      </Pressable>
-    </Modal>
-  );
-};
-
-// Skeleton Loader Component
-const PostSkeleton = () => {
-  const shimmerAnimation = React.useRef(new RNAnimated.Value(0)).current;
-
-  React.useEffect(() => {
-    const shimmer = RNAnimated.loop(
-      RNAnimated.sequence([
-        RNAnimated.timing(shimmerAnimation, {
-          toValue: 1,
-          duration: 1000,
-          useNativeDriver: true,
-        }),
-        RNAnimated.timing(shimmerAnimation, {
-          toValue: 0,
-          duration: 1000,
-          useNativeDriver: true,
-        }),
-      ]),
-    );
-    shimmer.start();
-    return () => shimmer.stop();
-  }, []);
-
-  const shimmerStyle = {
-    opacity: shimmerAnimation.interpolate({
-      inputRange: [0, 1],
-      outputRange: [0.3, 0.7],
-    }),
-  };
-
-  return (
-    <View style={styles.container}>
-      <View style={styles.imageWrapper}>
-        <RNAnimated.View style={[styles.skeletonImage, shimmerStyle]}>
-          <LinearGradient
-            colors={['rgba(255,255,255,0.1)', 'rgba(255,255,255,0.3)', 'rgba(255,255,255,0.1)']}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 0 }}
-            style={StyleSheet.absoluteFill}
-          />
-        </RNAnimated.View>
-
-        {/* Skeleton Header */}
-        <RNAnimated.View style={[styles.skeletonHeader, shimmerStyle]}>
-          <LinearGradient
-            colors={['rgba(255,255,255,0.1)', 'rgba(255,255,255,0.2)', 'rgba(255,255,255,0.1)']}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 0 }}
-            style={StyleSheet.absoluteFill}
-          />
-        </RNAnimated.View>
-
-        {/* Skeleton Buttons */}
-        <View style={styles.skeletonButtons}>
-          <RNAnimated.View style={[styles.skeletonButton, shimmerStyle]}>
-            <LinearGradient
-              colors={['rgba(255,255,255,0.1)', 'rgba(255,255,255,0.2)', 'rgba(255,255,255,0.1)']}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 0 }}
-              style={StyleSheet.absoluteFill}
-            />
-          </RNAnimated.View>
-          <RNAnimated.View style={[styles.skeletonButton, shimmerStyle]}>
-            <LinearGradient
-              colors={['rgba(255,255,255,0.1)', 'rgba(255,255,255,0.2)', 'rgba(255,255,255,0.1)']}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 0 }}
-              style={StyleSheet.absoluteFill}
-            />
-          </RNAnimated.View>
-        </View>
-
-        {/* Skeleton Caption */}
-        <RNAnimated.View style={[styles.skeletonCaption, shimmerStyle]}>
-          <LinearGradient
-            colors={['rgba(255,255,255,0.1)', 'rgba(255,255,255,0.2)', 'rgba(255,255,255,0.1)']}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 0 }}
-            style={StyleSheet.absoluteFill}
-          />
-        </RNAnimated.View>
-      </View>
-    </View>
-  );
-};
 
 const IndividualReaction = ({
   userId,
@@ -406,38 +121,6 @@ const IndividualReaction = ({
     );
   }, []);
 
-  // Enhanced pinch gesture for removal
-  const pinchGesture = Gesture.Pinch()
-    .onUpdate((e) => {
-      'worklet';
-      scale.value = e.scale;
-
-      // Fade out as the user pinches smaller
-      if (e.scale < 0.8) {
-        opacity.value = 0.5 + (e.scale * 0.5); // Gradually fade as pinching
-      } else {
-        opacity.value = 1;
-      }
-    })
-    .onEnd((e) => {
-      'worklet';
-      if (e.scale < 0.6) { // Reduced threshold for easier removal
-        // If pinched small enough, fade out and remove
-        opacity.value = withTiming(0, { duration: 200 });
-        scale.value = withTiming(0, { duration: 200 }, (finished) => {
-          if (finished) {
-            // Call remove function after animation
-            runOnJS(onRemove)();
-          }
-        });
-        runOnJS(Haptics.impactAsync)(Haptics.ImpactFeedbackStyle.Medium);
-      } else {
-        // Return to normal size and opacity
-        scale.value = withSpring(1, { duration: 300 });
-        opacity.value = withSpring(1, { duration: 300 });
-      }
-    });
-
   const animatedStyle = useAnimatedStyle(() => {
     return {
       transform: [
@@ -456,7 +139,6 @@ const IndividualReaction = ({
   };
 
   return (
-    <GestureDetector gesture={pinchGesture}>
       <Animated.View
         style={[
           styles.reactionItem,
@@ -477,38 +159,11 @@ const IndividualReaction = ({
           <Text style={styles.emojiText}>{emoji}</Text>
         </View>
       </Animated.View>
-    </GestureDetector>
   );
 };
 
-function guessType(title: string) {
-  const t = title.toLowerCase();
-  if (t.includes('shoe') || t.includes('sneaker') || t.includes('boot') || t.includes('air jordan') || t.includes('air force')) return 'shoes';
-  if (t.includes('pant') || t.includes('jean') || t.includes('shorts') || t.includes('skirt')) return 'bottom';
-  if (t.includes('shirt') || t.includes('tee') || t.includes('top') || t.includes('hoodie') || t.includes('jacket') || t.includes('short-sleeved')) return 'top';
-  return 'other';
-}
 
-function extractBrandFromLink(link: string) {
-  try {
-    const url = new URL(link);
-    const hostname = url.hostname;
 
-    if (hostname.includes('nike.com')) return 'Nike';
-    if (hostname.includes('adidas.com')) return 'Adidas';
-    if (hostname.includes('amazon.com')) return 'Amazon';
-    if (hostname.includes('zara.com')) return 'Zara';
-    if (hostname.includes('hm.com')) return 'H&M';
-    if (hostname.includes('uniqlo.com')) return 'Uniqlo';
-    if (hostname.includes('gap.com')) return 'Gap';
-    if (hostname.includes('target.com')) return 'Target';
-
-    // Extract domain name as fallback
-    return hostname.replace('www.', '').split('.')[0].charAt(0).toUpperCase() + hostname.replace('www.', '').split('.')[0].slice(1);
-  } catch {
-    return 'Shop';
-  }
-}
 // Add this component inside your Post component, after the main container
 // Update this component to accept props
 const OutfitPartsInlineMenu = ({
@@ -681,6 +336,13 @@ const Post = ({ post, avatarSize = 32, usernameFontSize = 22, isSnatchCircle = f
 
   const [showProductDetails, setShowProductDetails] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<any>(null);
+
+  // Image zoom state (Instagram-style: zoom only while pinching)
+  const imageScale = useSharedValue(1);
+  const focalX = useSharedValue(0);
+  const focalY = useSharedValue(0);
+  const translateX = useSharedValue(0);
+  const translateY = useSharedValue(0);
 
   const [showLikesModal, setShowLikesModal] = useState(false);
   const [showReactionsModal, setShowReactionsModal] = useState(false);
@@ -856,9 +518,6 @@ const Post = ({ post, avatarSize = 32, usernameFontSize = 22, isSnatchCircle = f
     triggerLikeAnimations();
   };
 
-  const scale = useSharedValue(1);
-  const margin = 18;
-
 
   const generatePositions = useCallback((count: number) => {
     const positions: { top: number; left: number }[] = [];
@@ -938,25 +597,50 @@ const Post = ({ post, avatarSize = 32, usernameFontSize = 22, isSnatchCircle = f
     return shuffled.slice(0, size);
   }, []);
 
+  // Instagram-style pinch gesture: zoom only while actively pinching
   const pinchGesture = Gesture.Pinch()
     .onUpdate((e) => {
-      scale.value = e.scale;
-      isZooming.value = true;
+      'worklet';
+      // Direct scale update - limit between 1x and 3x
+      imageScale.value = Math.max(1, Math.min(e.scale, 3));
+
+      // Calculate translation to zoom toward the pinch focal point
+      // This makes the zoom feel natural - it zooms where you pinch
+      const imageWidth = 380;
+      const imageHeight = 600;
+
+      // Center of the image
+      const imageCenterX = imageWidth / 2;
+      const imageCenterY = imageHeight / 2;
+
+      // Offset from center to focal point
+      const offsetX = e.focalX - imageCenterX;
+      const offsetY = e.focalY - imageCenterY;
+
+      // This keeps the focal point under your fingers
+      translateX.value = offsetX * (imageScale.value - 1) * 1;
+      translateY.value = offsetY * (imageScale.value - 1) * 1;
+
+      // Set zooming state
+      isZooming.value = imageScale.value > 1.05;
     })
     .onEnd(() => {
-      scale.value = withTiming(1, { duration: 200 });
+      'worklet';
+      // ALWAYS reset to normal when fingers are released (Instagram behavior)
+      // Use simple timing instead of spring for smoother, non-bouncy animation
+      imageScale.value = withTiming(1, { duration: 200 });
+      translateX.value = withTiming(0, { duration: 200 });
+      translateY.value = withTiming(0, { duration: 200 });
       isZooming.value = false;
     });
 
   const animatedImageStyle = useAnimatedStyle(() => {
     return {
-      transform: [{ scale: scale.value }],
-      position: isZooming.value ? 'absolute' : 'relative',
-      zIndex: isZooming.value ? 999 : 0,
-      top: isZooming.value ? 0 : undefined,
-      left: isZooming.value ? 0 : undefined,
-      right: isZooming.value ? 0 : undefined,
-      bottom: isZooming.value ? 0 : undefined,
+      transform: [
+        { translateX: translateX.value },
+        { translateY: translateY.value },
+        { scale: imageScale.value }
+      ],
     };
   });
 
@@ -1960,49 +1644,6 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 0 },
     shadowOpacity: 0.4,
     shadowRadius: 10,
-  },
-
-  // Skeleton loader styles
-  skeletonImage: {
-    width: '100%',
-    height: '100%',
-    borderRadius: 30,
-    backgroundColor: 'rgba(255,255,255,0.1)',
-    overflow: 'hidden',
-  },
-  skeletonHeader: {
-    position: 'absolute',
-    top: 14,
-    left: 20,
-    right: 20,
-    height: 75,
-    borderRadius: 40,
-    backgroundColor: 'rgba(255,255,255,0.1)',
-    overflow: 'hidden',
-  },
-  skeletonButtons: {
-    position: 'absolute',
-    bottom: 14,
-    right: 8,
-    alignItems: 'center',
-    gap: 16,
-  },
-  skeletonButton: {
-    width: 50,
-    height: 50,
-    borderRadius: 25,
-    backgroundColor: 'rgba(255,255,255,0.1)',
-    overflow: 'hidden',
-  },
-  skeletonCaption: {
-    position: 'absolute',
-    bottom: 12,
-    left: 10,
-    width: 150,
-    height: 60,
-    borderRadius: 16,
-    backgroundColor: 'rgba(255,255,255,0.1)',
-    overflow: 'hidden',
   },
 
   cardHeader: {
