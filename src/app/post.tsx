@@ -2368,17 +2368,6 @@ export default function Post() {
                     </ScrollView>
                   </View>
 
-                  <TouchableOpacity
-                    style={styles.detectButton}
-                    onPress={handleGenerateOutfitLinks}
-                    disabled={isUploading || lensLoading}
-                    activeOpacity={0.8}
-                  >
-                    <Text style={{ color: 'white', fontWeight: 'bold', fontSize: 16 }}>
-                      {isUploading || lensLoading ? 'Generating...' : 'Generate Outfit Links'}
-                    </Text>
-                  </TouchableOpacity>
-
                   {lensResults.variants?.length > 0 && (
                     <View style={[styles.searchResultsContainer, { alignSelf: 'center', marginTop: 16 }]}>
                       <Text style={{ color: 'white', fontWeight: 'bold', fontSize: 16, marginBottom: 8, textAlign: 'center' }}>
