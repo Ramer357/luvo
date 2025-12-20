@@ -153,8 +153,10 @@ export default function ProfilePage() {
   const engagementRate = followers1 > 0 ? avgLikes / followers1 : avgLikes;
 
   // Influence score balances reach (followers) with engagement
-  const influenceScore = (engagementRate * 0.6 + avgLikes * 0.4) * Math.log10(followers1 + 10);
-
+  const influenceScore = Number(
+    ((engagementRate * 0.6 + avgLikes * 0.4) * Math.log10(followers1 + 10))
+      .toFixed(2)
+  );
 
   if (!session) {
     return (
@@ -458,7 +460,7 @@ export default function ProfilePage() {
           scrollEventThrottle={16}
           showsVerticalScrollIndicator={false}
           ListHeaderComponent={
-            <View style={[styles.container, { backgroundColor: "black"}]}>
+            <View style={[styles.container, { backgroundColor: "black" }]}>
               {/* Profile Section */}
               <Animated.View
                 style={[
