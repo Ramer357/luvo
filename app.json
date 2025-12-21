@@ -5,18 +5,13 @@
     "scheme": "luvo",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/icon.png",
+    "icon": "./assets/images/icon168.png",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "splash": {
-      "image": "./assets/images/splash-icon.png",
+      "image": "./assets/images/icon168.png",
       "resizeMode": "contain",
       "backgroundColor": "#ffffff"
-    },
-    "extra": {
-      "eas": {
-        "projectId": "94e4809f-c5cb-439f-ab22-5afe8a7420b7"
-      }
     },
     "ios": {
       "supportsTablet": true,
@@ -43,7 +38,9 @@
       },
       "permissions": [
         "ACCESS_COARSE_LOCATION",
-        "ACCESS_FINE_LOCATION"
+        "ACCESS_FINE_LOCATION",
+        "android.permission.READ_CONTACTS",
+        "android.permission.WRITE_CONTACTS"
       ],
       "intentFilters": [
         {
@@ -67,7 +64,6 @@
       "favicon": "./assets/images/favicon.png"
     },
     "plugins": [
-      
       "expo-router",
       "expo-secure-store",
       [
@@ -83,6 +79,12 @@
       "typedRoutes": true,
       "tsconfigPaths": true
     },
-    "owner": "luvo"
+    "owner": "luvo.fashion",
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "5b2222bf-ee24-4e07-bb36-bd624b2dee37"
+      }
+    }
   }
 }

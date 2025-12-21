@@ -796,7 +796,7 @@ export default function FriendList() {
                     }}
                   >
                     <Pressable
-                      onPress={() => router.push(`/profile/${item.id}`)}
+                      onPress={() => router.push({ pathname: '/profile/[userId]', params: { userId: item.id } })}
                       style={{
                         width: 76,
                         height: 76,
@@ -916,7 +916,7 @@ export default function FriendList() {
                       }}
                     >
                       <Pressable
-                        onPress={() => router.push(`/profile/${item.id}`)}
+                        onPress={() => router.push({ pathname: '/profile/[userId]', params: { userId: item.id } })}
                         style={{
                           width: 76,
                           height: 76,

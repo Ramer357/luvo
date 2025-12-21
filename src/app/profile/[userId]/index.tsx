@@ -38,8 +38,8 @@ type PostWithProfile = {
 type Profile = Tables<'profiles'>;
 
 export default function ProfilePage() {
-  const { id: idString } = useLocalSearchParams();
-  const id = typeof idString === 'string' ? idString : Array.isArray(idString) ? idString[0] : ''
+  const { userId: idString } = useLocalSearchParams();
+  const id = typeof idString === 'string' ? idString : Array.isArray(idString) ? idString[0] : '';
   const { colors } = useTheme();
   const router = useRouter();
   const { session } = useAuth();
@@ -422,7 +422,10 @@ export default function ProfilePage() {
           style={styles.postPressable}
           onPress={() => {
             Haptic.impactAsync(Haptic.ImpactFeedbackStyle.Light);
-            router.push({ pathname: '/(user)/account/[id]', params: { id: item.id } });
+            router.push({
+              pathname: '/profile/[userId]/[postId]',
+              params: { userId: id, postId: item.id }
+            });
           }}
         >
           <Image source={{ uri: item.photo_url || '' }} style={styles.postImage} />

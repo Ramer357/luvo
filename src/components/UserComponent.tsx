@@ -55,11 +55,9 @@ const UserComponent = ({
   const [profile, setProfile] = useState<Profile | null>(null);
 
   const handlePress = () => {
-    if (!isStar && user?.id) {
+    if (user?.id) {
       if (session?.user.id === user.id) router.push('/(user)/account');
-      else router.push(`/profile/${user.id}`);
-    } else if (isStar && star_id) {
-      router.push(`/star/${star_id}`);
+      else router.push({pathname: '/profile/[userId]', params: { userId: user.id }});
     }
   };
 

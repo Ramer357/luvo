@@ -1205,7 +1205,7 @@ const Post = ({ post, avatarSize = 32, usernameFontSize = 22, isSnatchCircle = f
                         key={like.user_id}
                         style={{ flexDirection: 'row', alignItems: 'center', margin: 8 }}
                         onPress={() => {
-                          router.push(`/profile/${like.user_id}`);
+                          router.push({ pathname: '/profile/[userId]', params: { userId: like.user_id } });
                           setShowLikesModal(false)
                         }}
                       >
@@ -1235,7 +1235,7 @@ const Post = ({ post, avatarSize = 32, usernameFontSize = 22, isSnatchCircle = f
                         key={reaction.user_id + reaction.reaction_key}
                         style={{ flexDirection: 'row', alignItems: 'center', margin: 8 }}
                         onPress={() => {
-                          router.push(`/profile/${reaction.user_id}`);
+                          router.push({ pathname: '/profile/[userId]', params: { userId: reaction.user_id } });
                           setShowReactionsModal(false)
                         }}
                       >

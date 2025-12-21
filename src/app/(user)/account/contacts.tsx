@@ -121,7 +121,7 @@ export default function ContactsScreen() {
   const renderContactItem = ({ item }: { item: AppContact }) => (
     <BlurView intensity={15} tint="dark" style={styles.contactItem}>
       <View style={styles.contactContent}>
-        <Pressable onPress={() => router.push(`/profile/${item.profileId}`)} style={styles.contactLeft}>
+        <Pressable onPress={() => router.push({ pathname: '/profile/[userId]', params: { userId: item.profileId } })} style={styles.contactLeft}>
           <Avatar
             size={50}
             url={item.avatarUrl || ''}

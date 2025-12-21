@@ -204,17 +204,27 @@ const NotificationsCenter = () => {
     const navigateToProfile = (userId: string) => {
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
         router.push({
-            pathname: '/profile/[id]',
-            params: { id: userId }
+            pathname: '/profile/[userId]',
+            params: { userId }
         });
     };
 
-    const navigateToPost = (postId: string) => {
+    const navigateToPost = async (postId: string) => {
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-        router.push({
-            pathname: '/account/[id]',
-            params: { id: postId, }
-        });
+
+        // Fetch the post to get the user_id for proper navigation
+        const { data: post } = await supabase
+            .from('posts')
+            .select('user_id')
+            .eq('id', postId)
+            .single();
+
+        if (post?.user_id) {
+            router.push({
+                pathname: '/profile/[userId]/[postId]',
+                params: { userId: post.user_id, postId }
+            });
+        }
     };
 
     const handleNotificationPress = async (item: Notification) => {

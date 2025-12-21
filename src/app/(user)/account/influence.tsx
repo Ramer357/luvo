@@ -588,7 +588,7 @@ const renderPodiumUser = (user: Profile, position: number, animationStyle: any) 
         {/* Add sparkles only for 1st place */}
         {position === 1 && <SparklesAnimation />}
         
-        <TouchableOpacity onPress={() => router.push(`/profile/${user.id}`)} style={styles.podiumContent}>
+        <TouchableOpacity onPress={() => router.push({ pathname: '/profile/[userId]', params: { userId: user.id } })} style={styles.podiumContent}>
           <Avatar showButton={false} url={user.avatar_url} size={50} />
           <Text style={styles.podiumUsername}>{user.username}</Text>
           <Text style={styles.podiumScore}>{user.influence_score?.toString() || '0'}</Text>
