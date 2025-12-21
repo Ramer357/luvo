@@ -21,6 +21,7 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.dvvidd.FitSnatch",
+      "icon": "./assets/images/Luvo_logo.png",
       "infoPlist": {
         "NSLocationWhenInUseUsageDescription": "This app uses location to tag your posts with where they were taken.",
         "NSLocationAlwaysAndWhenInUseUsageDescription": "This app uses location to tag your posts with where they were taken.",
