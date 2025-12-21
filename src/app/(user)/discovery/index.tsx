@@ -298,7 +298,7 @@ export default function FriendList() {
 
   return (
     <ScrollView scrollEnabled={tabsVisible} style={{ ...styles.container, backgroundColor: 'black' }} contentContainerStyle={{ paddingBottom: 110 }} >
-      <View style={{ paddingHorizontal: 16, marginTop: 20, flex:1, flexDirection:'row'}}>
+      <View style={{ paddingHorizontal: 16, marginTop: 20, flex: 1, flexDirection: 'row' }}>
         <TextInput
           placeholder="Search"
           placeholderTextColor="#aaa"
@@ -313,20 +313,20 @@ export default function FriendList() {
             color: "white",
             fontSize: 16,
             marginTop: 100,
-            flex:1,
+            flex: 1,
           }}
         />
         {!search &&
-        <Ionicons
-          name="search"
-          size={20}
-          color="#999"
-          style={{
-            position: 'absolute',
-            top:112,
-            marginLeft:346
-          }}
-        />
+          <Ionicons
+            name="search"
+            size={20}
+            color="#999"
+            style={{
+              position: 'absolute',
+              top: 112,
+              marginLeft: 346
+            }}
+          />
         }
       </View>
       {debouncedSearch.trim() && (
@@ -446,38 +446,272 @@ export default function FriendList() {
           )}
           {activeTab === 'explore' && (
             <View style={styles.exploreSection}>
-              {/* Fashion DNA Summary */}
-              {fashionDNA && (
-                <View style={styles.dnaCard}>
-                  <LinearGradient
-                    colors={['rgba(137, 0, 185, 0.3)', 'rgba(255, 255, 255, 0.1)']}
-                    style={styles.dnaGradient}
-                  >
-                    <View style={styles.dnaHeader}>
-                      <Text style={styles.dnaTitle}>🧬 Your Fashion DNA</Text>
-                      <Pressable onPress={() => router.push('/account/fashionDNA')}>
-                        <Text style={styles.dnaEditText}>More info</Text>
-                      </Pressable>
-                    </View>
+              {/* Top Influencers Section */}
+              {!debouncedSearch.trim() && (
+                <View style={{ marginTop: 20, marginBottom: 0, backgroundColor: 'transparent' }}>
+                  <Text style={{ color: colors.text, fontSize: 18, fontWeight: 'bold', marginLeft: 5, backgroundColor: 'transparent' }}>
+                    🌟 Top Influencers
+                  </Text>
+                  <FlatList
+                    data={filteredUsers
+                      .filter(u => u.influence_score && u.influence_score > 0) // Only users with influence scores
+                      .sort((a, b) => (b.influence_score || 0) - (a.influence_score || 0)) // Sort by influence score descending
+                      .slice(0, 20) // Limit to top 20 influencers
+                    }
+                    keyExtractor={item => item.id}
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={{ gap: 12, paddingHorizontal: 5, paddingVertical: 8, backgroundColor: 'transparent' }}
+                    renderItem={({ item, index }) => {
+                      const isFollowingUser = myFollowing?.some(f => f.following_id === item.id);
+                      const isLocallyFollowed = localFollowing.includes(item.id);
 
-                    <View style={styles.dnaPreferences}>
-                      {fashionDNA.style_data?.slice(0, 3).map((styleData: any, index: number) => {
-                        // Extract the actual style string
-                        const style = typeof styleData === 'string'
-                          ? styleData
-                          : styleData?.style || styleData?.name || 'Unknown';
+                      // Get crown/medal for top positions
+                      const getPositionEmoji = (position: number) => {
+                        if (position === 0) return '👑'; // Gold crown for #1
+                        if (position === 1) return '🥈'; // Silver for #2
+                        if (position === 2) return '🥉'; // Bronze for #3
+                        return null;
+                      };
 
-                        return (
-                          <View key={`dna-tag-${index}`} style={styles.dnaTag}>
-                            <Text style={styles.dnaTagText}>{style}</Text>
+                      const positionEmoji = getPositionEmoji(index);
+                      const isTopThree = index < 3;
+
+                      return (
+                        <View style={{ alignItems: 'center', width: 90, backgroundColor: 'transparent' }}>
+                          {/* Rank Badge */}
+                          <View style={{
+                            position: 'absolute',
+                            top: 12,
+                            right: 5,
+                            backgroundColor: isTopThree ? '#FFD700' : 'rgba(106, 0, 205, 0.9)',
+                            borderRadius: 12,
+                            paddingHorizontal: 6,
+                            paddingVertical: 2,
+                            zIndex: 10,
+                            minWidth: 24,
+                            alignItems: 'center',
+                            borderWidth: isTopThree ? 1 : 0,
+                            borderColor: isTopThree ? '#FFA500' : 'transparent'
+                          }}>
+                            <Text style={{
+                              color: isTopThree ? '#000' : '#fff',
+                              fontSize: 10,
+                              fontWeight: 'bold'
+                            }}>
+                              #{index + 1}
+                            </Text>
                           </View>
-                        );
-                      })}
-                    </View>
-                  </LinearGradient>
+
+                          {/* Crown/Medal for top 3 */}
+                          {positionEmoji && (
+                            <View style={{
+                              position: 'absolute',
+                              top: 2,
+                              left: 15,
+                              zIndex: 10,
+                              transform: [{ rotate: '-15deg' }],
+                              backgroundColor: 'transparent'
+                            }}>
+                              <Text style={{ fontSize: 22 }}>{positionEmoji}</Text>
+                            </View>
+                          )}
+
+                          {/* Avatar with glow effect for top 3 */}
+                          <View
+                            style={{
+                              width: 76,
+                              height: 76,
+                              borderRadius: 38,
+                              backgroundColor: 'transparent',
+                              overflow: 'hidden',
+                              marginBottom: 6,
+                              marginTop: 20,
+                              // Add special effects for top influencers
+                              ...(isTopThree && {
+                                shadowColor: index === 0 ? '#FFD700' : index === 1 ? '#C0C0C0' : '#CD7F32',
+                                shadowOffset: { width: 0, height: 0 },
+                                shadowOpacity: 0.8,
+                                shadowRadius: 10,
+                                elevation: 15,
+                                borderWidth: 2,
+                                borderColor: index === 0 ? '#FFD700' : index === 1 ? '#C0C0C0' : '#CD7F32',
+                              })
+                            }}
+                          >
+                            <Pressable
+                              onPress={() => router.push(`/profile/${item.id}`)}
+                              style={{
+                                width: 76,
+                                height: 76,
+                                borderRadius: 40,
+                                backgroundColor: 'transparent',
+                              }}
+                            >
+                              <Avatar
+                                size={76}
+                                url={item.avatar_url}
+                                showButton={false}
+                                onUpload={() => { }}
+                              />
+                            </Pressable>
+                          </View>
+
+                          {/* Username */}
+                          <Text style={{
+                            color: colors.text,
+                            fontSize: 13,
+                            textAlign: 'center',
+                            fontWeight: isTopThree ? 'bold' : 'normal',
+                            ...(isTopThree && {
+                              textShadowColor: 'rgba(255, 215, 0, 0.5)',
+                              textShadowOffset: { width: 0, height: 1 },
+                              textShadowRadius: 2,
+                            })
+                          }}>
+                            @{item.username}
+                          </Text>
+
+                          {/* Influence Score */}
+                          <Text style={{
+                            color: isTopThree ? '#FFD700' : 'rgba(255, 255, 255, 0.7)',
+                            fontSize: 11,
+                            textAlign: 'center',
+                            fontWeight: '600',
+                            marginTop: 2
+                          }}>
+                            ⚡ {parseFloat(formatCount(item.influence_score)).toFixed(2)}
+                          </Text>
+
+                          {/* Follow Button */}
+                          <Pressable
+                            style={{
+                              marginTop: 8,
+                              width: 85,
+                              alignItems: 'center',
+                              backgroundColor: isFollowingUser || localFollowing.includes(item.id) ? '#888' :
+                                isTopThree ? '#FFD700' : 'rgba(106, 0, 205, 1)',
+                              borderRadius: 16,
+                              paddingHorizontal: 12,
+                              paddingVertical: 6,
+                              // Special styling for top 3
+                              ...(isTopThree && !isFollowingUser && !isLocallyFollowed && {
+                                shadowColor: '#FFD700',
+                                shadowOffset: { width: 0, height: 2 },
+                                shadowOpacity: 0.5,
+                                shadowRadius: 4,
+                                elevation: 5,
+                              })
+                            }}
+                            disabled={isFollowingUser || isLocallyFollowed}
+                            onPress={async () => {
+                              Haptic.impactAsync(Haptic.ImpactFeedbackStyle.Rigid);
+                              if (!isFollowingUser && !localFollowing.includes(item.id)) {
+                                followUser({ following_id: item.id });
+                                setLocalFollowing(prev => [...prev, item.id]);
+                              }
+                            }}
+                          >
+                            <Text style={{
+                              color: isTopThree && !isFollowingUser && !isLocallyFollowed ? '#000' : '#fff',
+                              fontWeight: 'bold',
+                              fontSize: 11,
+                              textAlign: 'center'
+                            }}>
+                              {isFollowingUser || isLocallyFollowed ? 'Following' : 'Follow'}
+                            </Text>
+                          </Pressable>
+                        </View>
+                      );
+                    }}
+                    style={{ marginBottom: 10, backgroundColor: 'transparent' }}
+                  />
                 </View>
               )}
 
+              <View style={{ marginTop: 10, backgroundColor: 'transparent', }}>
+                {!debouncedSearch.trim() && recommendedUsers.length > 0 && (
+                  <View style={{ marginTop: 10, marginBottom: 10, backgroundColor: 'transparent' }}>
+                    <Text style={{ color: colors.text, fontSize: 18, fontWeight: 'bold', marginLeft: 5, backgroundColor: 'transparent' }}>
+                      Suggested for you:
+                    </Text>
+                    <FlatList
+                      data={recommendedUsers}
+                      keyExtractor={item => item.id}
+                      horizontal
+                      showsHorizontalScrollIndicator={false}
+                      contentContainerStyle={{ gap: 12, paddingHorizontal: -5, paddingVertical: 8, backgroundColor: 'transparent', width: recommendedUsers.length * 90 + (recommendedUsers.length - 1) * 12 + 20, height: 200 }}
+                      renderItem={({ item }) => {
+                        const isFollowingUser = myFollowing?.some(f => f.following_id === item.id);
+                        const isLocallyFollowed = localFollowing.includes(item.id);
+
+                        return (
+                          <View style={{ alignItems: 'center', width: 90, backgroundColor: 'transparent' }}>
+                            {/* Avatar */}
+                            <View
+                              style={{
+                                width: 76,
+                                height: 76,
+                                borderRadius: 38,
+                                backgroundColor: 'transparent',
+                                overflow: 'hidden',
+                                marginBottom: 6,
+                                marginTop: 20
+                              }}
+                            >
+                              <Pressable
+                                onPress={() => router.push(`/profile/${item.id}`)}
+                                style={{
+                                  width: 76,
+                                  height: 76,
+                                  borderRadius: 40,
+                                  backgroundColor: 'transparent',
+                                }}
+                              >
+                                <Avatar
+                                  size={76}
+                                  url={item.avatar_url}
+                                  showButton={false}
+                                  onUpload={() => { }}
+                                />
+                              </Pressable>
+                            </View>
+                            {/* Username */}
+                            <Text style={{ color: colors.text, fontSize: 15, textAlign: 'center' }}>
+                              @{item.username}
+                            </Text>
+                            {/* Follow Button */}
+                            <Pressable
+                              style={{
+                                marginTop: 10,
+                                width: 95,
+                                alignItems: 'center',
+                                backgroundColor: isFollowingUser || localFollowing.includes(item.id) ? '#888' : 'rgba(106, 0, 205, 1)',
+                                borderRadius: 16,
+                                paddingHorizontal: 16,
+                                paddingVertical: 6,
+                              }}
+                              disabled={isFollowingUser || isLocallyFollowed}
+                              onPress={async () => {
+                                Haptic.impactAsync(Haptic.ImpactFeedbackStyle.Rigid);
+                                if (!isFollowingUser && !localFollowing.includes(item.id)) {
+                                  followUser({ following_id: item.id });
+                                  setLocalFollowing(prev => [...prev, item.id]); // Optimistically update UI
+                                }
+                              }}
+                            >
+                              <Text style={{ color: '#fff', fontWeight: 'bold', fontSize: 12 }}>
+                                {isFollowingUser || isLocallyFollowed ? 'Following' : 'Follow'}
+                              </Text>
+                            </Pressable>
+                          </View>
+                        );
+                      }}
+                      style={{ marginBottom: 10, backgroundColor: 'transparent' }}
+                    />
+                  </View>
+                )}
+              </View>
               {/* Personalized Recommendations */}
               <View style={styles.recommendationsSection}>
                 <Text style={[styles.sectionTitle, { color: colors.text }]}>
@@ -526,54 +760,6 @@ export default function FriendList() {
                   </View>
                 )}
               </View>
-
-              {/* Trending Styles Based on DNA */}
-              {fashionDNA?.style_data && (
-                <View style={styles.trendingStylesSection}>
-                  <Text style={[styles.sectionTitle, { color: colors.text }]}>
-                    🔥 Trending in Your Styles
-                  </Text>
-                  <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                    {fashionDNA.style_data?.slice(0, 5).map((styleData: any, index: number) => {
-                      // Extract the actual style string
-                      const style = typeof styleData === 'string'
-                        ? styleData
-                        : styleData?.style || styleData?.name;
-
-                      // Skip if no valid style
-                      if (!style || typeof style !== 'string') return null;
-
-                      const matchingCategory = styleCategories.find(cat =>
-                        cat.style.toLowerCase() === style.toLowerCase()
-                      );
-
-                      if (!matchingCategory) return null;
-
-                      return (
-                        <Pressable
-                          key={`${style}-${index}`} // Add index to ensure unique keys
-                          style={[styles.trendingStyleCard, { borderColor: matchingCategory.color }]}
-                          onPress={() => {
-                            setActiveTab('tags');
-                            setActiveStyle(style);
-                          }}
-                        >
-                          <LinearGradient
-                            colors={[matchingCategory.color, `${matchingCategory.color}60`]}
-                            style={styles.trendingStyleGradient}
-                          >
-                            <Text style={styles.trendingStyleEmoji}>{matchingCategory.emoji}</Text>
-                            <Text style={styles.trendingStyleName}>{style}</Text>
-                            <Text style={styles.trendingStyleCount}>
-                              {posts.filter(p => p.styles?.includes(style)).length} posts
-                            </Text>
-                          </LinearGradient>
-                        </Pressable>
-                      );
-                    })}
-                  </ScrollView>
-                </View>
-              )}
             </View>
           )}
           {activeTab === 'trending' && (
@@ -701,273 +887,6 @@ export default function FriendList() {
           )}
         </>
       )}
-
-      {/* Top Influencers Section */}
-      {!debouncedSearch.trim() && (
-        <View style={{ marginTop: 20, marginBottom: 0, backgroundColor: 'transparent' }}>
-          <Text style={{ color: colors.text, fontSize: 18, fontWeight: 'bold', marginLeft: 5, backgroundColor: 'transparent' }}>
-            🌟 Top Influencers
-          </Text>
-          <FlatList
-            data={filteredUsers
-              .filter(u => u.influence_score && u.influence_score > 0) // Only users with influence scores
-              .sort((a, b) => (b.influence_score || 0) - (a.influence_score || 0)) // Sort by influence score descending
-              .slice(0, 20) // Limit to top 20 influencers
-            }
-            keyExtractor={item => item.id}
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={{ gap: 12, paddingHorizontal: 5, paddingVertical: 8, backgroundColor: 'transparent' }}
-            renderItem={({ item, index }) => {
-              const isFollowingUser = myFollowing?.some(f => f.following_id === item.id);
-              const isLocallyFollowed = localFollowing.includes(item.id);
-
-              // Get crown/medal for top positions
-              const getPositionEmoji = (position: number) => {
-                if (position === 0) return '👑'; // Gold crown for #1
-                if (position === 1) return '🥈'; // Silver for #2
-                if (position === 2) return '🥉'; // Bronze for #3
-                return null;
-              };
-
-              const positionEmoji = getPositionEmoji(index);
-              const isTopThree = index < 3;
-
-              return (
-                <View style={{ alignItems: 'center', width: 90, backgroundColor: 'transparent' }}>
-                  {/* Rank Badge */}
-                  <View style={{
-                    position: 'absolute',
-                    top: 12,
-                    right: 5,
-                    backgroundColor: isTopThree ? '#FFD700' : 'rgba(106, 0, 205, 0.9)',
-                    borderRadius: 12,
-                    paddingHorizontal: 6,
-                    paddingVertical: 2,
-                    zIndex: 10,
-                    minWidth: 24,
-                    alignItems: 'center',
-                    borderWidth: isTopThree ? 1 : 0,
-                    borderColor: isTopThree ? '#FFA500' : 'transparent'
-                  }}>
-                    <Text style={{
-                      color: isTopThree ? '#000' : '#fff',
-                      fontSize: 10,
-                      fontWeight: 'bold'
-                    }}>
-                      #{index + 1}
-                    </Text>
-                  </View>
-
-                  {/* Crown/Medal for top 3 */}
-                  {positionEmoji && (
-                    <View style={{
-                      position: 'absolute',
-                      top: 2,
-                      left: 15,
-                      zIndex: 10,
-                      transform: [{ rotate: '-15deg' }],
-                      backgroundColor: 'transparent'
-                    }}>
-                      <Text style={{ fontSize: 22 }}>{positionEmoji}</Text>
-                    </View>
-                  )}
-
-                  {/* Avatar with glow effect for top 3 */}
-                  <View
-                    style={{
-                      width: 76,
-                      height: 76,
-                      borderRadius: 38,
-                      backgroundColor: 'transparent',
-                      overflow: 'hidden',
-                      marginBottom: 6,
-                      marginTop: 20,
-                      // Add special effects for top influencers
-                      ...(isTopThree && {
-                        shadowColor: index === 0 ? '#FFD700' : index === 1 ? '#C0C0C0' : '#CD7F32',
-                        shadowOffset: { width: 0, height: 0 },
-                        shadowOpacity: 0.8,
-                        shadowRadius: 10,
-                        elevation: 15,
-                        borderWidth: 2,
-                        borderColor: index === 0 ? '#FFD700' : index === 1 ? '#C0C0C0' : '#CD7F32',
-                      })
-                    }}
-                  >
-                    <Pressable
-                      onPress={() => router.push({ pathname: '/profile/[userId]', params: { userId: item.id } })}
-                      style={{
-                        width: 76,
-                        height: 76,
-                        borderRadius: 40,
-                        backgroundColor: 'transparent',
-                      }}
-                    >
-                      <Avatar
-                        size={76}
-                        url={item.avatar_url}
-                        showButton={false}
-                        onUpload={() => { }}
-                      />
-                    </Pressable>
-                  </View>
-
-                  {/* Username */}
-                  <Text style={{
-                    color: colors.text,
-                    fontSize: 13,
-                    textAlign: 'center',
-                    fontWeight: isTopThree ? 'bold' : 'normal',
-                    ...(isTopThree && {
-                      textShadowColor: 'rgba(255, 215, 0, 0.5)',
-                      textShadowOffset: { width: 0, height: 1 },
-                      textShadowRadius: 2,
-                    })
-                  }}>
-                    @{item.username}
-                  </Text>
-
-                  {/* Influence Score */}
-                  <Text style={{
-                    color: isTopThree ? '#FFD700' : 'rgba(255, 255, 255, 0.7)',
-                    fontSize: 11,
-                    textAlign: 'center',
-                    fontWeight: '600',
-                    marginTop: 2
-                  }}>
-                    ⚡ {parseFloat(formatCount(item.influence_score)).toFixed(2)}
-                  </Text>
-
-                  {/* Follow Button */}
-                  <Pressable
-                    style={{
-                      marginTop: 8,
-                      width: 85,
-                      alignItems: 'center',
-                      backgroundColor: isFollowingUser || localFollowing.includes(item.id) ? '#888' :
-                        isTopThree ? '#FFD700' : 'rgba(106, 0, 205, 1)',
-                      borderRadius: 16,
-                      paddingHorizontal: 12,
-                      paddingVertical: 6,
-                      // Special styling for top 3
-                      ...(isTopThree && !isFollowingUser && !isLocallyFollowed && {
-                        shadowColor: '#FFD700',
-                        shadowOffset: { width: 0, height: 2 },
-                        shadowOpacity: 0.5,
-                        shadowRadius: 4,
-                        elevation: 5,
-                      })
-                    }}
-                    disabled={isFollowingUser || isLocallyFollowed}
-                    onPress={async () => {
-                      Haptic.impactAsync(Haptic.ImpactFeedbackStyle.Rigid);
-                      if (!isFollowingUser && !localFollowing.includes(item.id)) {
-                        followUser({ following_id: item.id });
-                        setLocalFollowing(prev => [...prev, item.id]);
-                      }
-                    }}
-                  >
-                    <Text style={{
-                      color: isTopThree && !isFollowingUser && !isLocallyFollowed ? '#000' : '#fff',
-                      fontWeight: 'bold',
-                      fontSize: 11,
-                      textAlign: 'center'
-                    }}>
-                      {isFollowingUser || isLocallyFollowed ? 'Following' : 'Follow'}
-                    </Text>
-                  </Pressable>
-                </View>
-              );
-            }}
-            style={{ marginBottom: 10, backgroundColor: 'transparent' }}
-          />
-        </View>
-      )}
-
-      <View style={{ marginTop: 10, backgroundColor: 'transparent', }}>
-        {!debouncedSearch.trim() && recommendedUsers.length > 0 && (
-          <View style={{ marginTop: 10, marginBottom: 10, backgroundColor: 'transparent' }}>
-            <Text style={{ color: colors.text, fontSize: 18, fontWeight: 'bold', marginLeft: 5, backgroundColor: 'transparent' }}>
-              Suggested for you:
-            </Text>
-            <FlatList
-              data={recommendedUsers}
-              keyExtractor={item => item.id}
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={{ gap: 12, paddingHorizontal: -5, paddingVertical: 8, backgroundColor: 'transparent', width: recommendedUsers.length * 90 + (recommendedUsers.length - 1) * 12 + 20, height: 200 }}
-              renderItem={({ item }) => {
-                const isFollowingUser = myFollowing?.some(f => f.following_id === item.id);
-                const isLocallyFollowed = localFollowing.includes(item.id);
-
-                return (
-                  <View style={{ alignItems: 'center', width: 90, backgroundColor: 'transparent' }}>
-                    {/* Avatar */}
-                    <View
-                      style={{
-                        width: 76,
-                        height: 76,
-                        borderRadius: 38,
-                        backgroundColor: 'transparent',
-                        overflow: 'hidden',
-                        marginBottom: 6,
-                        marginTop: 20
-                      }}
-                    >
-                      <Pressable
-                        onPress={() => router.push({ pathname: '/profile/[userId]', params: { userId: item.id } })}
-                        style={{
-                          width: 76,
-                          height: 76,
-                          borderRadius: 40,
-                          backgroundColor: 'transparent',
-                        }}
-                      >
-                        <Avatar
-                          size={76}
-                          url={item.avatar_url}
-                          showButton={false}
-                          onUpload={() => { }}
-                        />
-                      </Pressable>
-                    </View>
-                    {/* Username */}
-                    <Text style={{ color: colors.text, fontSize: 15, textAlign: 'center' }}>
-                      @{item.username}
-                    </Text>
-                    {/* Follow Button */}
-                    <Pressable
-                      style={{
-                        marginTop: 10,
-                        width: 95,
-                        alignItems: 'center',
-                        backgroundColor: isFollowingUser || localFollowing.includes(item.id) ? '#888' : 'rgba(106, 0, 205, 1)',
-                        borderRadius: 16,
-                        paddingHorizontal: 16,
-                        paddingVertical: 6,
-                      }}
-                      disabled={isFollowingUser || isLocallyFollowed}
-                      onPress={async () => {
-                        Haptic.impactAsync(Haptic.ImpactFeedbackStyle.Rigid);
-                        if (!isFollowingUser && !localFollowing.includes(item.id)) {
-                          followUser({ following_id: item.id });
-                          setLocalFollowing(prev => [...prev, item.id]); // Optimistically update UI
-                        }
-                      }}
-                    >
-                      <Text style={{ color: '#fff', fontWeight: 'bold', fontSize: 12 }}>
-                        {isFollowingUser || isLocallyFollowed ? 'Following' : 'Follow'}
-                      </Text>
-                    </Pressable>
-                  </View>
-                );
-              }}
-              style={{ marginBottom: 10, backgroundColor: 'transparent' }}
-            />
-          </View>
-        )}
-      </View>
     </ScrollView>
   );
 }

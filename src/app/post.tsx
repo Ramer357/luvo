@@ -1187,7 +1187,7 @@ export default function Post() {
             </BlurView>
           </TouchableOpacity>
 
-          {!showStyleSelector && (
+          {!showStyleSelector && !isScanning && (
             <View style={{ alignItems: 'center' }}>
               <Image
                 source={{ uri: Array.isArray(photoUri) ? photoUri[0] : photoUri }}
@@ -1299,7 +1299,7 @@ export default function Post() {
           )}
 
           {/* Add this after your Caption Input Step and before Link Options */}
-          {showCaption && !showLocationSelector && !showLinkOptions && (
+          {showCaption && !showLocationSelector && !showLinkOptions && !isScanning && (
             <TouchableOpacity
               style={styles.continueButton}
               onPress={() => {
@@ -1455,7 +1455,7 @@ export default function Post() {
               )}
 
               {/* Action Buttons */}
-              {!showLocationSuggestions && (
+              {!showLocationSuggestions && !isScanning && (
                 <>
                   <View style={styles.locationActions}>
                     <TouchableOpacity
@@ -2367,17 +2367,6 @@ export default function Post() {
                       ))}
                     </ScrollView>
                   </View>
-
-                  <TouchableOpacity
-                    style={styles.detectButton}
-                    onPress={handleGenerateOutfitLinks}
-                    disabled={isUploading || lensLoading}
-                    activeOpacity={0.8}
-                  >
-                    <Text style={{ color: 'white', fontWeight: 'bold', fontSize: 16 }}>
-                      {isUploading || lensLoading ? 'Generating...' : 'Generate Outfit Links'}
-                    </Text>
-                  </TouchableOpacity>
 
                   {lensResults.variants?.length > 0 && (
                     <View style={[styles.searchResultsContainer, { alignSelf: 'center', marginTop: 16 }]}>

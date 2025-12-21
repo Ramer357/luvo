@@ -406,33 +406,43 @@ export default function TakePhoto() {
   }, [galleryVisible]);
 
   const loadGallery = async () => {
-    const album = await MediaLibrary.getAssetsAsync({
+    const { assets } = await MediaLibrary.getAssetsAsync({
       mediaType: 'photo',
       first: 100,
-      sortBy: [['creationTime', false]],
+      sortBy: MediaLibrary.SortBy.creationTime,
     });
 
-    const assetsWithUris = await Promise.all(
-      album.assets.map(async (asset) => {
-        const info = await MediaLibrary.getAssetInfoAsync(asset.id);
-        return { ...asset, uri: info.localUri || asset.uri };
-      })
-    );
-
-    setPhotos(assetsWithUris);
+    setPhotos(assets); // assets already contains URI on most devices
   };
+
 
   const toggleFlash = () => {
     setFlash((prev) => (prev === 'on' ? 'off' : 'on'));
   };
 
   const takePicture = async () => {
-    if (cameraRef.current) {
-      const photo = await cameraRef.current.takePictureAsync({});
+    if (!cameraRef.current) return;
+
+    try {
+      const photo = await cameraRef.current.takePictureAsync({
+        quality: 0.8,            // reduce IO time
+        skipProcessing: true,    // HUGE speed boost if you don't need stabilization
+      });
+
+      // Optimistic UI update - show preview asap
+      setPreviewUri(photo.uri);
+
+      // Process image without blocking UI
       const croppedUri = await cropImage(photo.uri);
-      setPreviewUri(croppedUri);
+
+      if (croppedUri) {
+        setPreviewUri(croppedUri);
+      }
+    } catch (err) {
+      console.warn("takePicture error:", err);
     }
   };
+
 
   const uploadPhoto = async () => {
     const uriToUpload = previewUri ?? selectedPhotoUri;
@@ -476,24 +486,33 @@ export default function TakePhoto() {
   };
 
   const openGallery = async () => {
-    // Request permission (optional for iOS, required for Android)
-    const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permissionResult.granted) {
-      alert("Permission to access gallery is required!");
-      return;
-    }
+    try {
+      let { granted } = await ImagePicker.getMediaLibraryPermissionsAsync();
 
-    // Launch default gallery
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images, // Only images
-      quality: 1,
-      allowsEditing: false,
-    });
+      if (!granted) {
+        const request = await ImagePicker.requestMediaLibraryPermissionsAsync();
+        if (!request.granted) return;
+        granted = true;
+      }
 
-    if (!result.canceled && result.assets?.length > 0) {
-      setSelectedPhotoUri(result.assets[0].uri); // Use the selected photo
+      if (!granted) return;
+
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        quality: 0.9, // 1 = full size, slow + heavy memory
+      });
+
+      if (result.canceled) return;
+
+      const photo = result.assets?.[0];
+      if (!photo) return;
+
+      setSelectedPhotoUri(photo.uri);
+    } catch (err) {
+      console.warn("Gallery error:", err);
     }
   };
+
 
   if (!permission || !galleryPermission) {
     return <Text>Requesting permissions...</Text>;
@@ -604,7 +623,24 @@ export default function TakePhoto() {
                 </TouchableOpacity>
               </View>
 
-              {/* Center: Scan */}
+              {/* Center: Next */}
+              <View style={{ width: 55, alignItems: 'flex-end', backgroundColor: 'transparent' }}>
+                {!editing && (
+                  <TouchableOpacity
+                    style={styles.nextButton}
+                    onPress={uploadPhoto}
+                    disabled={isUploading}
+                  >
+                    {isUploading ? (
+                      <ActivityIndicator color="#fff" />
+                    ) : (
+                      <Feather name="arrow-up" size={32} color="#fff" />
+                    )}
+                  </TouchableOpacity>
+                )}
+              </View>
+
+              {/* Right: Scan */}
               <View style={{ alignItems: 'center', justifyContent: 'center', backgroundColor: 'transparent' }}>
                 <TouchableOpacity
                   style={editing ? [styles.scanButtonLarge] : [styles.scanButton]}
@@ -676,29 +712,12 @@ export default function TakePhoto() {
                   ) : (
                     <AntDesign
                       name="scan"
-                      size={editing ? 36 : 26}
+                      size={editing ? 36 : 20}
                       color={editing ? '#000' : '#fff'}
                       style={{ marginRight: 0 }}
                     />
                   )}
                 </TouchableOpacity>
-              </View>
-
-              {/* Right: Next */}
-              <View style={{ width: 84, alignItems: 'flex-end', backgroundColor: 'transparent' }}>
-                {!editing && (
-                  <TouchableOpacity
-                    style={styles.nextButton}
-                    onPress={uploadPhoto}
-                    disabled={isUploading}
-                  >
-                    {isUploading ? (
-                      <ActivityIndicator color="#fff" />
-                    ) : (
-                      <Feather name="arrow-right" size={22} color="#fff" />
-                    )}
-                  </TouchableOpacity>
-                )}
               </View>
             </View>
           </View>
@@ -1101,10 +1120,10 @@ const styles = StyleSheet.create({
     width: 52, height: 52, borderRadius: 26, backgroundColor: 'rgba(255,255,255,0.06)', alignItems: 'center', justifyContent: 'center'
   },
   nextButton: {
-    width: 50, height: 50, backgroundColor: "rgba(106, 0, 205, 1)", borderRadius: 99, alignItems: 'center', justifyContent: 'center'
+    width: 70, height: 70, backgroundColor: "rgba(106, 0, 205, 1)", borderRadius: 99, alignItems: 'center', justifyContent: 'center'
   },
   scanButton: {
-    width: 60, height: 60, backgroundColor: "rgba(106, 0, 205, 1)", borderRadius: 30, alignItems: 'center', justifyContent: 'center'
+    width: 50, height: 50, backgroundColor: "rgba(106, 0, 205, 1)", borderRadius: 30, alignItems: 'center', justifyContent: 'center'
   },
   scanButtonLarge: {
     width: 110, height: 110, borderRadius: 55, backgroundColor: '#ffde59', alignItems: 'center', justifyContent: 'center'
