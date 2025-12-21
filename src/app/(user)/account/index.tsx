@@ -520,7 +520,10 @@ export default function TabTwoScreen() {
           return (
             <TouchableOpacity
               style={styles.postItem}
-              onPress={() => router.push({ pathname: '/(user)/account/[id]', params: { id: post.item.id } })}
+              onPress={() => router.push({
+                pathname: '/profile/[userId]/[postId]',
+                params: { userId: session?.user.id ?? '', postId: post.item.id }
+              })}
               activeOpacity={0.8}
             >
               <Image source={{ uri: post.item.photo_url || '' }} style={styles.postImage} />

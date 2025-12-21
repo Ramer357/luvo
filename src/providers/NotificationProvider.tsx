@@ -127,9 +127,23 @@ const NotificationProvider = ({ children }: PropsWithChildren) => {
 
                 if (type === "follow") {
                     const userId = data.action_data?.user_id || data.sender_id;
-                    if (userId) router.push({ pathname: "/profile/[id]", params: { id: userId } });
+                    if (userId) router.push({ pathname: "/profile/[userId]", params: { userId } });
                 } else if ((type === "like" || type === "comment") && data.action_data?.post_id) {
-                    router.push({ pathname: "/account/[id]", params: { id: data.action_data.post_id } });
+                    // Fetch the post to get the user_id for proper navigation
+                    const postId = data.action_data.post_id;
+                    supabase
+                        .from('posts')
+                        .select('user_id')
+                        .eq('id', postId)
+                        .single()
+                        .then(({ data: post }) => {
+                            if (post?.user_id) {
+                                router.push({
+                                    pathname: '/profile/[userId]/[postId]',
+                                    params: { userId: post.user_id, postId }
+                                });
+                            }
+                        });
                 }
             });
         };

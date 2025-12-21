@@ -77,7 +77,7 @@ export default function RootLayout() {
                     <Stack.Screen name="(user)" options={{ headerShown: false }} />
                     <Stack.Screen name="(auth)" options={{ headerShown: false }} />
                     <Stack.Screen name="post" options={{ headerShown: false }} />
-                    <Stack.Screen name='profile/[id]' options={{ headerShown: true }} />
+                    <Stack.Screen name='profile/[userId]' options={{ headerShown: false }} />
                     <Stack.Screen name="modal" options={{ presentation: 'modal' }} />
                   </Stack>
                   <Toast />
