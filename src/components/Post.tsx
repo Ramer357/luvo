@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { TouchableOpacity, Text, View, Image, TouchableWithoutFeedback, StyleSheet, Dimensions, Pressable, Modal, Animated as RNAnimated, ScrollView, Share, Linking } from 'react-native';
+import { TouchableOpacity, Text, View, Image, TouchableWithoutFeedback, StyleSheet, Dimensions, Pressable, Modal, Animated as RNAnimated, ScrollView, Share, Linking, AppState, AppStateStatus } from 'react-native';
 import { supabase } from '@/lib/supabase';
 import { Tables } from '@/types/types';
 import * as Haptics from 'expo-haptics';
@@ -55,7 +55,8 @@ type PostProps =
     usernameFontSize?: number,
     isSnatchCircle?: boolean,
     onReport?: () => void,
-    onLikeAnimations?: () => void  // Add callback for parent animations
+    onLikeAnimations?: () => void,  // Add callback for parent animations
+    isVisible?: boolean  // Battery optimization: pause animations when off-screen
   }
 
 const containerSize = 120;
@@ -70,7 +71,9 @@ const IndividualReaction = ({
   emoji,
   position,
   index,
-  onRemove
+  onRemove,
+  isVisible = true,
+  isAppActive = true
 }: {
   userId: string;
   avatarUrl: string;
@@ -78,6 +81,8 @@ const IndividualReaction = ({
   position: { top: number; left: number };
   index: number;
   onRemove: () => void;
+  isVisible?: boolean;
+  isAppActive?: boolean;
 }) => {
   // Individual animation values for each reaction
   const floatY = useSharedValue(0);
@@ -92,6 +97,13 @@ const IndividualReaction = ({
       withSpring(1.3, { duration: 200 }),
       withSpring(1, { duration: 200 })
     );
+
+    // BATTERY OPTIMIZATION: Only run floating animations if visible AND app is active
+    if (!isVisible || !isAppActive) {
+      floatY.value = 0;
+      floatX.value = 0;
+      return;
+    }
 
     // Unique floating pattern for each reaction
     const randomYDuration = 1800 + (index * 200) + Math.random() * 800;
@@ -119,7 +131,7 @@ const IndividualReaction = ({
       -1,
       true
     );
-  }, []);
+  }, [isVisible, isAppActive]);
 
   const animatedStyle = useAnimatedStyle(() => {
     return {
@@ -319,8 +331,12 @@ const OutfitPartsInlineMenu = ({
   );
 };
 
-const Post = ({ post, avatarSize = 32, usernameFontSize = 22, isSnatchCircle = false, onReport = () => { return; }, onLikeAnimations }: PostProps) => {
+const Post = ({ post, avatarSize = 32, usernameFontSize = 22, isSnatchCircle = false, onReport = () => { return; }, onLikeAnimations, isVisible = true }: PostProps) => {
   const { session } = useAuth();
+
+  // 🔋 BATTERY OPTIMIZATION: Track app state to pause animations when backgrounded
+  const [appState, setAppState] = useState<AppStateStatus>(AppState.currentState);
+  const isAppActive = appState === 'active';
   const getAvatarUrl = (avatarPath: string) => {
     if (!avatarPath) return 'https://ui-avatars.com/api/?name=User';
     if (avatarPath.startsWith('http')) return avatarPath;
@@ -332,7 +348,7 @@ const Post = ({ post, avatarSize = 32, usernameFontSize = 22, isSnatchCircle = f
   const [reportModal, setReportModal] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState(true);
 
-  const [isZoomingState, setIsZoomingState] = useState(false);
+  // Removed isZoomingState - using shared value directly for better performance
 
   const [showProductDetails, setShowProductDetails] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<any>(null);
@@ -725,7 +741,13 @@ const Post = ({ post, avatarSize = 32, usernameFontSize = 22, isSnatchCircle = f
     fetchReactions();
   }, [reactionPopupVisible]);
 
+  // 🔋 BATTERY OPTIMIZATION: Only subscribe to real-time updates when post is visible and app is active
   useEffect(() => {
+    // Don't subscribe if post is off-screen or app is backgrounded
+    if (!isVisible || !isAppActive) {
+      return;
+    }
+
     const channel = supabase
       .channel(`reactions-${post.id}`)
       .on(
@@ -745,7 +767,18 @@ const Post = ({ post, avatarSize = 32, usernameFontSize = 22, isSnatchCircle = f
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [post.id]);
+  }, [post.id, isVisible, isAppActive]);
+
+  // 🔋 BATTERY OPTIMIZATION: Listen to app state changes
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (nextAppState) => {
+      setAppState(nextAppState);
+    });
+
+    return () => {
+      subscription.remove();
+    };
+  }, []);
 
   const [showConfetti, setShowConfetti] = useState(false);
 
@@ -949,35 +982,7 @@ const Post = ({ post, avatarSize = 32, usernameFontSize = 22, isSnatchCircle = f
     }, 1500);
   }, [])
 
-  const floatY = useSharedValue(0);
-  const floatX = useSharedValue(0);
-
-  useEffect(() => {
-    // Create varied animations for each reaction
-    reactions.forEach((_, index) => {
-      const randomDuration = 1500 + Math.random() * 1000; // 1.5-2.5 seconds
-      const randomDirection = Math.random() > 0.5 ? 1 : -1; // Random direction
-      const randomIntensity = 3 + Math.random() * 8; // 3-11 pixel movement
-
-      floatY.value = withRepeat(
-        withTiming(-randomIntensity * randomDirection, {
-          duration: randomDuration,
-          easing: Easing.inOut(Easing.sin),
-        }),
-        -1,
-        true
-      );
-
-      floatX.value = withRepeat(
-        withTiming(randomIntensity * randomDirection * 0.7, {
-          duration: randomDuration * 1.2,
-          easing: Easing.inOut(Easing.quad),
-        }),
-        -1,
-        true
-      );
-    });
-  }, [reactions]);
+  // REMOVED: Duplicate floating animations - each IndividualReaction handles its own animations
 
   useEffect(() => {
     if (showOutfitInfo) {
@@ -986,23 +991,7 @@ const Post = ({ post, avatarSize = 32, usernameFontSize = 22, isSnatchCircle = f
     }
   }, [showOutfitInfo]);
 
-  useEffect(() => {
-    // Listen for changes in isZooming.value and update React state
-    const interval = setInterval(() => {
-      setIsZoomingState(isZooming.value);
-    }, 50); // Poll every 50ms
-
-    return () => clearInterval(interval);
-  }, []);
-
-  const animatedStyle = useAnimatedStyle(() => {
-    return {
-      transform: [
-        { translateY: floatY.value },
-        { translateX: floatX.value },
-      ],
-    };
-  });
+  // Removed polling interval and unused floating animations for better battery life
 
   const DOUBLE_TAP_DELAY = 300; // milliseconds
   let lastTap = 0;
@@ -1545,6 +1534,8 @@ const Post = ({ post, avatarSize = 32, usernameFontSize = 22, isSnatchCircle = f
                     emoji={emoji}
                     position={position}
                     index={i}
+                    isVisible={isVisible}
+                    isAppActive={isAppActive}
                     onRemove={() => {
                       // Remove this specific reaction by ID instead of index
                       setReactions(prev => prev.filter(reaction => reaction.id !== id));
@@ -1556,7 +1547,7 @@ const Post = ({ post, avatarSize = 32, usernameFontSize = 22, isSnatchCircle = f
             </Animated.View>
 
             <Animated.View style={[styles.bottomContainer, fadedOutStyle]} pointerEvents="box-none">
-              {!isZoomingState && Array.isArray(productLinks) && productLinks.length > 0 && (
+              {Array.isArray(productLinks) && productLinks.length > 0 && (
                 <Pressable
                   onPress={openOutfitPartsMenu}
                   style={[styles.circleExclusive, {

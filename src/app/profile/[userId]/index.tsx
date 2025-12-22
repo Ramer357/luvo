@@ -87,7 +87,6 @@ export default function ProfilePage() {
     if (n < 1_000_000) return (n / 1000).toFixed(n % 1000 === 0 ? 0 : 1) + 'K';
     return (n / 1_000_000).toFixed(n % 1_000_000 === 0 ? 0 : 1) + 'M';
   }
-
   useEffect(() => {
     setIsFollowing(!!isFollowingQuery);
   }, [isFollowingQuery])
@@ -97,9 +96,9 @@ export default function ProfilePage() {
   }
   const queryClient = useQueryClient();
 
-  useEffect(() => {
-    setIsFriend(!!isFriendQuery);
-  }, [isFriendQuery])
+  // useEffect(() => {
+  //   setIsFriend(!!isFriendQuery);
+  // }, [isFriendQuery])
 
   useEffect(() => {
     setBothFollow((!!iFollowTarget && !!targetFollowsMe));
@@ -141,20 +140,20 @@ export default function ProfilePage() {
   }, []);
 
   const totalLikes = posts?.reduce((sum, post) => sum + (post.likes_count ?? 0), 0) ?? 0;
-  const followersCount = followers?.length ?? 0;
+  // const followersCount = followers?.length ?? 0;
   const numberOfPosts = posts?.length ?? 1;
 
-  const followers1 = followers?.length ?? 0;
+  const followersCount = followers?.length ?? 0;
 
   // Average likes per post
   const avgLikes = numberOfPosts > 0 ? totalLikes / numberOfPosts : 0;
 
   // Engagement rate = avgLikes / followers (if any followers)
-  const engagementRate = followers1 > 0 ? avgLikes / followers1 : avgLikes;
+  const engagementRate = followersCount > 0 ? avgLikes / followersCount : avgLikes;
 
   // Influence score balances reach (followers) with engagement
   const influenceScore = Number(
-    ((engagementRate * 0.6 + avgLikes * 0.4) * Math.log10(followers1 + 10))
+    ((engagementRate * 0.6 + avgLikes * 0.4) * Math.log10(followersCount + 10))
       .toFixed(2)
   );
 
@@ -651,7 +650,7 @@ export default function ProfilePage() {
                 <BlurView intensity={15} tint="dark" style={styles.statsBlur}>
                   <Pressable style={styles.statItem} onPress={handleFollowerList}>
                     <Text style={[styles.statNumber, { color: colors.text }]}>
-                      {followers?.length || 0}
+                      {followersCount}
                     </Text>
                     <Text style={[styles.statLabel, { color: colors.text }]}>
                       Followers

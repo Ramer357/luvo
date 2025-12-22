@@ -86,11 +86,12 @@ export function ReportReason({ text, onPress }: ReportReasonProps) {
 
 // 🎯 MEMOIZED POST CARD - Prevents unnecessary re-renders
 const MemoizedPost = React.memo(
-  ({ post, onReport }: { post: PostWithProfile; onReport: () => void }) => {
+  ({ post, onReport, isVisible }: { post: PostWithProfile; onReport: () => void; isVisible: boolean }) => {
     return (
       <Post
         post={post}
         onReport={onReport}
+        isVisible={isVisible}
       />
     );
   }
@@ -158,15 +159,31 @@ export default function TabOneScreen() {
     });
   }, [additionalReason, reportReason, selectedPost, reportPost]);
 
+  // 🔍 VIEWABILITY STATE - Track which posts are visible for battery optimization
+  const [visiblePosts, setVisiblePosts] = useState<Set<any>>(new Set());
+
+  // 📊 VIEWABILITY CONFIG - Determines when a post is considered "visible"
+  const viewabilityConfig = useRef({
+    itemVisiblePercentThreshold: 50, // Post is visible when 50% is on screen
+    minimumViewTime: 100, // Must be visible for 100ms
+  }).current;
+
+  // 👁️ VIEWABILITY CHANGE HANDLER - Updates which posts should animate
+  const onViewableItemsChanged = useRef(({ viewableItems }: any) => {
+    const visibleIds = new Set(viewableItems.map((item: any) => item.key));
+    setVisiblePosts(visibleIds);
+  }).current;
+
   // 📜 FLATLIST RENDER ITEM - Stable reference
   const renderItem: ListRenderItem<PostWithProfile> = useCallback(({ item }) => {
     return (
-      <MemoizedPost 
-        post={item} 
-        onReport={() => handleReportPost(item)} 
+      <MemoizedPost
+        post={item}
+        onReport={() => handleReportPost(item)}
+        isVisible={visiblePosts.has(item.id)} // Pass visibility state
       />
     );
-  }, [handleReportPost]);
+  }, [handleReportPost, visiblePosts]);
 
   // 🔑 KEY EXTRACTOR - Stable reference
   const keyExtractor = useCallback((item: PostWithProfile) => item.id, []);
@@ -278,7 +295,11 @@ export default function TabOneScreen() {
             initialNumToRender={FLATLIST_CONFIG.INITIAL_NUM_TO_RENDER}
             windowSize={FLATLIST_CONFIG.WINDOW_SIZE}
             updateCellsBatchingPeriod={FLATLIST_CONFIG.UPDATE_CELLS_BATCHING_PERIOD}
-            
+
+            // 🔋 BATTERY OPTIMIZATION - Pause animations on off-screen posts
+            viewabilityConfig={viewabilityConfig}
+            onViewableItemsChanged={onViewableItemsChanged}
+
             // 🎯 OPTIMIZATION: Uncomment if posts have consistent height
             // getItemLayout={getItemLayout}
           />
