@@ -470,11 +470,11 @@ const SignIn = () => {
                             </View>
 
                             {/* Google Sign-In Button */}
-                            <GoogleSignInButton
+                            {/* <GoogleSignInButton
                                 onSuccess={() => {
                                     router.replace('/(user)');
                                 }}
-                            />
+                            /> */}
 
                             {/* Create Account Button */}
                             <TouchableOpacity
