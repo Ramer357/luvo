@@ -25,6 +25,7 @@ import { LinearGradient } from 'expo-linear-gradient'
 import * as Haptics from 'expo-haptics'
 import GoogleSignInButton from '../../components/GoogleSignInButton'
 import { ScrollView } from 'react-native-gesture-handler'
+import { useAuth } from '@/providers/AuthProvider'
 const { width, height } = Dimensions.get('window');
 
 const SignIn = () => {
@@ -52,6 +53,8 @@ const SignIn = () => {
     const float4 = useRef(new Animated.Value(0)).current;
     const rotate1 = useRef(new Animated.Value(0)).current;
     const rotate2 = useRef(new Animated.Value(0)).current;
+
+    const {session} = useAuth();
 
     useEffect(() => {
         // Initial animations
@@ -240,11 +243,11 @@ const SignIn = () => {
 
             Toast.show({
                 type: 'success',
-                text1: "Welcome back! 👋",
+                text1: "Welcome! 👋",
                 text2: "You successfully logged in! 📲",
                 visibilityTime: 3000,
             });
-
+            
             router.replace('/(user)');
         } catch (error: any) {
             setLoading(false);

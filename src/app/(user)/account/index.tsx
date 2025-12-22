@@ -93,12 +93,11 @@ export default function TabTwoScreen() {
 
   type ProfileType = Tables<'profiles'>
 
+  // ALL HOOKS MUST BE DECLARED BEFORE ANY CONDITIONAL RETURNS
   const { data: profile, isLoading: profileLoading } = useGetUserById(session?.user.id ?? '') as { data: ProfileType, isLoading: boolean };
   const { data: posts, isLoading: postsLoading, error: postsError } = useGetPostsByUser(session?.user.id ?? '');
-
-  if (postsError) {
-    return <Text>Error loading posts: {postsError.message}</Text>;
-  }
+  const { data: followers } = useGetFollowerListById(session?.user.id ?? '');
+  const { data: following } = useGetFollowingListById(session?.user.id ?? '');
   const queryClient = useQueryClient();
 
   const onRefresh = useCallback(async () => {
@@ -153,20 +152,6 @@ export default function TabTwoScreen() {
       supabase.removeChannel(channels);
     }
   }, [])
-
-  if (!session) {
-    return (
-      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: 'black' }}>
-        <ActivityIndicator size="large" color="rgba(106, 0, 205, 1)" />
-        <Text style={{ color: 'white', marginTop: 20, fontSize: 16 }}>Loading your profile...</Text>
-      </View>
-    );
-  }
-
-  if (!session.user.id) return null;
-  const { data: followers } = useGetFollowerListById(session.user.id);
-  const { data: following } = useGetFollowingListById(session.user.id);
-
 
   function formatCount(n: number): string {
     if (n < 1000) return n.toString();
@@ -420,6 +405,22 @@ export default function TabTwoScreen() {
       </TouchableOpacity>
     );
   };
+
+  // CONDITIONAL RETURNS AFTER ALL HOOKS
+  if (postsError) {
+    return <Text>Error loading posts: {postsError.message}</Text>;
+  }
+
+  if (!session) {
+    return (
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: 'black' }}>
+        <ActivityIndicator size="large" color="rgba(106, 0, 205, 1)" />
+        <Text style={{ color: 'white', marginTop: 20, fontSize: 16 }}>Loading your profile...</Text>
+      </View>
+    );
+  }
+
+  if (!session.user.id) return null;
 
   return (
     <View style={[styles.container, { backgroundColor: 'black' }]}>

@@ -17,7 +17,6 @@ const AuthContext = createContext<AuthData>({
     isAdmin: false,
     loading: false,
     profile: null,
-
 })
 
 type Profile = Tables<'profiles'>;
@@ -26,7 +25,9 @@ export default function AuthProvider({ children }: PropsWithChildren) {
     const [session, setSession] = useState<Session | null>(null);
     const [profile, setProfile] = useState<Profile | null>(null);
     const [loading, setLoading] = useState<boolean>(false);
-
+    const resetSession = () => {
+        setSession(null);
+    }
     const loadUserProfile = async (userId: string) => {
         setLoading(true);
         const { data, error } = await supabase
@@ -43,7 +44,9 @@ export default function AuthProvider({ children }: PropsWithChildren) {
             try {
                 const { data: { session } } = await supabase.auth.getSession();
                 setSession(session);
-                loadUserProfile(session?.user.id ?? '');
+                if (session?.user.id) {
+                    loadUserProfile(session.user.id);
+                }
                 // Don't navigate here - let index.tsx handle initial navigation
 
             } catch (error) {
@@ -54,6 +57,26 @@ export default function AuthProvider({ children }: PropsWithChildren) {
         };
 
         initializeAuth();
+
+        // Listen for auth state changes (sign in, sign out, token refresh)
+        const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
+            console.log('Auth state changed:', event);
+
+            setSession(session);
+
+            if (session?.user.id) {
+                // Load the new user's profile
+                await loadUserProfile(session.user.id);
+            } else {
+                // Clear profile when signed out
+                setProfile(null);
+            }
+        });
+
+        // Cleanup subscription on unmount
+        return () => {
+            subscription.unsubscribe();
+        };
     }, []);
 
     return (

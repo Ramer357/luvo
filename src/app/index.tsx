@@ -218,6 +218,8 @@ const EyeOpeningTransition = ({ onComplete }: { onComplete: () => void }) => {
 const index = () => {
     const router = useRouter();
     const { profile, loading, isAdmin, session } = useAuth();
+
+    // ALL HOOKS MUST BE DECLARED BEFORE ANY CONDITIONAL RETURNS
     const scaleAnim = useRef(new RNAnimated.Value(1)).current;
     const slideAnim = useRef(new RNAnimated.Value(0)).current;
     const fadeAnim = useRef(new RNAnimated.Value(0)).current;
@@ -240,6 +242,7 @@ const index = () => {
         }
     }, [showTransition]);
 
+    // CONDITIONAL RETURNS AFTER ALL HOOKS
     if (loading) {
         return <ActivityIndicator />
     }
