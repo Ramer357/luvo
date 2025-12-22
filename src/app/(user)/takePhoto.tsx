@@ -2,9 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   StyleSheet,
   TouchableOpacity,
-  FlatList,
   Image,
-  Dimensions,
   Animated,
   ActivityIndicator,
   Linking,
@@ -12,7 +10,6 @@ import {
 } from 'react-native';
 import { Text, View } from '@/components/Themed';
 import { CameraView, useCameraPermissions } from 'expo-camera';
-import * as MediaLibrary from 'expo-media-library';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialIcons, Ionicons, AntDesign, Feather } from '@expo/vector-icons';
 import { router, useNavigation } from 'expo-router';
@@ -21,42 +18,30 @@ import { useIsFocused } from '@react-navigation/native';
 import * as FileSystem from 'expo-file-system/legacy';
 import { supabase } from '@/lib/supabase';
 import { Buffer } from 'buffer';
-import { Colors } from 'react-native/Libraries/NewAppScreen';
 import { BlurView } from 'expo-blur';
 import * as Haptics from 'expo-haptics';
-import { Facebook } from 'react-content-loader/native';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import * as ImageManipulator from 'expo-image-manipulator';
 import Reanimated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
-import { PanResponder, GestureResponderEvent, PanResponderGestureState, Modal } from 'react-native';
-
-const screenHeight = Dimensions.get('window').height;
+import { PanResponder } from 'react-native';
 
 export default function TakePhoto() {
   const cameraRef = useRef<CameraView>(null);
   const [permission, requestPermission] = useCameraPermissions();
-  const [galleryPermission, requestGalleryPermission] = MediaLibrary.usePermissions();
-  const [galleryVisible, setGalleryVisible] = useState(false);
   const [lensResults, setLensResults] = useState<any>({});
   const [lensLoading, setLensLoading] = useState(false);
   const [isScanning, setIsScanning] = useState(false);
-  const [photos, setPhotos] = useState<MediaLibrary.Asset[]>([]);
   const [flash, setFlash] = useState<FlashMode>('off');
-  const modalHeight = screenHeight * 0.4;
   const [previewUri, setPreviewUri] = useState<string | null>(null);
   const [displayedImageSize, setDisplayedImageSize] = useState<{ width: number; height: number } | null>(null);
   const [naturalImageSize, setNaturalImageSize] = useState<{ width: number; height: number } | null>(null);
   const [imageLoading, setImageLoading] = useState(false);
   const [imageError, setImageError] = useState<string | null>(null);
   const [showCropRect, setShowCropRect] = useState(false);
-  const [cropPreviewUri, setCropPreviewUri] = useState<string | null>(null);
-  const [previewing, setPreviewing] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const isFocused = useIsFocused();
-  const scanModalHeight = 440; // or match your modal's maxHeight
+  const scanModalHeight = 440;
   const scanModalAnim = useRef(new Animated.Value(scanModalHeight)).current;
-  const modalAnim = useRef(new Animated.Value(modalHeight)).current;
   const [userId, setUserId] = useState<string | null>(null);
   const [selectedPhotoUri, setSelectedPhotoUri] = useState<string | null>(null);
   const [cameraType, setCameraType] = useState<CameraType>('back');
@@ -153,7 +138,8 @@ export default function TakePhoto() {
         moveRef.current.startW = rectWidth.value;
         moveRef.current.startH = rectHeight.value;
 
-        const handleRadius = 24;
+        // Increased hitbox for easier corner grabbing (60px radius)
+        const handleRadius = 100;
         const w = rectWidth.value;
         const h = rectHeight.value;
         if (locationX <= handleRadius && locationY <= handleRadius) moveRef.current.mode = 'tl';
@@ -249,18 +235,17 @@ export default function TakePhoto() {
     const filePath = `${userId ?? 'anon'}/${fileName}`;
 
     try {
-      // Read image as base64
-      const fileData = await FileSystem.readAsStringAsync(photoUri, {
+      // Read image file using expo-file-system (React Native compatible)
+      const base64 = await FileSystem.readAsStringAsync(photoUri, {
         encoding: 'base64',
       });
 
-      // Convert base64 to Uint8Array
-      const byteCharacters = atob(fileData);
-      const byteNumbers = new Array(byteCharacters.length);
+      // Convert base64 to Uint8Array for Supabase
+      const byteCharacters = atob(base64);
+      const byteArray = new Uint8Array(byteCharacters.length);
       for (let i = 0; i < byteCharacters.length; i++) {
-        byteNumbers[i] = byteCharacters.charCodeAt(i);
+        byteArray[i] = byteCharacters.charCodeAt(i);
       }
-      const byteArray = new Uint8Array(byteNumbers);
 
       // Upload to Supabase
       const { data: uploadData, error: uploadError } = await supabase.storage
@@ -377,43 +362,15 @@ export default function TakePhoto() {
     );
   }, [previewUri, selectedPhotoUri]);
 
+  // Request camera permission on mount
   useEffect(() => {
-    if (!galleryPermission?.granted) {
-      requestGalleryPermission();
-    }
+    const requestPermissions = async () => {
+      if (!permission?.granted) {
+        await requestPermission();
+      }
+    };
+    requestPermissions();
   }, []);
-
-  useEffect(() => {
-    if (galleryPermission?.granted) {
-      loadGallery();
-    }
-  }, [galleryPermission]);
-
-  useEffect(() => {
-    if (galleryVisible) {
-      Animated.timing(modalAnim, {
-        toValue: 0,
-        duration: 350,
-        useNativeDriver: true,
-      }).start();
-    } else {
-      Animated.timing(modalAnim, {
-        toValue: modalHeight,
-        duration: 250,
-        useNativeDriver: true,
-      }).start();
-    }
-  }, [galleryVisible]);
-
-  const loadGallery = async () => {
-    const { assets } = await MediaLibrary.getAssetsAsync({
-      mediaType: 'photo',
-      first: 100,
-      sortBy: MediaLibrary.SortBy.creationTime,
-    });
-
-    setPhotos(assets); // assets already contains URI on most devices
-  };
 
 
   const toggleFlash = () => {
@@ -425,19 +382,12 @@ export default function TakePhoto() {
 
     try {
       const photo = await cameraRef.current.takePictureAsync({
-        quality: 0.8,            // reduce IO time
-        skipProcessing: true,    // HUGE speed boost if you don't need stabilization
+        quality: 0.8,
+        skipProcessing: true,
       });
 
-      // Optimistic UI update - show preview asap
+      // Show preview immediately - no processing needed
       setPreviewUri(photo.uri);
-
-      // Process image without blocking UI
-      const croppedUri = await cropImage(photo.uri);
-
-      if (croppedUri) {
-        setPreviewUri(croppedUri);
-      }
     } catch (err) {
       console.warn("takePicture error:", err);
     }
@@ -453,38 +403,6 @@ export default function TakePhoto() {
     setIsUploading(false);
   };
 
-  const cropImage = async (uri: string) => {
-    // Determine natural size
-    const getNaturalSize = () =>
-      new Promise<{ width: number; height: number }>((resolve, reject) => {
-        Image.getSize(
-          uri,
-          (width, height) => resolve({ width, height }),
-          (err) => reject(err)
-        );
-      });
-
-    try {
-      const nat = await getNaturalSize();
-      // default square crop: use min dimension to keep inside bounds
-      const size = Math.min(nat.width, nat.height);
-      const originX = Math.max(0, Math.floor((nat.width - size) / 2));
-      const originY = Math.max(0, Math.floor((nat.height - size) / 2));
-
-      const cropOpts = { originX, originY, width: size, height: size };
-
-      const cropped = await ImageManipulator.manipulateAsync(
-        uri,
-        [{ crop: cropOpts }],
-        { compress: 1, format: ImageManipulator.SaveFormat.JPEG }
-      );
-      return cropped.uri;
-    } catch (err) {
-      console.error('Default crop failed, returning original uri', err);
-      return uri;
-    }
-  };
-
   const openGallery = async () => {
     try {
       let { granted } = await ImagePicker.getMediaLibraryPermissionsAsync();
@@ -498,8 +416,8 @@ export default function TakePhoto() {
       if (!granted) return;
 
       const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ImagePicker.MediaTypeOptions.Images,
-        quality: 0.9, // 1 = full size, slow + heavy memory
+        mediaTypes: ['images'],
+        quality: 0.9,
       });
 
       if (result.canceled) return;
@@ -514,20 +432,40 @@ export default function TakePhoto() {
   };
 
 
-  if (!permission || !galleryPermission) {
-    return <Text>Requesting permissions...</Text>;
-  }
-
-  if (!permission.granted || !galleryPermission.granted) {
+  // Show black screen while camera permission is being initialized
+  if (!permission) {
     return (
       <View style={styles.container}>
-        <Text>Permissions not granted. Please change them in settings.</Text>
-        <TouchableOpacity onPress={requestPermission} style={styles.permissionButton}>
-          <Text style={styles.permissionButtonText}>Grant Camera Permission</Text>
-        </TouchableOpacity>
-        <TouchableOpacity onPress={requestGalleryPermission} style={styles.permissionButton}>
-          <Text style={styles.permissionButtonText}>Grant Gallery Permission</Text>
-        </TouchableOpacity>
+        <ActivityIndicator size="large" color="#fff" />
+      </View>
+    );
+  }
+
+  // Show permission request screen if camera permission is not granted
+  if (!permission.granted) {
+    return (
+      <View style={styles.container}>
+        <View style={{ alignItems: 'center', justifyContent: 'center', flex: 1 }}>
+          <Text style={{ color: '#fff', fontSize: 18, marginBottom: 30, textAlign: 'center', paddingHorizontal: 40 }}>
+            Camera Access Required
+          </Text>
+          <TouchableOpacity
+            onPress={async () => {
+              await requestPermission();
+            }}
+            style={styles.permissionButton}
+          >
+            <Text style={styles.permissionButtonText}>Grant Camera Permission</Text>
+          </TouchableOpacity>
+          {permission.canAskAgain === false && (
+            <TouchableOpacity
+              onPress={() => Linking.openSettings()}
+              style={[styles.permissionButton, { marginTop: 20, backgroundColor: '#666' }]}
+            >
+              <Text style={styles.permissionButtonText}>Open Settings</Text>
+            </TouchableOpacity>
+          )}
+        </View>
       </View>
     );
   }
@@ -610,7 +548,6 @@ export default function TakePhoto() {
                     // Exit edit/scan mode and clear preview to return to camera
                     setEditing(false);
                     setShowCropRect(false);
-                    setPreviewing(false);
                     setPreviewUri(null);
                     setSelectedPhotoUri(null);
                     setLensResults(null);
@@ -724,11 +661,7 @@ export default function TakePhoto() {
         </View>
       ) : (
         <>
-          <TouchableOpacity
-            activeOpacity={1}
-            style={styles.cameraContainer}
-            onPress={() => setGalleryVisible(false)}
-          >
+          <View style={styles.cameraContainer}>
             {isFocused && (
               <CameraView
                 ref={cameraRef}
@@ -777,10 +710,8 @@ export default function TakePhoto() {
               <Ionicons name={flash === 'on' ? 'flash' : 'flash-off'} size={28} color="#fff" />
             </TouchableOpacity>
 
-            {!galleryVisible && (
-              <>
-                {/* Capture */}
-                <TouchableOpacity
+            {/* Capture */}
+            <TouchableOpacity
                   onPress={async () => {
                     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
                     await takePicture();
@@ -834,37 +765,7 @@ export default function TakePhoto() {
                   />
                   <MaterialIcons name="flip-camera-ios" size={30} color="#fff" />
                 </TouchableOpacity>
-              </>
-            )}
-          </TouchableOpacity>
-
-          {/* Gallery Modal */}
-          {galleryVisible && (
-            <Animated.View
-              style={[styles.galleryContainer, { transform: [{ translateY: modalAnim }] }]}
-            >
-              <BlurView
-                intensity={40}
-                tint="dark"
-                style={StyleSheet.absoluteFill}
-              />
-              <Text style={styles.galleryTitle}>Gallery</Text>
-              <FlatList
-                data={photos}
-                horizontal
-                keyExtractor={(item) => item.id}
-                renderItem={({ item }) => (
-                  <TouchableOpacity onPress={() => {
-                    setSelectedPhotoUri(item.uri);
-                    setGalleryVisible(false); // hide gallery on select
-                  }}>
-                    <Image source={{ uri: item.uri }} style={styles.imageThumbnail} />
-                  </TouchableOpacity>
-                )}
-                showsHorizontalScrollIndicator={false}
-              />
-            </Animated.View>
-          )}
+          </View>
         </>
       )}
       <Animated.View
@@ -878,38 +779,6 @@ export default function TakePhoto() {
         }}
         pointerEvents="box-none"
       >
-        <Modal visible={previewing} transparent animationType="fade">
-          <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.8)', justifyContent: 'center', alignItems: 'center' }}>
-            <View style={{ width: '86%', backgroundColor: '#111', borderRadius: 12, overflow: 'hidden', padding: 12 }}>
-              {cropPreviewUri ? (
-                <Image source={{ uri: cropPreviewUri }} style={{ width: '100%', height: 300, backgroundColor: '#222' }} resizeMode="contain" />
-              ) : (
-                <View style={{ height: 300, justifyContent: 'center', alignItems: 'center' }}>
-                  <ActivityIndicator color="#fff" />
-                </View>
-              )}
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 12 }}>
-                <TouchableOpacity style={{ padding: 10 }} onPress={() => setPreviewing(false)}>
-                  <Text style={{ color: '#fff' }}>Edit</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={{ padding: 10 }}
-                  onPress={async () => {
-                    if (!cropPreviewUri) return;
-                    setPreviewing(false);
-                    try {
-                      await scanWithSerpAPI(cropPreviewUri);
-                    } catch (err) {
-                      console.error('Scanning preview failed', err);
-                    }
-                  }}
-                >
-                  <Text style={{ color: '#ffde59' }}>Scan</Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-          </View>
-        </Modal>
         <BlurView
           intensity={50}
           tint="dark"
@@ -1096,19 +965,13 @@ const styles = StyleSheet.create({
     position: 'absolute', bottom: 110, right: 25,
     backgroundColor: 'transparent', padding: 10, borderRadius: 30,
   },
-  galleryContainer: {
-    position: 'absolute', bottom: -90, left: 0, right: 0, backgroundColor: 'transparent',
-    paddingTop: 15, paddingHorizontal: 10, height: '40%',
-    borderTopLeftRadius: 20, borderTopRightRadius: 20, zIndex: 20,
-  },
-  galleryTitle: {
-    color: '#fff', fontSize: 20, marginBottom: 10, alignSelf: 'center',
-  },
-  imageThumbnail: {
-    width: 100, height: 100, marginRight: 10, borderRadius: 10,
-  },
   permissionButton: {
-    marginTop: 20, padding: 10, backgroundColor: '#1e90ff', borderRadius: 5,
+    marginTop: 20,
+    paddingVertical: 14,
+    paddingHorizontal: 30,
+    backgroundColor: 'rgba(106, 0, 205, 1)',
+    borderRadius: 12,
+    minWidth: 200,
   },
   bottomControlsContainer: {
     position: 'absolute', left: 0, right: 0, bottom: 28, zIndex: 80, paddingHorizontal: 20, backgroundColor: 'transparent',
@@ -1129,7 +992,10 @@ const styles = StyleSheet.create({
     width: 110, height: 110, borderRadius: 55, backgroundColor: '#ffde59', alignItems: 'center', justifyContent: 'center'
   },
   permissionButtonText: {
-    color: '#fff', textAlign: 'center',
+    color: '#fff',
+    textAlign: 'center',
+    fontSize: 16,
+    fontWeight: '600',
   },
   flipButton: {
     position: 'absolute', bottom: 110, left: 15, backgroundColor: 'transparent',

@@ -374,6 +374,11 @@ const Post = ({ post, avatarSize = 32, usernameFontSize = 22, isSnatchCircle = f
   const menuHeight = useSharedValue(0);
   const menuOpacity = useSharedValue(0);
 
+  // Optimistic save state for instant UI updates
+  const [optimisticSaved, setOptimisticSaved] = useState<boolean | null>(null);
+  const saveScale = useSharedValue(1);
+  const saveRotate = useSharedValue(0);
+
   const [expanded, setExpanded] = useState(false);
   const width = useSharedValue(40); // collapsed width  
 
@@ -480,6 +485,13 @@ const Post = ({ post, avatarSize = 32, usernameFontSize = 22, isSnatchCircle = f
     transform: [{ translateX: shakeX.value }],
     shadowOpacity: shadowOpacity.value,
     shadowRadius: shadowRadius.value,
+  }));
+
+  const saveAnimatedStyle = useAnimatedStyle(() => ({
+    transform: [
+      { scale: saveScale.value },
+      { rotateZ: `${saveRotate.value}deg` }
+    ],
   }));
 
   const triggerLikeAnimations = () => {
@@ -1127,15 +1139,33 @@ const Post = ({ post, avatarSize = 32, usernameFontSize = 22, isSnatchCircle = f
   }
 
   const handleSave = async (post: any) => {
-    const isSaved = savedPosts?.some(item => item.post_id === post.id);
+    const isSaved = optimisticSaved !== null ? optimisticSaved : (savedPosts?.some(item => item.post_id === post.id) ?? false);
+
+    // Instant optimistic update
+    setOptimisticSaved(!isSaved);
+
+    saveScale.value = withSequence(
+      withTiming(1.3, { duration: 650, easing: Easing.elastic(1.5) }),
+      withTiming(1, {duration: 500, easing: Easing.elastic(1.5)})
+    );
+
+    saveRotate.value = withTiming(isSaved ? 0 : 360, {duration: 1500, easing: Easing.elastic(1.5)});
+
+    // Haptic feedback
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+
     try {
       if (isSaved) {
         await unsavePost({ post_id: post.id });
       } else {
         await savePost({ post_id: post.id });
       }
+      // Reset optimistic state after successful mutation
+      setOptimisticSaved(null);
     } catch (e) {
       console.warn('Save toggle failed', e);
+      // Revert optimistic update on error
+      setOptimisticSaved(isSaved);
     }
   };
 
@@ -1192,7 +1222,7 @@ const Post = ({ post, avatarSize = 32, usernameFontSize = 22, isSnatchCircle = f
     <Animated.View entering={FadeInUp.delay(100)}>
       <Animated.View style={[styles.container, shakeAndShadowStyle]}>
         <Modal visible={showLikesModal} transparent animationType="fade" onRequestClose={() => setShowLikesModal(false)}>
-          <Pressable style={styles.reactionOverlay} onPress={() => setShowLikesModal(false)}>
+          <Pressable style={styles.reactionOverlay} onPress={() => setShowLikesModal(true)}>
             <View style={styles.reactionBackdrop}>
               <BlurView intensity={20} tint="dark" style={styles.reactionPopupContainer}>
                 <Text style={styles.reactionHeaderText}>Liked by</Text>
@@ -1459,7 +1489,7 @@ const Post = ({ post, avatarSize = 32, usernameFontSize = 22, isSnatchCircle = f
                           }}
                         />
                       ) : (
-                        <Animated.View style={[likeBounceStyle, { elevation: 10, shadowOpacity: 0.5, shadowOffset: { width: 0, height: 0 } }]}>
+                        <Animated.View style={[likeBounceStyle, { elevation: 10 }]}>
                           <MaterialCommunityIcons
                             name="heart"
                             size={32}
@@ -1490,11 +1520,13 @@ const Post = ({ post, avatarSize = 32, usernameFontSize = 22, isSnatchCircle = f
 
                 {/* Save Button */}
                 <TouchableOpacity onPress={() => handleSave(post)} style={styles.saveButton}>
-                  <MaterialIcons
-                    name={savedPosts?.some(p => p.post_id === post.id) ? 'bookmark' : 'bookmark-outline'}
-                    size={28}
-                    color="#fff"
-                  />
+                  <Animated.View style={saveAnimatedStyle}>
+                    <MaterialIcons
+                      name={(optimisticSaved !== null ? optimisticSaved : savedPosts?.some(p => p.post_id === post.id)) ? 'bookmark' : 'bookmark-outline'}
+                      size={28}
+                      color="#fff"
+                    />
+                  </Animated.View>
                 </TouchableOpacity>
               </View>
             </Animated.View>
@@ -1716,7 +1748,11 @@ const styles = StyleSheet.create({
   saveButton: {
     padding: 6,
     backgroundColor: "transparent",
-    zIndex: 999
+    zIndex: 999,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 1,
+    shadowRadius: 4,
   },
   avatar: {
     width: 36,
@@ -1751,6 +1787,10 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontSize: 14,
     marginTop: 2,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 1,
+    shadowRadius: 4,
   },
   bottomContainer: {
     position: 'absolute',
