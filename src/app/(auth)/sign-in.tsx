@@ -435,9 +435,9 @@ const SignIn = () => {
                             )}
 
                             {/* Forgot Password */}
-                            <TouchableOpacity style={styles.forgotPasswordContainer}>
+                            {/* <TouchableOpacity style={styles.forgotPasswordContainer}>
                                 <Text style={styles.forgotPasswordText}>Forgot Password?</Text>
-                            </TouchableOpacity>
+                            </TouchableOpacity> */}
                         </View>
 
                         {/* Buttons */}

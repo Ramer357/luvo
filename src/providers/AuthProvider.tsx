@@ -25,34 +25,74 @@ export default function AuthProvider({ children }: PropsWithChildren) {
     const [session, setSession] = useState<Session | null>(null);
     const [profile, setProfile] = useState<Profile | null>(null);
     const [loading, setLoading] = useState<boolean>(false);
-    const resetSession = () => {
-        setSession(null);
-    }
+    const loadingProfileRef = React.useRef(false);
+
     const loadUserProfile = async (userId: string) => {
+        // Prevent concurrent profile loads
+        if (loadingProfileRef.current) {
+            console.log('⏭️ Profile already loading, skipping...');
+            return;
+        }
+        loadingProfileRef.current = true;
         setLoading(true);
-        const { data, error } = await supabase
-            .from('profiles')
-            .select('*')
-            .eq('id', userId)
-            .single();
-        setProfile(data || null);
-        setLoading(false);
+        try {
+            // Add timeout to prevent infinite hanging
+            const timeoutPromise = new Promise((_, reject) =>
+                setTimeout(() => reject(new Error('Profile load timeout')), 10000)
+            );
+
+            const fetchPromise = supabase
+                .from('profiles')
+                .select('*')
+                .eq('id', userId)
+                .single();
+
+            const { data, error } = await Promise.race([fetchPromise, timeoutPromise]) as any;
+
+            if (error) {
+                console.error('❌ Error loading profile:', error);
+                setProfile(null);
+            } else {
+                console.log('✅ Profile loaded:', data?.username);
+                setProfile(data || null);
+            }
+        } catch (error) {
+            console.error('❌ Exception loading profile:', error);
+            setProfile(null);
+        } finally {
+            loadingProfileRef.current = false;
+            setLoading(false);
+            console.log('✅ Loading complete');
+        }
     }
 
     useEffect(() => {
+        let isInitializing = true;
+
         const initializeAuth = async () => {
+            // console.log('🔄 Starting auth initialization...');
+            setLoading(true);
             try {
                 const { data: { session } } = await supabase.auth.getSession();
+                // console.log('📱 Got session:', !!session, 'User ID:', session?.user?.id);
                 setSession(session);
                 if (session?.user.id) {
-                    loadUserProfile(session.user.id);
+                    // console.log('👤 Loading user profile...');
+                    await loadUserProfile(session.user.id);
+                    // console.log('✅ Profile loaded successfully');
+                } else {
+                    // No session, so stop loading
+                    console.log('❌ No session found');
+                    setLoading(false);
                 }
                 // Don't navigate here - let index.tsx handle initial navigation
 
             } catch (error) {
-                console.error('Error initializing auth:', error);
-            } finally {
+                console.error('❌ Error initializing auth:', error);
                 setLoading(false);
+            } finally {
+                // Mark initialization as complete
+                isInitializing = false;
             }
         };
 
@@ -60,17 +100,29 @@ export default function AuthProvider({ children }: PropsWithChildren) {
 
         // Listen for auth state changes (sign in, sign out, token refresh)
         const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
-            console.log('Auth state changed:', event);
+            // console.log('🔔 Auth state changed:', event, 'Session:', !!session, 'User ID:', session?.user?.id);
+
+            // Skip profile loading during initial app load - let initializeAuth handle it
+            if (isInitializing) {
+                // console.log('⏭️ Skipping auth state change during initialization');
+                setSession(session);
+                return;
+            }
 
             setSession(session);
 
-            if (session?.user.id) {
-                // Load the new user's profile
+            // Handle different auth events ONLY after initialization
+            if (event === 'SIGNED_IN' && session?.user.id) {
+                // New sign in - load the user's profile
+                // console.log('👤 Loading profile for signed in user');
                 await loadUserProfile(session.user.id);
-            } else {
+            } else if (event === 'SIGNED_OUT') {
                 // Clear profile when signed out
+                // console.log('🚪 User signed out, clearing profile');
                 setProfile(null);
+                setLoading(false);
             }
+            // TOKEN_REFRESHED events are ignored - we keep existing profile data
         });
 
         // Cleanup subscription on unmount
