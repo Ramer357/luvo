@@ -82,7 +82,7 @@ export default function AuthProvider({ children }: PropsWithChildren) {
                     // console.log('✅ Profile loaded successfully');
                 } else {
                     // No session, so stop loading
-                    console.log('❌ No session found');
+                    // console.log('ℹ️ No active session');
                     setLoading(false);
                 }
                 // Don't navigate here - let index.tsx handle initial navigation
