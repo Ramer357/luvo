@@ -15,6 +15,7 @@ import LottieView from 'lottie-react-native';
 import React from 'react';
 import { colors } from 'react-native-elements';
 import { useAddFriend, useGetIsFriend, useRemoveFriend } from '@/api/close-friends';
+import { useBlockUser, useUnblockUser, useIsBlocked, useIsBlockedBy } from '@/api/blocks';
 import * as Haptic from 'expo-haptics';
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -70,6 +71,15 @@ export default function ProfilePage() {
   const [isFriend, setIsFriend] = useState<boolean>(false);
 
   const [allPosts, setAllPosts] = useState<PostWithProfile[]>([]);
+  const [showOptionsModal, setShowOptionsModal] = useState(false);
+  const [isBlockingUser, setIsBlockingUser] = useState(false);
+
+  const { mutate: blockUser } = useBlockUser();
+  const { mutate: unblockUser } = useUnblockUser();
+  const { data: isBlockedQuery } = useIsBlocked(id);
+  const { data: isBlockedByQuery } = useIsBlockedBy(id);
+  const [isBlocked, setIsBlocked] = useState<boolean>(false);
+  const [isBlockedByThem, setIsBlockedByThem] = useState<boolean>(false);
 
   const { data: profile, isLoading: profileLoading } = useGetUserById(id);
   const { data: posts, isLoading: postsLoading, error: postsError } = useGetPostsByUser(id);
@@ -103,6 +113,14 @@ export default function ProfilePage() {
   useEffect(() => {
     setBothFollow((!!iFollowTarget && !!targetFollowsMe));
   }, [iFollowTarget, targetFollowsMe]);
+
+  useEffect(() => {
+    setIsBlocked(!!isBlockedQuery);
+  }, [isBlockedQuery]);
+
+  useEffect(() => {
+    setIsBlockedByThem(!!isBlockedByQuery);
+  }, [isBlockedByQuery]);
 
   useEffect(() => {
     if (profile?.avatar_url) {
@@ -252,6 +270,19 @@ export default function ProfilePage() {
   };
 
   const handleFollow = async () => {
+    // Prevent following blocked users
+    if (isBlocked || isBlockedByThem) {
+      Haptic.impactAsync(Haptic.ImpactFeedbackStyle.Heavy);
+      Alert.alert(
+        'Cannot Follow',
+        isBlocked
+          ? 'You cannot follow a user you have blocked. Unblock them first.'
+          : 'You cannot follow this user.',
+        [{ text: 'OK' }]
+      );
+      return;
+    }
+
     Haptic.impactAsync(Haptic.ImpactFeedbackStyle.Rigid);
 
     // Animate button
@@ -332,46 +363,148 @@ export default function ProfilePage() {
     }
   };
 
-  const handleAddFriend = () => {
-    if (bothFollow) {
-      Haptic.impactAsync(Haptic.ImpactFeedbackStyle.Rigid);
+  const handleBlockUser = () => {
+    setShowOptionsModal(false);
+    Haptic.impactAsync(Haptic.ImpactFeedbackStyle.Heavy);
 
-      // Animate button
-      Animated.sequence([
-        Animated.timing(buttonScaleAnim, {
-          toValue: 0.9,
-          duration: 100,
-          useNativeDriver: true,
-        }),
-        Animated.timing(buttonScaleAnim, {
-          toValue: 1,
-          duration: 100,
-          useNativeDriver: true,
-        }),
-      ]).start();
+    if (isBlocked) {
+      // Unblock flow
+      Alert.alert(
+        'Unblock User',
+        `Unblock @${profile?.username}?`,
+        [
+          { text: 'Cancel', style: 'cancel' },
+          {
+            text: 'Unblock',
+            onPress: () => {
+              setIsBlockingUser(true); // Show loading screen
+              try {
+                unblockUser({ blockedUserId: id }, {
+                  onSuccess: async () => {
+                    // Optimistic UI update
+                    setIsBlocked(false);
+                    setIsBlockingUser(false); // Hide loading screen
+                    // Note: The blocks API will refetch posts query automatically
 
-      setIsFriend((prev) => !prev);
-      if (isFriend) {
-        try {
-          removeFriend({ userId: id });
-        } catch (e) {
-          console.warn(e);
-          setIsFriend(true);
-        }
-      }
-      else {
-        try {
-          addFriend({ userId: id });
-        } catch (e) {
-          console.warn(e);
-          setIsFriend(false);
-        }
-      }
+                    Toast.show({
+                      type: 'success',
+                      text1: 'User Unblocked',
+                      text2: `@${profile?.username} has been unblocked`,
+                      position: 'bottom',
+                    });
+                  },
+                  onError: (error) => {
+                    setIsBlockingUser(false); // Hide loading screen
+                    console.error('Error unblocking user:', error);
+                    Toast.show({
+                      type: 'error',
+                      text1: 'Error',
+                      text2: 'Failed to unblock user',
+                      position: 'bottom',
+                    });
+                  }
+                });
+              } catch (error) {
+                setIsBlockingUser(false); // Hide loading screen
+                console.error('Error in unblock handler:', error);
+              }
+            }
+          }
+        ]
+      );
+    } else {
+      // Block flow
+      Alert.alert(
+        'Block User',
+        `Are you sure you want to block @${profile?.username}? Neither of you will be able to see each other's profiles or posts. This will also unfollow them and remove their follow on you.`,
+        [
+          { text: 'Cancel', style: 'cancel' },
+          {
+            text: 'Block',
+            style: 'destructive',
+            onPress: () => {
+              setIsBlockingUser(true); // Show loading screen
+              try {
+                blockUser({ blockedUserId: id }, {
+                  onSuccess: async () => {
+                    // Optimistic UI updates for immediate feedback
+                    setIsBlocked(true);
+                    setIsFollowing(false); // Blocking unfollows
+                    setIsFriend(false);
+                    setIsBlockingUser(false); // Hide loading screen
+
+                    // The blocks API will refetch queries to sync with server state
+
+                    Toast.show({
+                      type: 'success',
+                      text1: 'User Blocked',
+                      text2: `@${profile?.username} has been blocked`,
+                      position: 'bottom',
+                    });
+                  },
+                  onError: (error) => {
+                    setIsBlockingUser(false); // Hide loading screen
+                    console.error('Error blocking user:', error);
+                    Toast.show({
+                      type: 'error',
+                      text1: 'Error',
+                      text2: 'Failed to block user',
+                      position: 'bottom',
+                    });
+                  },
+                });
+              } catch (error) {
+                setIsBlockingUser(false); // Hide loading screen
+                console.error('Error in block handler:', error);
+              }
+            }
+          }
+        ]
+      );
     }
-    else {
-      Alert.alert('You do not both follow each other!', 'In order to be close friends, you both need to follow each other.');
-    }
-  }
+  };
+
+  const handleReportUser = () => {
+    setShowOptionsModal(false);
+    Haptic.impactAsync(Haptic.ImpactFeedbackStyle.Medium);
+
+    Alert.alert(
+      'Report User',
+      `Report @${profile?.username}?`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Report',
+          style: 'destructive',
+          onPress: () => {
+            // TODO: Implement report user functionality
+            console.log('Reporting user:', id);
+            Toast.show({
+              type: 'success',
+              text1: 'Report Submitted',
+              text2: 'Thank you for helping keep Luvo safe',
+              position: 'bottom',
+            });
+          }
+        }
+      ]
+    );
+  };
+
+  const handleShareProfile = async () => {
+    setShowOptionsModal(false);
+    Haptic.impactAsync(Haptic.ImpactFeedbackStyle.Light);
+
+    // TODO: Implement share profile functionality
+    // For now, just show a toast
+    console.log('Sharing profile:', id);
+    Toast.show({
+      type: 'info',
+      text1: 'Share Profile',
+      text2: `Share @${profile?.username}'s profile`,
+      position: 'bottom',
+    });
+  };
 
   const handleScroll = Animated.event(
     [{ nativeEvent: { contentOffset: { y: scrollY } } }],
@@ -450,11 +583,19 @@ export default function ProfilePage() {
             headerTitle: 'Profile',
             headerTitleStyle: { fontSize: 20, fontWeight: 'bold' },
             headerStyle: { backgroundColor: "black" },
+            headerRight: () => (
+              <Pressable onPress={() => {
+                Haptic.impactAsync(Haptic.ImpactFeedbackStyle.Light);
+                setShowOptionsModal(true);
+              }}>
+                <Entypo name='dots-three-horizontal' size={24} color={colors.text} />
+              </Pressable>
+            ),
           }}
         />
 
         <Animated.FlatList
-          data={Array.isArray(posts) ? posts : []}
+          data={isBlocked ? null : Array.isArray(posts) ? posts : []}
           keyExtractor={(item) => item.id}
           renderItem={({ item, index }) => <PostItem item={item} index={index} />}
           numColumns={3}
@@ -463,6 +604,22 @@ export default function ProfilePage() {
           showsVerticalScrollIndicator={false}
           ListHeaderComponent={
             <View style={[styles.container, { backgroundColor: "black" }]}>
+              {/* Show blocked warning if blocked by profile owner */}
+              {isBlockedByThem && (
+                <View style={styles.blockedWarning}>
+                  <Ionicons name="ban" size={48} color="#FF3B30" />
+                  <Text style={[styles.blockedWarningText, { color: colors.text }]}>
+                    You cannot view this profile
+                  </Text>
+                  <Text style={[styles.blockedWarningSubtext, { color: colors.text }]}>
+                    This user has restricted access to their profile
+                  </Text>
+                </View>
+              )}
+
+              {/* Hide profile content if blocked by them */}
+              {!isBlockedByThem && (
+                <>
               {/* Profile Section */}
               <Animated.View
                 style={[
@@ -582,55 +739,42 @@ export default function ProfilePage() {
                         </TouchableOpacity>
                       )}
                     </View>
-
-                    {/* Action Buttons */}
-                    <View style={styles.actionButtons}>
-                      <Animated.View style={{ transform: [{ scale: followButtonAnim }] }}>
-                        <Pressable
-                          onPress={handleFollow}
-                          style={[
-                            styles.followButton,
-                            isFollowing ? styles.followingButton : styles.notFollowingButton
-                          ]}
-                        >
-                          <LinearGradient
-                            colors={isFollowing ? ['transparent', 'transparent'] : ['rgba(106, 0, 205, 1)', '#b347d1']}
-                            style={styles.buttonGradient}
+                    
+                    {!isBlocked && (
+                      <View style={styles.actionButtons}>
+                        <Animated.View style={{ transform: [{ scale: followButtonAnim }] }}>
+                          <Pressable
+                            onPress={handleFollow}
+                            style={[
+                              styles.followButton,
+                              isFollowing ? styles.followingButton : styles.notFollowingButton
+                            ]}
                           >
-                            <Text style={[
-                              styles.followButtonText,
-                              { color: isFollowing ? colors.text : 'white' }
-                            ]}>
-                              {isFollowing ? 'Following' : 'Follow'}
-                            </Text>
-                          </LinearGradient>
-                        </Pressable>
-                      </Animated.View>
+                            <LinearGradient
+                              colors={isFollowing ? ['transparent', 'transparent'] : ['rgba(106, 0, 205, 1)', '#b347d1']}
+                              style={styles.buttonGradient}
+                            >
+                              <Text style={[
+                                styles.followButtonText,
+                                { color: isFollowing ? colors.text : 'white' }
+                              ]}>
+                                {isFollowing ? 'Following' : 'Follow'}
+                              </Text>
+                            </LinearGradient>
+                          </Pressable>
+                        </Animated.View>
+                      </View>
+                    )}
+                    {/* Follow Button */}
 
-                      {/* <Animated.View style={{ transform: [{ scale: buttonScaleAnim }] }}>
-                        <Pressable
-                          onPress={handleAddFriend}
-                          style={[
-                            styles.friendButton,
-                            isFriend ? styles.friendActiveButton : styles.friendInactiveButton
-                          ]}
-                        >
-                          <LinearGradient
-                            colors={isFriend ? ['transparent', 'transparent'] : ['rgba(106, 0, 205, 1)', '#b347d1']}
-                            style={styles.buttonGradient}
-                          >
-                            {isFriend ? (
-                              <FontAwesome5 name='user-friends' size={22} color={'rgba(106, 0, 205, 1)'} />
-                            ) : (
-                              <Octicons name='person-add' size={22} color={'white'} />
-                            )}
-                          </LinearGradient>
-                        </Pressable>
-                      </Animated.View> */}
-                    </View>
                   </View>
                 </BlurView>
               </Animated.View>
+              
+              {isBlocked ? (
+                <Text style={{color:colors.text, alignSelf: 'center'}}>You blocked this user and cannot view their profile</Text>
+              ) : (
+                <>
 
               {/* Stats Section */}
               <Animated.View
@@ -787,10 +931,107 @@ export default function ProfilePage() {
                   Posts
                 </Text>
               </View>
+                </>
+              )}
+              </>
+              )}
             </View>
           }
           contentContainerStyle={styles.flatListContent}
         />
+
+        {/* Options Modal */}
+        <Modal
+          visible={showOptionsModal}
+          transparent={true}
+          animationType="fade"
+          onRequestClose={() => setShowOptionsModal(false)}
+        >
+          <Pressable
+            style={styles.modalOverlay}
+            onPress={() => {
+              Haptic.impactAsync(Haptic.ImpactFeedbackStyle.Light);
+              setShowOptionsModal(false);
+            }}
+          >
+            <BlurView intensity={80} tint="dark" style={styles.modalContainer}>
+              <Pressable onPress={(e) => e.stopPropagation()}>
+                <View style={styles.modalContent}>
+                  <View style={styles.modalHeader}>
+                    <Text style={[styles.modalTitle, { color: colors.text }]}>
+                      @{profile?.username}
+                    </Text>
+                  </View>
+
+                  {/* Share Option */}
+                  <TouchableOpacity
+                    style={styles.modalOption}
+                    onPress={handleShareProfile}
+                  >
+                    <Ionicons name="share-outline" size={24} color={colors.text} />
+                    <Text style={[styles.modalOptionText, { color: colors.text }]}>
+                      Share Profile
+                    </Text>
+                  </TouchableOpacity>
+
+                  {/* Report Option */}
+                  <TouchableOpacity
+                    style={styles.modalOption}
+                    onPress={handleReportUser}
+                  >
+                    <Ionicons name="flag-outline" size={24} color="#FFA500" />
+                    <Text style={[styles.modalOptionText, { color: '#FFA500' }]}>
+                      Report
+                    </Text>
+                  </TouchableOpacity>
+
+                  {/* Block/Unblock Option */}
+                  <TouchableOpacity
+                    style={styles.modalOption}
+                    onPress={handleBlockUser}
+                  >
+                    <Ionicons
+                      name={isBlocked ? "checkmark-circle-outline" : "ban-outline"}
+                      size={24}
+                      color={isBlocked ? "#4CAF50" : "#FF3B30"}
+                    />
+                    <Text style={[styles.modalOptionText, {
+                      color: isBlocked ? "#4CAF50" : "#FF3B30"
+                    }]}>
+                      {isBlocked ? 'Unblock' : 'Block'}
+                    </Text>
+                  </TouchableOpacity>
+
+                  {/* Cancel Button */}
+                  <TouchableOpacity
+                    style={[styles.modalOption, styles.modalCancelOption]}
+                    onPress={() => {
+                      Haptic.impactAsync(Haptic.ImpactFeedbackStyle.Light);
+                      setShowOptionsModal(false);
+                    }}
+                  >
+                    <Text style={[styles.modalCancelText, { color: colors.text }]}>
+                      Cancel
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              </Pressable>
+            </BlurView>
+          </Pressable>
+        </Modal>
+
+        {/* Loading Modal */}
+        <Modal
+          visible={isBlockingUser}
+          transparent={true}
+          animationType="fade"
+        >
+          <View style={styles.loadingOverlay}>
+            <BlurView intensity={90} tint="dark" style={styles.loadingContainer}>
+              <ActivityIndicator size="large" color="#b347d1" />
+            </BlurView>
+          </View>
+        </Modal>
       </View >
     </>
   );
@@ -1104,6 +1345,95 @@ const styles = StyleSheet.create({
   scoreText: {
     color: '#F59E0B',
     fontSize: 14,
+    fontWeight: '600',
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.7)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  modalContainer: {
+    borderRadius: 20,
+    overflow: 'hidden',
+    width: width * 0.85,
+    maxWidth: 400,
+  },
+  modalContent: {
+    backgroundColor: 'transparent',
+    padding: 20,
+  },
+  modalHeader: {
+    backgroundColor: 'transparent',
+    alignItems: 'center',
+    marginBottom: 20,
+    paddingBottom: 15,
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(255, 255, 255, 0.1)',
+  },
+  modalTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+  },
+  modalOption: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 16,
+    paddingHorizontal: 10,
+    borderRadius: 12,
+    marginBottom: 8,
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+  },
+  modalOptionText: {
+    fontSize: 16,
+    fontWeight: '600',
+    marginLeft: 15,
+  },
+  modalCancelOption: {
+    marginTop: 8,
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    justifyContent: 'center',
+  },
+  modalCancelText: {
+    fontSize: 16,
+    fontWeight: '600',
+    textAlign: 'center',
+  },
+  blockedWarning: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 40,
+    backgroundColor: 'transparent',
+  },
+  blockedWarningText: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    marginTop: 16,
+    textAlign: 'center',
+  },
+  blockedWarningSubtext: {
+    fontSize: 14,
+    opacity: 0.7,
+    marginTop: 8,
+    textAlign: 'center',
+  },
+  loadingOverlay: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: 'rgba(0, 0, 0, 0.8)',
+  },
+  loadingContainer: {
+    padding: 30,
+    borderRadius: 32,
+    overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'center',
+    minWidth: 150,
+  },
+  blockLoadingText: {
+    marginTop: 15,
+    fontSize: 16,
     fontWeight: '600',
   },
 });

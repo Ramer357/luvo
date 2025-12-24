@@ -88,7 +88,7 @@ export default function UserPostsViewer() {
           headerShown: true,
           headerTitle: 'Posts',
           headerBackVisible: true,
-          headerBackButtonDisplayMode: 'default',
+          headerBackButtonDisplayMode: 'minimal',
           headerStyle: { backgroundColor: colors.background },
           // headerLeft: () => (
           //   <Pressable
@@ -147,6 +147,7 @@ const styles = StyleSheet.create({
   },
   postContainer: {
     height: 600,
+    marginLeft: 8,
     justifyContent: 'center',
   },
   backButton: {
