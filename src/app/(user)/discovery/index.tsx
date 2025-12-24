@@ -502,7 +502,7 @@ export default function FriendList() {
                     keyExtractor={item => item.id}
                     horizontal
                     showsHorizontalScrollIndicator={false}
-                    contentContainerStyle={{ gap: 12, paddingHorizontal: 5, paddingVertical: 8, backgroundColor: 'transparent' }}
+                    contentContainerStyle={{ gap: 16, paddingHorizontal: 5, paddingVertical: 8, backgroundColor: 'transparent' }}
                     renderItem={({ item, index }) => {
                       const isFollowingUser = myFollowing?.some(f => f.following_id === item.id);
                       const isLocallyFollowed = localFollowing.includes(item.id);
@@ -519,7 +519,7 @@ export default function FriendList() {
                       const isTopThree = index < 3;
 
                       return (
-                        <View style={{ alignItems: 'center', width: 90, backgroundColor: 'transparent' }}>
+                        <View style={{ alignItems: 'center', width: 160, backgroundColor: colors.card, borderRadius: 32, height: 200 }}>
                           {/* Rank Badge */}
                           <View style={{
                             position: 'absolute',
@@ -627,8 +627,8 @@ export default function FriendList() {
                           {/* Follow Button */}
                           <Pressable
                             style={{
-                              marginTop: 8,
-                              width: 85,
+                              marginTop: 24,
+                              width: 100,
                               alignItems: 'center',
                               backgroundColor: isFollowingUser || localFollowing.includes(item.id) ? '#888' :
                                 isTopThree ? '#FFD700' : 'rgba(106, 0, 205, 1)',
@@ -687,7 +687,7 @@ export default function FriendList() {
                         const isLocallyFollowed = localFollowing.includes(item.id);
 
                         return (
-                          <View style={{ alignItems: 'center', width: 90, backgroundColor: 'transparent' }}>
+                          <View style={{ alignItems: 'center', width: 120, backgroundColor: 'transparent' }}>
                             {/* Avatar */}
                             <View
                               style={{
