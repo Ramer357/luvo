@@ -88,10 +88,11 @@ export const useGetFollowing = (userId : string) => {
                 .select('*')
                 .eq('follower_id', session.user.id)
                 .eq('following_id', userId)
-                .single();
+                .maybeSingle(); // Use maybeSingle to return null if not found instead of error
+
             if(error) throw new Error(error.message);
 
-            return data;
+            return data; // Returns null if no follow exists
         },
     })
 }

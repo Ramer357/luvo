@@ -35,13 +35,17 @@ export const useGetAllPosts = () => {
         { data: saved },
         { data: reported },
         { data: following },
-        { data: closeFriends }
+        { data: closeFriends },
+        { data: blockedByMe },
+        { data: blockedMe }
       ] = await Promise.all([
         supabase.from('likes').select('post_id').eq('user_id', userId),
         supabase.from('saved').select('post_id').eq('user_id', userId),
         supabase.from('post-reports').select('post_id').eq('user_id', userId),
         supabase.from('follows').select('following_id').eq('follower_id', userId),
-        supabase.from('close-friends').select('user_id').eq('friend_id', userId)
+        supabase.from('close-friends').select('user_id').eq('friend_id', userId),
+        supabase.from('blocks').select('blocked_id').eq('blocker_id', userId),
+        supabase.from('blocks').select('blocker_id').eq('blocked_id', userId)
       ]);
 
       const followedIds = following?.map(f => f.following_id) || [];
@@ -52,8 +56,18 @@ export const useGetAllPosts = () => {
       ];
       const closeFriendUserIds = closeFriends?.map(f => f.user_id) || [];
 
-      // 3️⃣ Filter out posts the user shouldn’t see
+      // Create set of blocked user IDs (two-way blocking)
+      const blockedUserIds = new Set([
+        ...(blockedByMe?.map(b => b.blocked_id) || []),
+        ...(blockedMe?.map(b => b.blocker_id) || [])
+      ]);
+
+      // 3️⃣ Filter out posts the user shouldn't see
       const visiblePosts = posts.filter(post => {
+        // Hide posts from blocked users (two-way)
+        if (blockedUserIds.has(post.user_id ?? '')) return false;
+
+        // Filter close-friends posts
         if (!post.is_close_friends) return true;
         return post.user_id === userId || closeFriendUserIds.includes(post?.user_id ?? '');
       });
@@ -113,9 +127,26 @@ export const useGetAllPosts = () => {
 // };
 
 export const useGetPostsByUser = (userId: string) => {
+  const { session } = useAuth();
+  const currentUserId = session?.user?.id;
+
   return useQuery<PostType[]>({
     queryKey: ['posts', userId],
     queryFn: async () => {
+      // Check if current user is blocked (two-way check)
+      if (currentUserId && currentUserId !== userId) {
+        const { data: blockCheck } = await supabase
+          .from('blocks')
+          .select('id')
+          .or(`and(blocker_id.eq.${userId},blocked_id.eq.${currentUserId}),and(blocker_id.eq.${currentUserId},blocked_id.eq.${userId})`)
+          .maybeSingle();
+
+        // If block exists (either direction), return empty array
+        if (blockCheck) {
+          return [];
+        }
+      }
+
       const { data, error } = await supabase
         .from('posts')
         .select('*, profiles(username, avatar_url, id)')
@@ -128,6 +159,9 @@ export const useGetPostsByUser = (userId: string) => {
   })
 }
 export const useGetPostById = (postId: string) => {
+  const { session } = useAuth();
+  const currentUserId = session?.user?.id;
+
   return useQuery<PostWithProfile>({
     queryKey: ['posts', postId],
     queryFn: async () => {
@@ -137,6 +171,19 @@ export const useGetPostById = (postId: string) => {
         .eq('id', postId)
         .single();
       if (error) throw new Error(error.message);
+
+      // Check if viewer is blocked by post owner (two-way check)
+      if (currentUserId && data.user_id && currentUserId !== data.user_id) {
+        const { data: blockCheck } = await supabase
+          .from('blocks')
+          .select('id')
+          .or(`and(blocker_id.eq.${data.user_id},blocked_id.eq.${currentUserId}),and(blocker_id.eq.${currentUserId},blocked_id.eq.${data.user_id})`)
+          .maybeSingle();
+
+        if (blockCheck) {
+          throw new Error('This post is not accessible');
+        }
+      }
 
       return data;
     },

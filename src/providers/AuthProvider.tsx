@@ -27,18 +27,12 @@ export default function AuthProvider({ children }: PropsWithChildren) {
     const [loading, setLoading] = useState<boolean>(false);
     const loadingProfileRef = React.useRef(false);
 
-    const resetSession = () => {
-        setSession(null);
-    }
-
     const loadUserProfile = async (userId: string) => {
         // Prevent concurrent profile loads
         if (loadingProfileRef.current) {
             console.log('⏭️ Profile already loading, skipping...');
             return;
         }
-
-        console.log('📥 Loading profile for user:', userId);
         loadingProfileRef.current = true;
         setLoading(true);
         try {
@@ -53,9 +47,7 @@ export default function AuthProvider({ children }: PropsWithChildren) {
                 .eq('id', userId)
                 .single();
 
-            console.log('⏳ Fetching profile from database...');
             const { data, error } = await Promise.race([fetchPromise, timeoutPromise]) as any;
-            console.log('📦 Database response received');
 
             if (error) {
                 console.error('❌ Error loading profile:', error);
@@ -78,19 +70,19 @@ export default function AuthProvider({ children }: PropsWithChildren) {
         let isInitializing = true;
 
         const initializeAuth = async () => {
-            console.log('🔄 Starting auth initialization...');
+            // console.log('🔄 Starting auth initialization...');
             setLoading(true);
             try {
                 const { data: { session } } = await supabase.auth.getSession();
-                console.log('📱 Got session:', !!session, 'User ID:', session?.user?.id);
+                // console.log('📱 Got session:', !!session, 'User ID:', session?.user?.id);
                 setSession(session);
                 if (session?.user.id) {
-                    console.log('👤 Loading user profile...');
+                    // console.log('👤 Loading user profile...');
                     await loadUserProfile(session.user.id);
-                    console.log('✅ Profile loaded successfully');
+                    // console.log('✅ Profile loaded successfully');
                 } else {
                     // No session, so stop loading
-                    console.log('❌ No session found');
+                    // console.log('ℹ️ No active session');
                     setLoading(false);
                 }
                 // Don't navigate here - let index.tsx handle initial navigation
@@ -108,11 +100,11 @@ export default function AuthProvider({ children }: PropsWithChildren) {
 
         // Listen for auth state changes (sign in, sign out, token refresh)
         const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
-            console.log('🔔 Auth state changed:', event, 'Session:', !!session, 'User ID:', session?.user?.id);
+            // console.log('🔔 Auth state changed:', event, 'Session:', !!session, 'User ID:', session?.user?.id);
 
             // Skip profile loading during initial app load - let initializeAuth handle it
             if (isInitializing) {
-                console.log('⏭️ Skipping auth state change during initialization');
+                // console.log('⏭️ Skipping auth state change during initialization');
                 setSession(session);
                 return;
             }
@@ -122,11 +114,11 @@ export default function AuthProvider({ children }: PropsWithChildren) {
             // Handle different auth events ONLY after initialization
             if (event === 'SIGNED_IN' && session?.user.id) {
                 // New sign in - load the user's profile
-                console.log('👤 Loading profile for signed in user');
+                // console.log('👤 Loading profile for signed in user');
                 await loadUserProfile(session.user.id);
             } else if (event === 'SIGNED_OUT') {
                 // Clear profile when signed out
-                console.log('🚪 User signed out, clearing profile');
+                // console.log('🚪 User signed out, clearing profile');
                 setProfile(null);
                 setLoading(false);
             }

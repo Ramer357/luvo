@@ -297,15 +297,49 @@ export default function FriendList() {
     .slice(0, 50);
 
   return (
-    <ScrollView scrollEnabled={tabsVisible} style={{ ...styles.container, backgroundColor: 'black' }} contentContainerStyle={{ paddingBottom: 110 }} >
-      <View style={{ paddingHorizontal: 16, marginTop: 20, flex: 1, flexDirection: 'row' }}>
+    <View style={{ ...styles.container, backgroundColor: 'black', paddingBottom: 24, paddingTop: 48 }}>
+        <Stack.Screen
+          options={{
+            headerStyle: { backgroundColor: "black" },
+            
+            headerSearchBarOptions: {
+              placeholder: "Search user",
+              hideWhenScrolling: true,
+              onFocus() {
+                setTabsVisible(false);
+              },
+              onBlur() {
+                if(!search)
+                setTabsVisible(true);
+              },
+              onChangeText(e) {
+                setSearch(e.nativeEvent.text);
+                
+              },
+            },
+            headerLargeTitle: true,
+            headerTitle: 'Discover',
+          }}
+      />
+      {debouncedSearch.trim() && (
+        <FlatList
+          data={filteredUsersBySearch}
+          keyExtractor={(item) => item.id}
+          renderItem={({ item }: User) => (
+            <UserComponent user={item} avatarSize={48} usernameFontSize={20} />
+          )}
+          contentContainerStyle={{ gap: 15, marginTop: 24, marginLeft: 16 }}
+          showsHorizontalScrollIndicator={false}
+        />
+      )}
+      {/* <View style={{ paddingHorizontal: 16, marginTop: 20, flexDirection: 'row', paddingBottom: 20 }}>
         <TextInput
           placeholder="Search"
           placeholderTextColor="#aaa"
           value={search}
-          onChangeText={setSearch}
+          onChangeText={(text) => {setSearch(text); setTabsVisible(false)}}
           onFocus={() => setTabsVisible(false)}
-          onBlur={() => setTabsVisible(true)}
+          onBlur={() => {if(!search) setTabsVisible(true)}}
           style={{
             backgroundColor: "#1a1a1a",
             padding: 12,
@@ -329,18 +363,25 @@ export default function FriendList() {
           />
         }
       </View>
-      {debouncedSearch.trim() && (
+
+      {debouncedSearch.trim() ? (
         <FlatList
           data={filteredUsersBySearch}
           keyExtractor={(item) => item.id}
-          renderItem={({ item }: User) => (
+          renderItem={({ item }) => (
             <UserComponent user={item} avatarSize={48} usernameFontSize={20} />
           )}
+          contentContainerStyle={{ gap: 15, marginTop: 20, marginLeft: 5, paddingBottom: 110 }}
+          showsVerticalScrollIndicator={true}
           style={{ marginTop: 50 }}
-          contentContainerStyle={{ gap: 15, marginTop: 20, marginLeft: 5 }}
-          showsHorizontalScrollIndicator={false}
         />
-      )}
+      ) : ( */}
+
+        <ScrollView
+          scrollEnabled={tabsVisible}
+          contentContainerStyle={{ paddingVertical: 80 }}
+          showsVerticalScrollIndicator={true}
+        >
       {tabsVisible && (
         <>
           <View style={styles.premiumTabsContainer}>
@@ -461,7 +502,7 @@ export default function FriendList() {
                     keyExtractor={item => item.id}
                     horizontal
                     showsHorizontalScrollIndicator={false}
-                    contentContainerStyle={{ gap: 12, paddingHorizontal: 5, paddingVertical: 8, backgroundColor: 'transparent' }}
+                    contentContainerStyle={{ gap: 16, paddingHorizontal: 5, paddingVertical: 8, backgroundColor: 'transparent' }}
                     renderItem={({ item, index }) => {
                       const isFollowingUser = myFollowing?.some(f => f.following_id === item.id);
                       const isLocallyFollowed = localFollowing.includes(item.id);
@@ -478,7 +519,7 @@ export default function FriendList() {
                       const isTopThree = index < 3;
 
                       return (
-                        <View style={{ alignItems: 'center', width: 90, backgroundColor: 'transparent' }}>
+                        <View style={{ alignItems: 'center', width: 160, backgroundColor: colors.card, borderRadius: 32, height: 200 }}>
                           {/* Rank Badge */}
                           <View style={{
                             position: 'absolute',
@@ -586,8 +627,8 @@ export default function FriendList() {
                           {/* Follow Button */}
                           <Pressable
                             style={{
-                              marginTop: 8,
-                              width: 85,
+                              marginTop: 24,
+                              width: 100,
                               alignItems: 'center',
                               backgroundColor: isFollowingUser || localFollowing.includes(item.id) ? '#888' :
                                 isTopThree ? '#FFD700' : 'rgba(106, 0, 205, 1)',
@@ -646,7 +687,7 @@ export default function FriendList() {
                         const isLocallyFollowed = localFollowing.includes(item.id);
 
                         return (
-                          <View style={{ alignItems: 'center', width: 90, backgroundColor: 'transparent' }}>
+                          <View style={{ alignItems: 'center', width: 120, backgroundColor: 'transparent' }}>
                             {/* Avatar */}
                             <View
                               style={{
@@ -887,7 +928,9 @@ export default function FriendList() {
           )}
         </>
       )}
-    </ScrollView>
+        </ScrollView>
+      {/* )} */}
+    </View>
   );
 }
 

@@ -244,7 +244,11 @@ const index = () => {
 
     // CONDITIONAL RETURNS AFTER ALL HOOKS
     if (loading) {
-        return <ActivityIndicator />
+        return (
+            <View style={{ flex: 1, backgroundColor: '#000', justifyContent: 'center', alignItems: 'center' }}>
+                <ActivityIndicator size="large" color="#8A2BE2" />
+            </View>
+        )
     }
     if (session) {
         return <Redirect href={'/(user)'} />

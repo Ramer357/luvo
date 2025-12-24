@@ -3270,8 +3270,9 @@ const styles = StyleSheet.create({
   introCaptionStepContainer2: {
     marginTop: -500,
     width: '100%',
+    // backgroundColor: 'gray',
     alignItems: 'center',
-    paddingHorizontal: 40,
+    paddingHorizontal: 0,
   },
   linkOptionsContainer: {
     width: '100%',

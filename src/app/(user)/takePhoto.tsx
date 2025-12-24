@@ -127,49 +127,59 @@ export default function TakePhoto() {
     mode: null as null | 'move' | 'tl' | 'tr' | 'bl' | 'br',
   });
 
+  // PanResponder for move (center area only)
   const moveResponder = useRef(
     PanResponder.create({
       onStartShouldSetPanResponder: () => editingRef.current,
       onMoveShouldSetPanResponder: () => editingRef.current,
-      onPanResponderGrant: (evt) => {
-        const { locationX, locationY } = evt.nativeEvent;
+      onPanResponderGrant: () => {
+        moveRef.current.startX = rectX.value;
+        moveRef.current.startY = rectY.value;
+        moveRef.current.mode = 'move';
+      },
+      onPanResponderMove: (_, gesture) => {
+        if (!imageFrameRef.current) return;
+        const cur = imageFrameRef.current;
+        const dx = gesture.dx;
+        const dy = gesture.dy;
+
+        let nx = moveRef.current.startX + dx;
+        let ny = moveRef.current.startY + dy;
+        nx = Math.max(cur.x, Math.min(nx, cur.x + cur.width - rectWidth.value));
+        ny = Math.max(cur.y, Math.min(ny, cur.y + cur.height - rectHeight.value));
+        rectX.value = nx;
+        rectY.value = ny;
+      },
+      onPanResponderRelease: () => {
+        moveRef.current.mode = null;
+      },
+    })
+  ).current;
+
+  // Corner resize responders
+  const createCornerResponder = (corner: 'tl' | 'tr' | 'bl' | 'br') => {
+    return PanResponder.create({
+      onStartShouldSetPanResponder: () => editingRef.current,
+      onMoveShouldSetPanResponder: () => editingRef.current,
+      onPanResponderGrant: () => {
         moveRef.current.startX = rectX.value;
         moveRef.current.startY = rectY.value;
         moveRef.current.startW = rectWidth.value;
         moveRef.current.startH = rectHeight.value;
-
-        // Increased hitbox for easier corner grabbing (60px radius)
-        const handleRadius = 100;
-        const w = rectWidth.value;
-        const h = rectHeight.value;
-        if (locationX <= handleRadius && locationY <= handleRadius) moveRef.current.mode = 'tl';
-        else if (locationX >= w - handleRadius && locationY <= handleRadius) moveRef.current.mode = 'tr';
-        else if (locationX <= handleRadius && locationY >= h - handleRadius) moveRef.current.mode = 'bl';
-        else if (locationX >= w - handleRadius && locationY >= h - handleRadius) moveRef.current.mode = 'br';
-        else moveRef.current.mode = 'move';
+        moveRef.current.mode = corner;
       },
       onPanResponderMove: (_, gesture) => {
         if (!imageFrameRef.current) return;
         const cur = imageFrameRef.current;
         const minSize = 20;
-
         const dx = gesture.dx;
         const dy = gesture.dy;
-        const mode = moveRef.current.mode;
 
-        if (mode === 'move') {
-          let nx = moveRef.current.startX + dx;
-          let ny = moveRef.current.startY + dy;
-          nx = Math.max(cur.x, Math.min(nx, cur.x + cur.width - rectWidth.value));
-          ny = Math.max(cur.y, Math.min(ny, cur.y + cur.height - rectHeight.value));
-          rectX.value = nx;
-          rectY.value = ny;
-        } else if (mode === 'tl') {
+        if (corner === 'tl') {
           let nx = moveRef.current.startX + dx;
           let ny = moveRef.current.startY + dy;
           let nw = moveRef.current.startW - dx;
           let nh = moveRef.current.startH - dy;
-          // clamp
           nw = Math.max(minSize, Math.min(nw, cur.x + cur.width - nx));
           nh = Math.max(minSize, Math.min(nh, cur.y + cur.height - ny));
           nx = Math.max(cur.x, Math.min(nx, moveRef.current.startX + moveRef.current.startW - minSize));
@@ -178,7 +188,7 @@ export default function TakePhoto() {
           rectY.value = ny;
           rectWidth.value = nw;
           rectHeight.value = nh;
-        } else if (mode === 'tr') {
+        } else if (corner === 'tr') {
           let ny = moveRef.current.startY + dy;
           let nw = moveRef.current.startW + dx;
           let nh = moveRef.current.startH - dy;
@@ -188,7 +198,7 @@ export default function TakePhoto() {
           rectY.value = ny;
           rectWidth.value = nw;
           rectHeight.value = nh;
-        } else if (mode === 'bl') {
+        } else if (corner === 'bl') {
           let nx = moveRef.current.startX + dx;
           let nw = moveRef.current.startW - dx;
           let nh = moveRef.current.startH + dy;
@@ -198,7 +208,7 @@ export default function TakePhoto() {
           rectX.value = nx;
           rectWidth.value = nw;
           rectHeight.value = nh;
-        } else if (mode === 'br') {
+        } else if (corner === 'br') {
           let nw = moveRef.current.startW + dx;
           let nh = moveRef.current.startH + dy;
           nw = Math.max(minSize, Math.min(nw, cur.x + cur.width - moveRef.current.startX));
@@ -210,8 +220,13 @@ export default function TakePhoto() {
       onPanResponderRelease: () => {
         moveRef.current.mode = null;
       },
-    })
-  ).current;
+    });
+  };
+
+  const tlResponder = useRef(createCornerResponder('tl')).current;
+  const trResponder = useRef(createCornerResponder('tr')).current;
+  const blResponder = useRef(createCornerResponder('bl')).current;
+  const brResponder = useRef(createCornerResponder('br')).current;
 
   //RECTANGLE CROP SELECT COLOR AND MORE
   const rectStyle = useAnimatedStyle(() => ({
@@ -223,6 +238,47 @@ export default function TakePhoto() {
     borderWidth: 2,
     borderColor: '#ffde59',
     backgroundColor: 'rgba(0,0,0,0.2)',
+  }));
+
+  // Corner hitbox styles - define at component level to avoid conditional hooks
+  const tlHitboxStyle = useAnimatedStyle(() => ({
+    position: 'absolute',
+    left: rectX.value - 30,
+    top: rectY.value - 30,
+    width: 60,
+    height: 60,
+    backgroundColor: 'transparent',
+    zIndex: 40,
+  }));
+
+  const trHitboxStyle = useAnimatedStyle(() => ({
+    position: 'absolute',
+    left: rectX.value + rectWidth.value - 30,
+    top: rectY.value - 30,
+    width: 60,
+    height: 60,
+    backgroundColor: 'transparent',
+    zIndex: 40,
+  }));
+
+  const blHitboxStyle = useAnimatedStyle(() => ({
+    position: 'absolute',
+    left: rectX.value - 30,
+    top: rectY.value + rectHeight.value - 30,
+    width: 60,
+    height: 60,
+    backgroundColor: 'transparent',
+    zIndex: 40,
+  }));
+
+  const brHitboxStyle = useAnimatedStyle(() => ({
+    position: 'absolute',
+    left: rectX.value + rectWidth.value - 30,
+    top: rectY.value + rectHeight.value - 30,
+    width: 60,
+    height: 60,
+    backgroundColor: 'transparent',
+    zIndex: 40,
   }));
 
   async function scanWithSerpAPI(photoUri: string) {
@@ -506,34 +562,47 @@ export default function TakePhoto() {
 
             {(showCropRect || editing) && (
               <>
+                {/* Visual border - non-interactive */}
                 <Reanimated.View style={[rectStyle, { zIndex: 20, backgroundColor: 'transparent', borderWidth: 3, borderColor: '#ffde59', shadowColor: '#000', shadowOpacity: 0.6, shadowRadius: 6 }]} pointerEvents="none" />
 
-                {/* Touch area for moving the rect */}
+                {/* Touch area for moving the rect - center only */}
                 <Reanimated.View
-                  style={[rectStyle, { backgroundColor: 'transparent', zIndex: 30 }]}
+                  style={[rectStyle, { backgroundColor: 'transparent', zIndex: 25 }]}
                   {...moveResponder.panHandlers}
-                >
-                  {/* Top-left */}
-                  <Reanimated.View
-                    pointerEvents="none"
-                    style={{ position: 'absolute', left: -10, top: -10, width: 12, height: 12, borderRadius: 16, backgroundColor: '#ffde59', zIndex: 40 }}
-                  />
-                  {/* Top-right */}
-                  <Reanimated.View
-                    pointerEvents="none"
-                    style={{ position: 'absolute', right: -10, top: -10, width: 12, height: 12, borderRadius: 16, backgroundColor: '#ffde59', zIndex: 40 }}
-                  />
-                  {/* Bottom-left */}
-                  <Reanimated.View
-                    pointerEvents="none"
-                    style={{ position: 'absolute', left: -10, bottom: -10, width: 12, height: 12, borderRadius: 16, backgroundColor: '#ffde59', zIndex: 40 }}
-                  />
-                  {/* Bottom-right resize handle */}
-                  <Reanimated.View
-                    pointerEvents="none"
-                    style={{ position: 'absolute', right: -10, bottom: -10, width: 12, height: 12, borderRadius: 16, backgroundColor: '#ffde59', zIndex: 40 }}
-                  />
+                />
+
+                {/* Corner handles - visual circles */}
+                <Reanimated.View style={[rectStyle, { zIndex: 35 }]} pointerEvents="none">
+                  <View style={{ position: 'absolute', left: -10, top: -10, width: 12, height: 12, borderRadius: 16, backgroundColor: '#ffde59' }} />
+                  <View style={{ position: 'absolute', right: -10, top: -10, width: 12, height: 12, borderRadius: 16, backgroundColor: '#ffde59' }} />
+                  <View style={{ position: 'absolute', left: -10, bottom: -10, width: 12, height: 12, borderRadius: 16, backgroundColor: '#ffde59' }} />
+                  <View style={{ position: 'absolute', right: -10, bottom: -10, width: 12, height: 12, borderRadius: 16, backgroundColor: '#ffde59' }} />
                 </Reanimated.View>
+
+                {/* Corner touch areas - extend both inside and outside */}
+                {/* Top-left corner hitbox */}
+                <Reanimated.View
+                  style={tlHitboxStyle}
+                  {...tlResponder.panHandlers}
+                />
+
+                {/* Top-right corner hitbox */}
+                <Reanimated.View
+                  style={trHitboxStyle}
+                  {...trResponder.panHandlers}
+                />
+
+                {/* Bottom-left corner hitbox */}
+                <Reanimated.View
+                  style={blHitboxStyle}
+                  {...blResponder.panHandlers}
+                />
+
+                {/* Bottom-right corner hitbox */}
+                <Reanimated.View
+                  style={brHitboxStyle}
+                  {...brResponder.panHandlers}
+                />
               </>
             )}
           </View>
