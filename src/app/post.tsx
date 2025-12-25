@@ -987,14 +987,34 @@ export default function Post() {
       try {
         console.log('Checking content moderation before upload...');
 
+        console.log('Original image data size:', fileData.length, 'characters');
+
+        let compressedData = fileData;
+        try {
+          const compressedImage = await ImageManipulator.manipulateAsync(
+            photoUriStr,
+            [{ resize: { width: 1024 } }], // Resize to max width of 1024px
+            { compress: 0.7, format: ImageManipulator.SaveFormat.JPEG }
+          );
+
+          compressedData = await FileSystem.readAsStringAsync(compressedImage.uri, {
+            encoding: 'base64',
+          });
+
+          console.log('Compressed image data size:', compressedData.length, 'characters');
+          console.log('Size reduction:', Math.round((1 - compressedData.length / fileData.length) * 100) + '%');
+        } catch (compressionError) {
+          console.warn('Image compression failed, using original:', compressionError);
+        }
+
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), 10000);
 
-        const response = await fetch("http://192.168.0.128:3000/moderate", {
+        const response = await fetch("https://luvo-moderation.vercel.app/moderate", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            imageData: fileData,
+            imageData: compressedData,
             useBase64: true
           }),
           signal: controller.signal,
@@ -1022,9 +1042,10 @@ export default function Post() {
               detection.racy === "VERY_LIKELY";
 
             if (riskyContent) {
+              // STOP HERE - Don't upload the post
               alert("Content flagged as inappropriate and cannot be uploaded. Please try a different image.");
               setIsUploading(false);
-              return;
+              return; // Exit function without uploading
             } else {
               console.log('Content passed moderation checks - proceeding with upload');
             }
