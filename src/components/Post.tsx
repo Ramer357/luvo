@@ -23,6 +23,7 @@ import { formatCount, extractBrandFromLink, guessType, getTypeColor } from '@/ut
 import { REACTIONS } from '@/constants/PostConstants';
 import ProductDetailsModal from './Post/ProductDetailsModal';
 import {PostSkeleton} from './Post/PostSkeleton';
+import { useQueryClient } from '@tanstack/react-query';
 
 
 type Post = Tables<'posts'>;
@@ -55,6 +56,7 @@ type PostProps =
     usernameFontSize?: number,
     isSnatchCircle?: boolean,
     onReport?: () => void,
+    onDelete?: () => void,  // Callback when post is deleted
     onLikeAnimations?: () => void,  // Add callback for parent animations
     isVisible?: boolean  // Battery optimization: pause animations when off-screen
   }
@@ -331,7 +333,7 @@ const OutfitPartsInlineMenu = ({
   );
 };
 
-const Post = ({ post, avatarSize = 32, usernameFontSize = 22, isSnatchCircle = false, onReport = () => { return; }, onLikeAnimations, isVisible = true }: PostProps) => {
+const Post = ({ post, avatarSize = 32, usernameFontSize = 22, isSnatchCircle = false, onReport = () => { return; }, onDelete = () => { return; }, onLikeAnimations, isVisible = true }: PostProps) => {
   const { session } = useAuth();
 
   // 🔋 BATTERY OPTIMIZATION: Track app state to pause animations when backgrounded
@@ -346,6 +348,8 @@ const Post = ({ post, avatarSize = 32, usernameFontSize = 22, isSnatchCircle = f
   const [liked, setLiked] = useState(false);
   const [likeCount, setLikeCount] = useState(0);
   const [reportModal, setReportModal] = useState<boolean>(false);
+  const [deleteModal, setDeleteModal] = useState<boolean>(false);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
   // Removed isZoomingState - using shared value directly for better performance
@@ -1157,6 +1161,39 @@ const Post = ({ post, avatarSize = 32, usernameFontSize = 22, isSnatchCircle = f
       setOptimisticSaved(isSaved);
     }
   };
+  const queryClient = useQueryClient();
+  const handleDeletePost = async () => {
+    setIsDeleting(true);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+
+    try {
+      // Delete the post from the database
+      const { error } = await supabase
+        .from('posts')
+        .delete()
+        .eq('id', post.id)
+        .eq('user_id', session?.user.id ?? '');
+
+      if (error) {
+        console.error('Error deleting post:', error);
+        throw error;
+      }
+
+      // Close the modal
+      setDeleteModal(false);
+
+      // Call the onDelete callback to notify parent component
+      onDelete();
+
+      console.log('Post deleted successfully');
+      queryClient.invalidateQueries({ queryKey: ['posts'] });
+      
+      setIsDeleting(false);
+    } catch (error) {
+      console.error('Failed to delete post:', error);
+      setIsDeleting(false);
+    }
+  };
 
   // State for post image error
   const [imageError, setImageError] = useState(false);
@@ -1210,6 +1247,57 @@ const Post = ({ post, avatarSize = 32, usernameFontSize = 22, isSnatchCircle = f
   return (
     <Animated.View entering={FadeInUp.delay(100)}>
       <Animated.View style={[styles.container, shakeAndShadowStyle]}>
+        {/* Delete Confirmation Modal */}
+        <Modal visible={deleteModal} transparent animationType="fade" onRequestClose={() => setDeleteModal(false)}>
+          <Pressable style={styles.reactionOverlay} onPress={() => setDeleteModal(false)}>
+            <View style={styles.reactionBackdrop}>
+              <BlurView intensity={20} tint="dark" style={styles.reactionPopupContainer}>
+                <View style={{ padding: 25 }}>
+                  <Text style={[styles.reactionHeaderText, { marginBottom: 15, fontSize: 20 }]}>Delete Post?</Text>
+                  <Text style={{ color: 'rgba(255, 255, 255, 0.8)', fontSize: 15, marginBottom: 25 }}>
+                    Are you sure you want to delete this post? This action cannot be undone.
+                  </Text>
+                  <View style={{ flexDirection: 'row', gap: 12 }}>
+                    <TouchableOpacity
+                      onPress={() => {
+                        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                        setDeleteModal(false);
+                      }}
+                      style={{
+                        flex: 1,
+                        paddingVertical: 12,
+                        paddingHorizontal: 20,
+                        borderRadius: 12,
+                        backgroundColor: 'rgba(255, 255, 255, 0.1)',
+                        alignItems: 'center',
+                      }}
+                    >
+                      <Text style={{ color: 'white', fontSize: 16, fontWeight: '600' }}>Cancel</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      onPress={handleDeletePost}
+                      disabled={isDeleting}
+                      style={{
+                        flex: 1,
+                        paddingVertical: 12,
+                        paddingHorizontal: 20,
+                        borderRadius: 12,
+                        backgroundColor: '#FF3144',
+                        alignItems: 'center',
+                        opacity: isDeleting ? 0.5 : 1,
+                      }}
+                    >
+                      <Text style={{ color: 'white', fontSize: 16, fontWeight: '600' }}>
+                        {isDeleting ? 'Deleting...' : 'Delete'}
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              </BlurView>
+            </View>
+          </Pressable>
+        </Modal>
+
         <Modal visible={showLikesModal} transparent animationType="fade" onRequestClose={() => setShowLikesModal(false)}>
           <Pressable style={styles.reactionOverlay} onPress={() => setShowLikesModal(true)}>
             <View style={styles.reactionBackdrop}>
@@ -1371,9 +1459,22 @@ const Post = ({ post, avatarSize = 32, usernameFontSize = 22, isSnatchCircle = f
                     />
                   )}
 
-                  <Pressable onPress={() => onReport()} style={{ marginTop: 5 }}>
-                    <Octicons name="report" size={20} color={'white'} />
-                  </Pressable>
+                  {/* Show delete button only for post owner, otherwise show report button */}
+                  {session?.user.id === post.profiles?.id ? (
+                    <Pressable
+                      onPress={() => {
+                        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                        setDeleteModal(true);
+                      }}
+                      style={{ marginTop: 0 }}
+                    >
+                      <MaterialCommunityIcons name="delete" size={20} color={'#FF3144'} />
+                    </Pressable>
+                  ) : (
+                    <Pressable onPress={() => onReport()} style={{ marginTop: 5 }}>
+                      <Octicons name="report" size={20} color={'white'} />
+                    </Pressable>
+                  )}
                 </View>
               </BlurView>
             </View>
