@@ -22,7 +22,7 @@ import * as Clipboard from 'expo-clipboard';
 import { formatCount, extractBrandFromLink, guessType, getTypeColor } from '@/utils/postUtils';
 import { REACTIONS } from '@/constants/PostConstants';
 import ProductDetailsModal from './Post/ProductDetailsModal';
-import {PostSkeleton} from './Post/PostSkeleton';
+import { PostSkeleton } from './Post/PostSkeleton';
 
 
 type Post = Tables<'posts'>;
@@ -151,26 +151,26 @@ const IndividualReaction = ({
   };
 
   return (
-      <Animated.View
-        style={[
-          styles.reactionItem,
-          {
-            position: 'absolute',
-            top: position.top,
-            left: position.left,
-          },
-          animatedStyle,
-        ]}
-      >
-        <Image
-          source={{ uri: getAvatarUrl(avatarUrl) }}
-          style={styles.reactionAvatar}
-          onError={() => console.log('Avatar failed to load:', avatarUrl)}
-        />
-        <View style={styles.emojiOverlay}>
-          <Text style={styles.emojiText}>{emoji}</Text>
-        </View>
-      </Animated.View>
+    <Animated.View
+      style={[
+        styles.reactionItem,
+        {
+          position: 'absolute',
+          top: position.top,
+          left: position.left,
+        },
+        animatedStyle,
+      ]}
+    >
+      <Image
+        source={{ uri: getAvatarUrl(avatarUrl) }}
+        style={styles.reactionAvatar}
+        onError={() => console.log('Avatar failed to load:', avatarUrl)}
+      />
+      <View style={styles.emojiOverlay}>
+        <Text style={styles.emojiText}>{emoji}</Text>
+      </View>
+    </Animated.View>
   );
 };
 
@@ -1135,10 +1135,10 @@ const Post = ({ post, avatarSize = 32, usernameFontSize = 22, isSnatchCircle = f
 
     saveScale.value = withSequence(
       withTiming(1.3, { duration: 650, easing: Easing.elastic(1.5) }),
-      withTiming(1, {duration: 500, easing: Easing.elastic(1.5)})
+      withTiming(1, { duration: 500, easing: Easing.elastic(1.5) })
     );
 
-    saveRotate.value = withTiming(isSaved ? 0 : 360, {duration: 1500, easing: Easing.elastic(1.5)});
+    saveRotate.value = withTiming(isSaved ? 0 : 360, { duration: 1500, easing: Easing.elastic(1.5) });
 
     // Haptic feedback
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -1214,7 +1214,24 @@ const Post = ({ post, avatarSize = 32, usernameFontSize = 22, isSnatchCircle = f
           <Pressable style={styles.reactionOverlay} onPress={() => setShowLikesModal(true)}>
             <View style={styles.reactionBackdrop}>
               <BlurView intensity={20} tint="dark" style={styles.reactionPopupContainer}>
-                <Text style={styles.reactionHeaderText}>Liked by</Text>
+                <View
+                  style={{
+                    flexDirection: "row",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    paddingHorizontal: 16,
+                    width: "100%",
+                    marginTop:10,
+                  }}
+                >
+                  <Text style={{ color: "#fff", fontSize: 16, fontWeight: "600" }}>
+                    Liked by:
+                  </Text>
+
+                  <Pressable onPress={() => setShowLikesModal(false)}>
+                    <Ionicons name="close" size={22} color="#fff" />
+                  </Pressable>
+                </View>
                 {likesList.length === 0 ? (
                   <Text style={{ color: '#fff', textAlign: 'center', margin: 20 }}>No likes yet</Text>
                 ) : (
@@ -1892,7 +1909,9 @@ const styles = StyleSheet.create({
     color: 'white',
     fontSize: 18,
     fontWeight: 'bold',
-    flex: 1,
+    zIndex: 9999,
+    marginLeft:10,
+    marginTop:15,
   },
   reactionCloseButton: {
     width: 32,
@@ -2377,7 +2396,7 @@ const styles = StyleSheet.create({
   },
   locationContainer: {
     position: 'absolute',
-    top: 60, 
+    top: 60,
     left: 20,
     right: 20,
     zIndex: 15,
