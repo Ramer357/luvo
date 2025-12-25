@@ -2445,7 +2445,7 @@ const styles = StyleSheet.create({
   },
   typeBadgeText: {
     color: 'white',
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '700',
     textTransform: 'uppercase',
     letterSpacing: 0.5,

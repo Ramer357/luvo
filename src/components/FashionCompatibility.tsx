@@ -300,8 +300,8 @@ const styles = StyleSheet.create({
     backgroundColor: 'transparent',
   },
   statLabel: {
-    fontSize: 12,
-    opacity: 0.7,
+    fontSize: 14,
+    opacity: 0.8,
     marginBottom: 4,
   },
   statValue: {
@@ -315,8 +315,8 @@ const styles = StyleSheet.create({
     backgroundColor: 'transparent',
   },
   tapText: {
-    fontSize: 12,
-    opacity: 0.6,
+    fontSize: 14,
+    opacity: 0.8,
     marginLeft: 4,
   },
 });

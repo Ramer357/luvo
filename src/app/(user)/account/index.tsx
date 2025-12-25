@@ -1065,7 +1065,7 @@ const styles = StyleSheet.create({
   },
   notificationBadgeText: {
     color: 'white',
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: 'bold',
   },
   adminSection: {

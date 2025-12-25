@@ -537,7 +537,7 @@ export default function FriendList() {
                           }}>
                             <Text style={{
                               color: isTopThree ? '#000' : '#fff',
-                              fontSize: 10,
+                              fontSize: 12,
                               fontWeight: 'bold'
                             }}>
                               #{index + 1}
@@ -1121,7 +1121,7 @@ const styles = StyleSheet.create({
   },
   tagCount: {
     color: 'rgba(255,255,255,0.8)',
-    fontSize: 10,
+    fontSize: 12,
   },
 
   // Challenge card
@@ -1397,7 +1397,7 @@ const styles = StyleSheet.create({
 
   trendingStyleCount: {
     color: 'rgba(255, 255, 255, 0.8)',
-    fontSize: 10,
+    fontSize: 12,
     textAlign: 'center',
   },
 
@@ -1464,7 +1464,7 @@ const styles = StyleSheet.create({
 
   hotStyleName: {
     color: 'white',
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: 'bold',
     textAlign: 'center',
     marginBottom: 2,
@@ -1472,7 +1472,7 @@ const styles = StyleSheet.create({
 
   hotStyleCount: {
     color: 'rgba(255, 255, 255, 0.9)',
-    fontSize: 9,
+    fontSize: 12,
     fontWeight: '600',
   },
 
@@ -1508,7 +1508,7 @@ const styles = StyleSheet.create({
 
   trendingScore: {
     color: 'white',
-    fontSize: 9,
+    fontSize: 12,
     fontWeight: '600',
     textAlign: 'center',
     marginTop: 2,
