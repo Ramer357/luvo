@@ -588,7 +588,7 @@ export default function ProfilePage() {
                 Haptic.impactAsync(Haptic.ImpactFeedbackStyle.Light);
                 setShowOptionsModal(true);
               }}>
-                <Entypo name='dots-three-horizontal' size={24} color={colors.text} />
+                <Entypo name='dots-three-horizontal' size={35} color={colors.text}/>
               </Pressable>
             ),
           }}
