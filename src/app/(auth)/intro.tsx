@@ -49,15 +49,6 @@ const introSteps: IntroStep[] = [
         gradient: ['#f093fb', '#f5576c'],
         accentColor: '#ffffffff',
     },
-    // {
-    //     id: 'personalization',
-    //     title: "Follow the stars",
-    //     subtitle: 'From celeb feeds straight to your closet.',
-    //     description: "Tap in to see the exact fits celebs are flexing and cop them fast.",
-    //     icon: 'person-circle',
-    //     gradient: ['#4facfe', '#00f2fe'],
-    //     accentColor: '#ffffffff',
-    // },
     {
         id: 'wardrobe',
         title: 'Your Wardrobe',
@@ -829,92 +820,7 @@ const Intro = () => {
                     </Animated.View>
                 )}
 
-                {/* Stars Images - Step 2 */}
                 {currentStep === 2 && (
-                    <View style={styles.starImagesContainer}>
-                        <Animated.Image
-                            source={require('@assets/images/Travis.jpg')}
-                            style={[
-                                styles.starImage,
-                                styles.starImage1,
-                                {
-                                    opacity: iconScaleAnim,
-                                    transform: [
-                                        { scale: iconScaleAnim },
-                                        {
-                                            rotate: iconRotateAnim.interpolate({
-                                                inputRange: [0, 1],
-                                                outputRange: ['0deg', '5deg'],
-                                            })
-                                        },
-                                    ],
-                                },
-                            ]}
-                        />
-
-                        <Animated.Image
-                            source={require('@assets/images/aerozen.jpg')}
-                            style={[
-                                styles.starImage,
-                                styles.starImage2,
-                                {
-                                    opacity: iconScaleAnim,
-                                    transform: [
-                                        { scale: iconScaleAnim },
-                                        {
-                                            rotate: iconRotateAnim.interpolate({
-                                                inputRange: [0, 1],
-                                                outputRange: ['0deg', '8deg'],
-                                            })
-                                        },
-                                    ],
-                                },
-                            ]}
-                        />
-
-                        <Animated.Image
-                            source={require('@assets/images/LilBaby.jpg')}
-                            style={[
-                                styles.starImage,
-                                styles.starImage3,
-                                {
-                                    opacity: iconScaleAnim,
-                                    transform: [
-                                        { scale: iconScaleAnim },
-                                        {
-                                            rotate: iconRotateAnim.interpolate({
-                                                inputRange: [0, 1],
-                                                outputRange: ['0deg', '-5deg'],
-                                            })
-                                        },
-                                    ],
-                                },
-                            ]}
-                        />
-
-                        <Animated.Image
-                            source={require('@assets/images/oscar.jpg')}
-                            style={[
-                                styles.starImage,
-                                styles.starImage4,
-                                {
-                                    opacity: iconScaleAnim,
-                                    transform: [
-                                        { scale: iconScaleAnim },
-                                        {
-                                            rotate: iconRotateAnim.interpolate({
-                                                inputRange: [0, 1],
-                                                outputRange: ['0deg', '8deg'],
-                                            })
-                                        },
-                                    ],
-                                },
-                            ]}
-                        />
-                    </View>
-                )}
-
-                {currentStep === 3 && (
                     <Animated.View
                         style={[
                             styles.iconContainer,
@@ -937,7 +843,7 @@ const Intro = () => {
                     </Animated.View>
                 )}
 
-                {currentStep === 4 && (
+                {currentStep === 3 && (
                     <Animated.View
                         style={[
                             styles.iconContainer,
