@@ -901,8 +901,8 @@ const styles = StyleSheet.create({
         backgroundColor: 'transparent',
     },
     lockedText: {
-        color: 'rgba(255,255,255,0.4)',
-        fontSize: 10,
+        color: 'rgba(255,255,255,0.8)',
+        fontSize: 12,
         marginTop: 4,
         textAlign: 'center',
         fontWeight: '500',

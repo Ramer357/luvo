@@ -1468,7 +1468,7 @@ tryButtonText: {
     padding: 3,
   },
   partTypeText: {
-    fontSize: 10,
+    fontSize: 12,
   },
   emptyText: {
     color: '#fff',

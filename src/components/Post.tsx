@@ -2059,7 +2059,7 @@ const styles = StyleSheet.create({
   },
   reactionLabel: {
     color: 'rgba(255, 255, 255, 0.9)',
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: '600',
     textAlign: 'center',
   },
@@ -2073,8 +2073,8 @@ const styles = StyleSheet.create({
     borderTopColor: 'rgba(255, 255, 255, 0.1)',
   },
   reactionFooterText: {
-    color: 'rgba(255, 255, 255, 0.6)',
-    fontSize: 13,
+    color: 'rgba(255, 255, 255, 0.8)',
+    fontSize: 14,
     fontStyle: 'italic',
   },
   simpleReactionOverlay: {
@@ -2237,7 +2237,7 @@ const styles = StyleSheet.create({
   },
   typeBadgeText: {
     color: 'white',
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '700',
     textTransform: 'uppercase',
     letterSpacing: 0.5,
@@ -2259,8 +2259,8 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   inlinePartBrand: {
-    color: 'rgba(255, 255, 255, 0.7)',
-    fontSize: 12,
+    color: 'rgba(255, 255, 255, 0.8)',
+    fontSize: 14,
     fontWeight: '500',
   },
   partActions: {
@@ -2309,7 +2309,7 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
   inlineMenuEmptySubtext: {
-    color: 'rgba(255, 255, 255, 0.5)',
+    color: 'rgba(255, 255, 255, 0.8)',
     fontSize: 14,
     textAlign: 'center',
     marginTop: 4,

@@ -355,7 +355,7 @@ const SignIn = () => {
                                         }}
                                         onBlur={() => setEmailFocused(false)}
                                         style={styles.textInput}
-                                        placeholderTextColor={'#666'}
+                                        placeholderTextColor={'#999'}
                                         keyboardType="email-address"
                                         autoCapitalize="none"
                                         autoCorrect={false}
@@ -410,7 +410,7 @@ const SignIn = () => {
                                         }}
                                         onBlur={() => setPasswordFocused(false)}
                                         style={styles.textInput}
-                                        placeholderTextColor={'#666'}
+                                        placeholderTextColor={'#999'}
                                         returnKeyType="done"
                                     // onSubmitEditing={handleLogIn}
                                     />

@@ -449,8 +449,8 @@ const styles = StyleSheet.create({
     opacity: 0.8,
   },
   statsSubtitle: {
-    fontSize: 10,
-    opacity: 0.6,
+    fontSize: 12,
+    opacity: 0.8,
     marginTop: 2,
   },
   resultsSection: {
@@ -583,7 +583,7 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
   },
   voterName: {
-    fontSize: 10,
+    fontSize: 12,
     textAlign: 'center',
     maxWidth: 50,
   },
