@@ -615,13 +615,17 @@ export default function TakePhoto() {
                   style={styles.retakeButton}
                   onPress={() => {
                     // Exit edit/scan mode and clear preview to return to camera
-                    setEditing(false);
-                    setShowCropRect(false);
-                    setPreviewUri(null);
-                    setSelectedPhotoUri(null);
-                    setLensResults(null);
-                    setLensLoading(false);
-                    setIsScanning(false);
+                    if(editing) {
+                      setEditing(false);
+                      setIsScanning(false);
+                      setShowCropRect(false);
+                      setLensResults(null);
+                      setLensLoading(false);
+                    }
+                    else{
+                      setPreviewUri(null);
+                      setSelectedPhotoUri(null);
+                    }
                   }}
                   disabled={isUploading}
                 >
@@ -1058,7 +1062,7 @@ const styles = StyleSheet.create({
     width: 50, height: 50, backgroundColor: "rgba(106, 0, 205, 1)", borderRadius: 30, alignItems: 'center', justifyContent: 'center'
   },
   scanButtonLarge: {
-    width: 110, height: 110, borderRadius: 55, backgroundColor: '#ffde59', alignItems: 'center', justifyContent: 'center'
+    width: 80, height: 80, borderRadius: 55, backgroundColor: '#ffde59', alignItems: 'center', justifyContent: 'center', bottom: 16,
   },
   permissionButtonText: {
     color: '#fff',

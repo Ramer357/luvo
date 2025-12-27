@@ -1,4 +1,4 @@
-import { StyleSheet, Image, TextInput, TouchableOpacity, ScrollView, KeyboardAvoidingView, Platform, ActivityIndicator, FlatList, Dimensions } from 'react-native';
+import { StyleSheet, Image, TextInput, TouchableOpacity, ScrollView, KeyboardAvoidingView, Platform, ActivityIndicator, FlatList, Dimensions, Keyboard } from 'react-native';
 
 import EditScreenInfo from '@/components/EditScreenInfo';
 import { Text, View } from '@/components/Themed';
@@ -83,6 +83,7 @@ export default function Post() {
   const captionScale = useSharedValue(0.8);
 
   const [selectedProducts, setSelectedProducts] = useState<Set<string>>(new Set());
+  const [showAllProducts, setShowAllProducts] = useState(false);
 
   const [showManualSearch, setShowManualSearch] = useState(false);
   const manualSearchOpacity = useSharedValue(0);
@@ -619,6 +620,28 @@ export default function Post() {
 
     if (newLinks.every(l => l.link.trim())) {
       newLinks.push({ link: '', title: '', image: '' });
+    }
+
+    while (
+      newLinks.length > 1 &&
+      !newLinks[newLinks.length - 1].link.trim() &&
+      !newLinks[newLinks.length - 2].link.trim()
+    ) {
+      newLinks.pop();
+    }
+
+    return newLinks;
+  }
+
+  function removeLinkFromInputs(
+    prevLinks: { link: string; title: string; image: string }[],
+    linkToRemove: string
+  ): { link: string; title: string; image: string }[] {
+    let newLinks = [...prevLinks];
+    const indexToRemove = newLinks.findIndex(l => l.link === linkToRemove);
+
+    if (indexToRemove !== -1) {
+      newLinks[indexToRemove] = { link: '', title: '', image: '' };
     }
 
     while (
@@ -1297,7 +1320,7 @@ export default function Post() {
           )}
 
           {/* Caption Input Step */}
-          {showCaption && !showLinkOptions && !isScanning &&(
+          {showCaption && !showLinkOptions && !isScanning && !showCropRect &&(
             <Animated.View style={[styles.introCaptionStepContainer, captionAnimatedStyle]}>
               <Text style={styles.introStyleTitle}>What's on your mind?</Text>
 
@@ -1746,7 +1769,7 @@ export default function Post() {
                     }}
                     returnKeyType="search"
                     placeholderTextColor="rgba(255,255,255,0.5)"
-                    autoFocus={true}
+                    // autoFocus={true}
                   />
                   {searchLoading && (
                     <ActivityIndicator size="small" color="rgba(255, 255, 255, 1)" style={styles.searchLoader} />
@@ -2000,15 +2023,25 @@ export default function Post() {
                             return newSet;
                           });
 
-                          // Add to links
-                          setLinks(prev =>
-                            insertLinkToInputs(
-                              prev,
-                              item.link || '',
-                              item.title || item.query || item.displayName || 'View Product',
-                              item.thumbnail || ''
-                            )
-                          );
+                          // Update links based on selection state
+                          if(isSelected){
+                            // Product was selected, now deselecting - remove from links
+                            setLinks(prev =>
+                              removeLinkFromInputs(prev, productId)
+                            );
+                          }
+                          else{
+                            // Product was not selected, now selecting - add to links
+                            setLinks(prev =>
+                              insertLinkToInputs(
+                                prev,
+                                item.link || '',
+                                item.title || item.query || item.displayName || 'View Product',
+                                item.thumbnail || ''
+                              )
+                            );
+                          }
+
 
                           Toast.show({
                             type: 'success',
@@ -2268,7 +2301,8 @@ export default function Post() {
               <View style={styles.headerContent}>
                 <TouchableOpacity
                   style={styles.cancelButton}
-                  onPress={() => router.replace("/(user)/takePhoto")}
+                  onPress={() => {
+                    router.replace("/(user)/takePhoto")}}
                   activeOpacity={0.8}
                 >
                   <View style={styles.cancelButtonContainer}>
@@ -2392,49 +2426,121 @@ export default function Post() {
                   {lensResults.variants?.length > 0 && (
                     <View style={[styles.searchResultsContainer, { alignSelf: 'center', marginTop: 16 }]}>
                       <Text style={{ color: 'white', fontWeight: 'bold', fontSize: 16, marginBottom: 8, textAlign: 'center' }}>
-                        Tap the product image you want to use for your outfit link:
+                        Select your products from the scan results:
                       </Text>
-                      {lensResults.variants.map((item: any, idx: number) => (
-                        <TouchableOpacity
-                          key={idx}
-                          style={[styles.searchResultItem, { width: '100%' }]}
-                          onPress={() => {
-                            setLinks(prev =>
-                              insertLinkToInputs(
-                                prev,
-                                item.link || '',
-                                item.title || item.query || item.displayName || 'View Product',
-                                item.thumbnail || ''
-                              )
-                            );
-                            Toast.show({
-                              type: 'success',
-                              text1: 'Product selected!',
-                              text2: item.title || item.query || item.displayName || 'View Product',
-                            });
-                          }}
-                        >
-                          {item.thumbnail && (
-                            <Image
-                              source={{ uri: item.thumbnail }}
-                              style={{ width: 60, height: 60, borderRadius: 8, marginBottom: 6 }}
-                            />
-                          )}
-                          <Text style={{ color: "white", fontSize: 15, fontWeight: 'bold' }} numberOfLines={2} ellipsizeMode="tail">
-                            {(item.title || item.query || item.displayName || 'View Product').slice(0, 40)}
-                          </Text>
-                          {item.source && (
-                            <Text style={{ color: '#aaa', fontSize: 12, marginTop: 2 }}>
-                              Source: {item.source}
-                            </Text>
-                          )}
-                          {item.price && (
-                            <Text style={{ color: '#aaa', fontSize: 12, marginTop: 2 }}>
-                              Price: {typeof item.price === 'string' ? item.price : item.price?.value}
-                            </Text>
-                          )}
-                        </TouchableOpacity>
-                      ))}
+                      {(() => {
+                        // Sort products: selected items first, then the rest
+                        const sortedVariants = [...lensResults.variants].sort((a: any, b: any) => {
+                          const aId = a.link || `product-${lensResults.variants.indexOf(a)}`;
+                          const bId = b.link || `product-${lensResults.variants.indexOf(b)}`;
+                          const aSelected = selectedProducts.has(aId);
+                          const bSelected = selectedProducts.has(bId);
+
+                          if (aSelected && !bSelected) return -1;
+                          if (!aSelected && bSelected) return 1;
+                          return 0;
+                        });
+
+                        // Show only first 10 items or all if showAllProducts is true
+                        const displayedVariants = showAllProducts ? sortedVariants : sortedVariants.slice(0, 5);
+
+                        return (
+                          <>
+                            {displayedVariants.map((item: any, idx: number) => {
+                              const productId = item.link || `product-${lensResults.variants.indexOf(item)}`;
+                              const isSelected = selectedProducts.has(productId);
+
+                              return (
+                                <TouchableOpacity
+                                  key={idx}
+                                  style={[
+                                    styles.searchResultItem,
+                                    { width: '100%' },
+                                    isSelected && { borderColor: 'rgba(106, 0, 205, 1)', borderWidth: 2 }
+                                  ]}
+                                  onPress={() => {
+                                    // Toggle selected state
+                                    setSelectedProducts(prev => {
+                                      const newSet = new Set(prev);
+                                      if (newSet.has(productId)) {
+                                        newSet.delete(productId);
+                                      } else {
+                                        newSet.add(productId);
+                                      }
+                                      return newSet;
+                                    });
+
+                                    // Update links based on selection state
+                                    if(isSelected){
+                                      setLinks(prev =>
+                                        removeLinkFromInputs(
+                                          prev,
+                                          item.link || ''
+                                        )
+                                      );
+                                    }
+                                    else{
+                                      setLinks(prev =>
+                                        insertLinkToInputs(
+                                          prev,
+                                          item.link || '',
+                                          item.title || item.query || item.displayName || 'View Product',
+                                          item.thumbnail || ''
+                                        )
+                                      );
+                                    }
+
+                                    Toast.show({
+                                      type: 'success',
+                                      text1: isSelected ? 'Product removed!' : 'Product selected!',
+                                      text2: item.title || item.query || item.displayName || 'View Product',
+                                    });
+                                  }}
+                                >
+                                  {item.thumbnail && (
+                                    <Image
+                                      source={{ uri: item.thumbnail }}
+                                      style={{ width: 60, height: 60, borderRadius: 8, marginBottom: 6 }}
+                                    />
+                                  )}
+                                  <Text style={{ color: "white", fontSize: 15, fontWeight: 'bold' }} numberOfLines={2} ellipsizeMode="tail">
+                                    {(item.title || item.query || item.displayName || 'View Product').slice(0, 40)}
+                                  </Text>
+                                  {item.source && (
+                                    <Text style={{ color: '#aaa', fontSize: 12, marginTop: 2 }}>
+                                      Source: {item.source}
+                                    </Text>
+                                  )}
+                                  {item.price && (
+                                    <Text style={{ color: '#aaa', fontSize: 12, marginTop: 2 }}>
+                                      Price: {typeof item.price === 'string' ? item.price : item.price?.value}
+                                    </Text>
+                                  )}
+                                </TouchableOpacity>
+                              );
+                            })}
+
+                            {sortedVariants.length > 10 && (
+                              <TouchableOpacity
+                                style={{
+                                  backgroundColor: 'rgba(106, 0, 205, 0.2)',
+                                  borderColor: 'rgba(106, 0, 205, 1)',
+                                  borderWidth: 1,
+                                  borderRadius: 12,
+                                  padding: 12,
+                                  marginTop: 12,
+                                  alignItems: 'center',
+                                }}
+                                onPress={() => setShowAllProducts(!showAllProducts)}
+                              >
+                                <Text style={{ color: 'white', fontWeight: 'bold', fontSize: 14 }}>
+                                  {showAllProducts ? 'Show Less' : `Show ${sortedVariants.length - 5} More Products`}
+                                </Text>
+                              </TouchableOpacity>
+                            )}
+                          </>
+                        );
+                      })()}
                     </View>
                   )}
 
@@ -2476,8 +2582,11 @@ export default function Post() {
                           const title = item.title;
                           const imgSrc = item.pagemap?.cse_thumbnail?.[0]?.src || item.link;
                           const website = item.displayLink || item.formattedUrl || '';
+
+                          const productId = item.image?.contextLink || item.link || `product-${idx}`;
+                          const isSelected = selectedProducts.has(productId);
                           return (
-                            <BlurView key={item.cacheId || item.link || idx} intensity={10} tint="dark" style={styles.searchResultItem}>
+                            <BlurView key={item.cacheId || item.link || idx} intensity={10} tint="dark" style={{...styles.searchResultItem, borderColor: isSelected ? 'rgba(106, 0, 205, 1)' : 'rgba(255,255,255,0.1)'}}>
                               <Image
                                 source={{ uri: imgSrc }}
                                 style={styles.searchResultImage}
@@ -2493,14 +2602,37 @@ export default function Post() {
                               </View>
                               <TouchableOpacity
                                 onPress={() => {
-                                  setLinks(prev =>
-                                    insertLinkToInputs(
-                                      prev,
-                                      item.image?.contextLink || '',
-                                      item.title,
-                                      item.link
-                                    )
-                                  );
+                                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+
+                                  setSelectedProducts(prev => {
+                                    const newSet = new Set(prev);
+                                    if (newSet.has(productId)) {
+                                      newSet.delete(productId);
+                                    } else {
+                                      newSet.add(productId);
+                                    }
+                                    return newSet;
+                                  });
+
+                                  if(isSelected){
+                                    setLinks(prev =>
+                                      removeLinkFromInputs(
+                                        prev,
+                                        productId
+                                      )
+                                    );
+                                  }
+                                  else{
+                                    setLinks(prev =>
+                                      insertLinkToInputs(
+                                        prev,
+                                        productId,
+                                        item.title,
+                                        item.link
+                                      )
+                                    );
+                                  }
+
                                   Toast.show({
                                     type: 'success',
                                     text1: 'Link selected ✨',
@@ -2514,8 +2646,8 @@ export default function Post() {
                                   colors={['rgba(106, 0, 205, 1)', 'rgba(106, 0, 205, 1)']}
                                   style={styles.selectButtonGradient}
                                 >
-                                  <Text style={styles.selectButtonText}>Select</Text>
-                                  <Ionicons name="add" size={14} color="white" />
+                                  <Text style={styles.selectButtonText}>{isSelected ? 'Selected' : 'Select'}</Text>
+                                  <Ionicons name={isSelected ? "checkmark-done" : "add"} size={14} color="white" />
                                 </LinearGradient>
                               </TouchableOpacity>
                             </BlurView>
@@ -2795,6 +2927,7 @@ const styles = StyleSheet.create({
   },
   sectionContainer: {
     width: '100%',
+    marginTop: 32,
     marginBottom: 25,
   },
   sectionTitle: {
@@ -2925,7 +3058,6 @@ const styles = StyleSheet.create({
     borderRadius: 15,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.1)',
     padding: 12,
   },
   searchResultImage: {
@@ -3450,7 +3582,6 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   resultsContainer: {
-    padding: 20,
     gap: 15,
   },
   introResultItem: {
