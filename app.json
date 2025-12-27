@@ -5,13 +5,13 @@
     "scheme": "luvo",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/icon168.png",
-    "userInterfaceStyle": "automatic",
+    "icon": "./assets/images/Luvo_logo.png",
+    "userInterfaceStyle": "dark",
     "newArchEnabled": true,
     "splash": {
-      "image": "./assets/images/icon168.png",
+      "image": "./assets/images/Luvo_logo.png",
       "resizeMode": "contain",
-      "backgroundColor": "#ffffff"
+      "backgroundColor": "black"
     },
     "ios": {
       "supportsTablet": true,
