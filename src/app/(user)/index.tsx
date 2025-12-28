@@ -190,12 +190,12 @@ export default function TabOneScreen() {
 
   // 📏 GET ITEM LAYOUT - Enables scroll optimization (if you know post height)
   // Uncomment this if all your posts have a consistent height
-  // const ESTIMATED_POST_HEIGHT = 600; // Adjust based on your post card height
-  // const getItemLayout = useCallback((data: any, index: number) => ({
-  //   length: ESTIMATED_POST_HEIGHT,
-  //   offset: ESTIMATED_POST_HEIGHT * index,
-  //   index,
-  // }), []);
+  const ESTIMATED_POST_HEIGHT = 600; // Adjust based on your post card height
+  const getItemLayout = useCallback((data: any, index: number) => ({
+    length: ESTIMATED_POST_HEIGHT,
+    offset: ESTIMATED_POST_HEIGHT * index,
+    index,
+  }), []);
 
   // 🔐 ONBOARDING CHECK
   const checkOnboardingStatus = useCallback(async () => {
@@ -301,7 +301,7 @@ export default function TabOneScreen() {
             onViewableItemsChanged={onViewableItemsChanged}
 
             // 🎯 OPTIMIZATION: Uncomment if posts have consistent height
-            // getItemLayout={getItemLayout}
+            getItemLayout={getItemLayout}
           />
         </View>
 

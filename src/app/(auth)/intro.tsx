@@ -73,7 +73,7 @@ export const nextButton: PresetConfig = {
     cornerRadius: 50,
     outlineWidth: 0,
     borderColor: 'rgba(138, 43, 226, 1)',
-    backgroundColor: 'black',
+    backgroundColor: 'rgba(176, 61, 222, 0.6)',
     animationSpeed: -0.1,
     randomness: 0,
     borderSpeedMultiplier: 1,
