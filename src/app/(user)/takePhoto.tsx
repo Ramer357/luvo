@@ -634,7 +634,7 @@ export default function TakePhoto() {
               </View>
 
               {/* Center: Next */}
-              <View style={{ width: 55, alignItems: 'flex-end', backgroundColor: 'transparent' }}>
+              <View style={{ width: 55, alignItems: 'flex-end', backgroundColor: 'transparent', marginRight: 8 }}>
                 {!editing && (
                   <TouchableOpacity
                     style={styles.nextButton}
@@ -740,11 +740,12 @@ export default function TakePhoto() {
                 ref={cameraRef}
                 style={StyleSheet.absoluteFill}
                 facing={cameraType}
+                zoom={0}
                 flash={flash}
               />
             )}
             {/* Back */}
-            <TouchableOpacity onPress={() => router.replace('/(user)')} style={styles.backButton}>
+            {/* <TouchableOpacity onPress={() => router.replace('/(user)')} style={styles.backButton}>
               <BlurView
                 intensity={50}
                 tint="dark"
@@ -761,7 +762,7 @@ export default function TakePhoto() {
                 pointerEvents="box-none"
               />
               <MaterialIcons name="arrow-back" size={32} color="#fff" />
-            </TouchableOpacity>
+            </TouchableOpacity> */}
 
             {/* Flash */}
             <TouchableOpacity onPress={toggleFlash} style={styles.flashButton}>
@@ -1047,7 +1048,7 @@ const styles = StyleSheet.create({
     minWidth: 200,
   },
   bottomControlsContainer: {
-    position: 'absolute', left: 0, right: 0, bottom: 28, zIndex: 80, paddingHorizontal: 20, backgroundColor: 'transparent',
+    position: 'absolute', left: 0, right: 0, bottom: 72, zIndex: 80, paddingHorizontal: 20, backgroundColor: 'transparent',
   },
   bottomControlsRow: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: 'transparent'

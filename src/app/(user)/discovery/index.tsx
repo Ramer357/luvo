@@ -297,27 +297,32 @@ export default function FriendList() {
     .slice(0, 50);
 
   return (
-    <View style={{ ...styles.container, backgroundColor: 'black', paddingBottom: 24, paddingTop: 48 }}>
+    <View style={{ ...styles.container, backgroundColor: 'black', paddingBottom: 24}}>
         <Stack.Screen
           options={{
-            headerStyle: { backgroundColor: "black" },
-            
+            // headerStyle: { backgroundColor: "black" },
+            headerBlurEffect: 'systemThinMaterialDark',
+            headerTransparent: true,
             headerSearchBarOptions: {
+              placement: 'stacked',
               placeholder: "Search user",
+              hideNavigationBar: false,
               hideWhenScrolling: true,
+              onSearchButtonPress(e) {
+                if(!search) setTabsVisible(false)
+              },
               onFocus() {
                 setTabsVisible(false);
               },
-              onBlur() {
-                if(!search)
+              onCancelButtonPress() {
+                setSearch('');
                 setTabsVisible(true);
               },
               onChangeText(e) {
                 setSearch(e.nativeEvent.text);
-                
               },
             },
-            headerLargeTitle: true,
+            headerLargeTitle: false,
             headerTitle: 'Discover',
           }}
       />
@@ -328,8 +333,9 @@ export default function FriendList() {
           renderItem={({ item }: User) => (
             <UserComponent user={item} avatarSize={48} usernameFontSize={20} />
           )}
-          contentContainerStyle={{ gap: 15, marginTop: 24, marginLeft: 16 }}
+          contentContainerStyle={{ gap: 24, marginTop: 24, marginLeft: 16 }}
           showsHorizontalScrollIndicator={false}
+          contentInsetAdjustmentBehavior='automatic'
         />
       )}
       {/* <View style={{ paddingHorizontal: 16, marginTop: 20, flexDirection: 'row', paddingBottom: 20 }}>
@@ -379,8 +385,9 @@ export default function FriendList() {
 
         <ScrollView
           scrollEnabled={tabsVisible}
-          contentContainerStyle={{ paddingVertical: 80 }}
+          contentContainerStyle={{ paddingBottom: 64 }}
           showsVerticalScrollIndicator={true}
+          contentInsetAdjustmentBehavior='automatic'
         >
       {tabsVisible && (
         <>
@@ -937,7 +944,6 @@ export default function FriendList() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    top: 50,
   },
   title: {
     fontSize: 20,
