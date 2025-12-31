@@ -78,10 +78,9 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "The app uses the camera to let you post photos to the feed.",
+          "cameraPermission": "The app uses the camera to let you post photos to the feed."
         }
       ],
-
       [      
         "expo-image-picker",
         {
