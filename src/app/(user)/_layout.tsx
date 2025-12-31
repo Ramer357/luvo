@@ -234,7 +234,7 @@ export default function TabLayout() {
           <Icon sf={{default:'house', selected: 'house.fill'}} selectedColor={Colors.light.tint} />
         </NativeTabs.Trigger>
 
-        <NativeTabs.Trigger name='discovery'>
+        <NativeTabs.Trigger name='discovery' hidden={hideTabBar}>
           <Label>Discover</Label>
           <Icon sf={"magnifyingglass"} selectedColor={Colors.light.tint} />
         </NativeTabs.Trigger>
@@ -244,14 +244,20 @@ export default function TabLayout() {
           <Icon sf={"camera"} selectedColor={Colors.light.tint} />
         </NativeTabs.Trigger>
 
-        <NativeTabs.Trigger name='wardrobe'>
+        <NativeTabs.Trigger name='wardrobe' hidden={hideTabBar}>
           <Label>Wardrobe</Label>
           <Icon sf={{default: "book", selected: "book.fill"}} selectedColor={Colors.light.tint} />
         </NativeTabs.Trigger>
 
-        <NativeTabs.Trigger name='account'>
+        <NativeTabs.Trigger name='account' hidden={hideTabBar}>
           <Label>Profile</Label>
-          <Badge>{unreadCount > 99 ? '99+' : unreadCount.toString()}</Badge>
+
+          {unreadCount > 0 && 
+            (
+              <Badge>{unreadCount > 99 ? '99+' : unreadCount.toString()}</Badge>
+            )
+          }
+          
           <Icon sf={{default: "person", selected: 'person.fill'}} selectedColor={Colors.light.tint} />
         </NativeTabs.Trigger>
       </NativeTabs>

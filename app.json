@@ -18,8 +18,10 @@
       "bundleIdentifier": "com.dvvidd.FitSnatch",
       "icon": "./assets/images/Luvo_logo.png",
       "infoPlist": {
-        "NSLocationWhenInUseUsageDescription": "This app uses location to tag your posts with where they were taken.",
-        "NSLocationAlwaysAndWhenInUseUsageDescription": "This app uses location to tag your posts with where they were taken.",
+        "NSLocationWhenInUseUsageDescription": "The app uses location to tag your posts with the place where they were taken.",
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "The app uses location to tag your posts with the place where they were taken.",
+        "NSCameraUsageDescription": "The app uses the camera for you to post photos.",
+        "NSAppleMusicUsageDescription": "The app uses the media library for you to select photos and post them.",
         "ITSAppUsesNonExemptEncryption": false,
         "CFBundleURLTypes": [
           {
@@ -71,6 +73,19 @@
         "@react-native-google-signin/google-signin",
         {
           "iosUrlScheme": "com.googleusercontent.apps.961823867238-dgu5hvr06t24va7n5a3vc544908s77ug"
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "The app uses the camera to let you post photos to the feed.",
+        }
+      ],
+
+      [      
+        "expo-image-picker",
+        {
+          "photosPermission": "The app accesses your photos to let you post them to the feed."
         }
       ],
       "expo-web-browser",
