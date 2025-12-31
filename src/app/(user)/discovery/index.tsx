@@ -26,7 +26,8 @@ type ShortProfile = {
   id: string,
   username: string,
   avatar_url: string | null,
-};
+  influence_score: number | null
+} | null
 type User = {
   item: ShortProfile
 }
@@ -243,10 +244,11 @@ export default function FriendList() {
       const transformedPosts = postsQuery.map((post: PostWithProfile) => ({
         ...post,
         profiles: {
-          id: post.profiles.id ?? '',
-          avatar_url: post.profiles.avatar_url ?? null,
-          username: post.profiles.username ?? '',
-        }
+          id: post.profiles?.id ?? '',
+          avatar_url: post.profiles?.avatar_url ?? null,
+          username: post.profiles?.username ?? '',
+          influence_score: post.profiles?.influence_score ?? null,
+        },
       }));
 
       setPosts(transformedPosts);
@@ -628,7 +630,7 @@ export default function FriendList() {
                             fontWeight: '600',
                             marginTop: 2
                           }}>
-                            ⚡ {parseFloat(formatCount(item.influence_score)).toFixed(2)}
+                            ⚡ {parseFloat(formatCount(item.influence_score ?? 0)).toFixed(2)}
                           </Text>
 
                           {/* Follow Button */}
