@@ -499,7 +499,7 @@ export default function FriendList() {
               {/* Top Influencers Section */}
               {!debouncedSearch.trim() && (
                 <View style={{ marginTop: 20, marginBottom: 0, backgroundColor: 'transparent' }}>
-                  <Text style={{ color: colors.text, fontSize: 18, fontWeight: 'bold', marginLeft: 5, backgroundColor: 'transparent' }}>
+                  <Text style={{ color: colors.text, fontSize: 18, fontWeight: 'bold', marginLeft: 0, backgroundColor: 'transparent' }}>
                     🌟 Top Influencers
                   </Text>
                   <FlatList
@@ -674,7 +674,7 @@ export default function FriendList() {
                         </View>
                       );
                     }}
-                    style={{ marginBottom: 10, backgroundColor: 'transparent' }}
+                    style={{ marginBottom: 10,marginLeft:-20, backgroundColor: 'transparent' }}
                   />
                 </View>
               )}
@@ -690,13 +690,13 @@ export default function FriendList() {
                       keyExtractor={item => item.id}
                       horizontal
                       showsHorizontalScrollIndicator={false}
-                      contentContainerStyle={{ gap: 12, paddingHorizontal: -5, paddingVertical: 8, backgroundColor: 'transparent', width: recommendedUsers.length * 90 + (recommendedUsers.length - 1) * 12 + 20, height: 200 }}
+                      contentContainerStyle={{ gap: 12, paddingHorizontal: -5, paddingVertical: 8, backgroundColor: 'transparent', width: recommendedUsers.length * 90 + (recommendedUsers.length - 1) * 24 + 100, height: 200, flexGrow:1}}
                       renderItem={({ item }) => {
                         const isFollowingUser = myFollowing?.some(f => f.following_id === item.id);
                         const isLocallyFollowed = localFollowing.includes(item.id);
 
                         return (
-                          <View style={{ alignItems: 'center', width: 120, backgroundColor: 'transparent' }}>
+                          <View style={{ alignItems: 'center', marginRight:20, backgroundColor: 'transparent' }}>
                             {/* Avatar */}
                             <View
                               style={{
@@ -757,7 +757,7 @@ export default function FriendList() {
                           </View>
                         );
                       }}
-                      style={{ marginBottom: 10, backgroundColor: 'transparent' }}
+                      style={{ marginBottom: 10,marginLeft:-10, backgroundColor: 'transparent' }}
                     />
                   </View>
                 )}
