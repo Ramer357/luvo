@@ -78,13 +78,13 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "The app uses the camera to let you post photos to the feed."
+          "cameraPermission": "The app uses the camera to let you scan your outfits and post photos to the feed."
         }
       ],
       [      
         "expo-image-picker",
         {
-          "photosPermission": "The app accesses your photos to let you post them to the feed."
+          "photosPermission": "The app accesses your photos to let you scan your outfits and post them to the feed."
         }
       ],
       "expo-web-browser",

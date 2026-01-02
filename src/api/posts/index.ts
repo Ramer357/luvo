@@ -10,6 +10,7 @@ type ShortProfile = {
   avatar_url: string | null,
   influence_score: number | null
 } | null
+
 type PostWithProfile = PostType & { profiles: ShortProfile };
 
 export const useGetAllPosts = () => {
@@ -104,10 +105,10 @@ export const useGetAllPosts = () => {
       // 5️⃣ Sort descending by total score
       return scoredPosts.sort((a, b) => b._score - a._score);
     },
-    staleTime: 1000 * 60 * 5,
-    gcTime: 1000 * 60 * 30,
-    refetchOnWindowFocus: true,
-    refetchOnMount: true,
+    staleTime: 1000 * 60 * 5, // Data stays fresh for 5 minutes
+    gcTime: 1000 * 60 * 30, // Keep in cache for 30 minutes
+    refetchOnWindowFocus: false, // Don't refetch when window regains focus
+    refetchOnMount: false, // Use cached data if available and fresh
   });
 };
 
@@ -203,4 +204,36 @@ export const useGetPostsByStyle = (style: string) => {
       return data;
     },
   })
+}
+
+// Helper function to shuffle array
+function shuffleArray<T>(array: T[]): T[] {
+  const newArray = [...array];
+  for (let i = newArray.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
+  }
+  return newArray;
+}
+
+export const useGetWeeklyThemePosts = () => {
+  return useQuery<PostWithProfile[]>({
+    queryKey: ['posts', 'weeklyTheme'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('posts')
+        .select('*, profiles(id, username, avatar_url, influence_score)')
+        .eq('is_weekly_theme', true)
+        .order('created_at', { ascending: false });
+
+      if (error) throw new Error(error.message);
+
+      // Shuffle the posts for variety
+      return shuffleArray(data || []);
+    },
+    staleTime: 1000 * 60 * 5, // Data stays fresh for 5 minutes
+    gcTime: 1000 * 60 * 30, // Keep in cache for 30 minutes
+    refetchOnWindowFocus: false,
+    refetchOnMount: false, // Use cached data if available and fresh
+  });
 }

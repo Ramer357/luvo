@@ -19,7 +19,7 @@ import LottieView from 'lottie-react-native';
 import { NotificationHelpers, NotificationService } from '@/api/notificationAPI';
 import { router } from 'expo-router';
 import * as Clipboard from 'expo-clipboard';
-import { formatCount, extractBrandFromLink, guessType, getTypeColor } from '@/utils/postUtils';
+import { formatCount, extractBrandFromLink, guessType, getTypeColor, getAvatarUrl } from '@/utils/postUtils';
 import { REACTIONS } from '@/constants/PostConstants';
 import ProductDetailsModal from './Post/ProductDetailsModal';
 import {PostSkeleton} from './Post/PostSkeleton';
@@ -86,71 +86,29 @@ const IndividualReaction = ({
   isVisible?: boolean;
   isAppActive?: boolean;
 }) => {
-  // Individual animation values for each reaction
-  const floatY = useSharedValue(0);
-  const floatX = useSharedValue(0);
+  // Simple entry animation only - removed continuous floating animations for performance
   const scale = useSharedValue(1);
   const opacity = useSharedValue(0);
 
   useEffect(() => {
-    // Entry animation - immediate appearance
+    // Entry animation only - pops in and stays
     opacity.value = withSpring(1, { duration: 300 });
     scale.value = withSequence(
       withSpring(1.3, { duration: 200 }),
       withSpring(1, { duration: 200 })
     );
-
-    // BATTERY OPTIMIZATION: Only run floating animations if visible AND app is active
-    if (!isVisible || !isAppActive) {
-      floatY.value = 0;
-      floatX.value = 0;
-      return;
-    }
-
-    // Unique floating pattern for each reaction
-    const randomYDuration = 1800 + (index * 200) + Math.random() * 800;
-    const randomXDuration = 2200 + (index * 150) + Math.random() * 600;
-    const randomYDirection = index % 2 === 0 ? 1 : -1;
-    const randomXDirection = index % 3 === 0 ? 1 : -1;
-    const yIntensity = 4 + (index * 2) + Math.random() * 6;
-    const xIntensity = 3 + (index * 1.5) + Math.random() * 4;
-
-    // Start floating animations with unique patterns
-    floatY.value = withRepeat(
-      withTiming(-yIntensity * randomYDirection, {
-        duration: randomYDuration,
-        easing: Easing.inOut(Easing.sin),
-      }),
-      -1,
-      true
-    );
-
-    floatX.value = withRepeat(
-      withTiming(xIntensity * randomXDirection, {
-        duration: randomXDuration,
-        easing: Easing.inOut(Easing.quad),
-      }),
-      -1,
-      true
-    );
-  }, [isVisible, isAppActive]);
+  }, []); // Run once on mount
 
   const animatedStyle = useAnimatedStyle(() => {
     return {
       transform: [
-        { translateY: floatY.value },
-        { translateX: floatX.value },
         { scale: scale.value },
       ],
       opacity: opacity.value,
     };
   });
 
-  const getAvatarUrl = (avatarPath: string) => {
-    if (!avatarPath) return 'https://ui-avatars.com/api/?name=User';
-    if (avatarPath.startsWith('http')) return avatarPath;
-    return `${supabaseUrl}/storage/v1/object/public/avatars/${avatarPath}`;
-  };
+  // getAvatarUrl imported from @/utils/postUtils
 
   return (
     <Animated.View
@@ -339,11 +297,7 @@ const Post = ({ post, avatarSize = 32, usernameFontSize = 22, isSnatchCircle = f
   // 🔋 BATTERY OPTIMIZATION: Track app state to pause animations when backgrounded
   const [appState, setAppState] = useState<AppStateStatus>(AppState.currentState);
   const isAppActive = appState === 'active';
-  const getAvatarUrl = (avatarPath: string) => {
-    if (!avatarPath) return 'https://ui-avatars.com/api/?name=User';
-    if (avatarPath.startsWith('http')) return avatarPath;
-    return `${supabaseUrl}/storage/v1/object/public/avatars/${avatarPath}`;
-  };
+  // getAvatarUrl imported from @/utils/postUtils
 
   const [liked, setLiked] = useState(false);
   const [likeCount, setLikeCount] = useState(0);
@@ -411,38 +365,39 @@ const Post = ({ post, avatarSize = 32, usernameFontSize = 22, isSnatchCircle = f
     width.value = expanded ? 40 : 180; // retract or expand
   };
 
+  // Memoize product data parsing to avoid parsing on every render
+  const memoizedProductLinks = useMemo(() => {
+    if (Array.isArray(post.product_link)) return post.product_link;
+    try {
+      return JSON.parse(post.product_link || '[]');
+    } catch {
+      return [];
+    }
+  }, [post.product_link]);
+
+  const memoizedProductImages = useMemo(() => {
+    if (Array.isArray(post.product_image)) return post.product_image;
+    try {
+      return JSON.parse(post.product_image || '[]');
+    } catch {
+      return [];
+    }
+  }, [post.product_image]);
+
+  const memoizedProductTitles = useMemo(() => {
+    if (Array.isArray(post.product_title)) return post.product_title;
+    try {
+      return JSON.parse(post.product_title || '[]');
+    } catch {
+      return [];
+    }
+  }, [post.product_title]);
+
   const openOutfitPartsMenu = () => {
-
-    // Parse the product links to get outfit parts
-    const productLinks = Array.isArray(post.product_link)
-      ? post.product_link
-      : (() => {
-        try {
-          return JSON.parse(post.product_link || '[]');
-        } catch {
-          return [];
-        }
-      })();
-
-    const productImages = Array.isArray(post.product_image)
-      ? post.product_image
-      : (() => {
-        try {
-          return JSON.parse(post.product_image || '[]');
-        } catch {
-          return [];
-        }
-      })();
-
-    const productTitles = Array.isArray(post.product_title)
-      ? post.product_title
-      : (() => {
-        try {
-          return JSON.parse(post.product_title || '[]');
-        } catch {
-          return [];
-        }
-      })();
+    // Use memoized values instead of parsing again
+    const productLinks = memoizedProductLinks;
+    const productImages = memoizedProductImages;
+    const productTitles = memoizedProductTitles;
     const parts = [];
 
     // Create parts array by combining the three arrays
@@ -1200,6 +1155,19 @@ const Post = ({ post, avatarSize = 32, usernameFontSize = 22, isSnatchCircle = f
   const [avatarError, setAvatarError] = useState(false);
   const photoUri = post?.photo_url || '';
 
+  // Memoize parsed styles BEFORE any conditional returns
+  const parsedStyles = useMemo(() => {
+    if (Array.isArray(post.styles)) return post.styles;
+    try {
+      return JSON.parse(post.styles || '[]');
+    } catch {
+      return [];
+    }
+  }, [post.styles]);
+
+  // Reference to memoized product links BEFORE any conditional returns
+  const productLinks = memoizedProductLinks;
+
   // Show skeleton while loading
   if (isLoading) {
     return <PostSkeleton />;
@@ -1223,26 +1191,6 @@ const Post = ({ post, avatarSize = 32, usernameFontSize = 22, isSnatchCircle = f
   function getTagColor(tag: string) {
     return TAG_COLORS[tag.toLowerCase()] || '#fff2';
   }
-
-  const parsedStyles = Array.isArray(post.styles)
-    ? post.styles
-    : (() => {
-      try {
-        return JSON.parse(post.styles || '[]');
-      } catch {
-        return [];
-      }
-    })();
-
-  const productLinks = Array.isArray(post.product_link)
-    ? post.product_link
-    : (() => {
-      try {
-        return JSON.parse(post.product_link || '[]');
-      } catch {
-        return [];
-      }
-    })();
 
   return (
     <Animated.View entering={FadeInUp.delay(100)}>
