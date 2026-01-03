@@ -24,7 +24,7 @@ import { useGetFashionDNA, useGetCompatibility, generateFashionDNAForUser } from
 import FashionCompatibility from '@/components/FashionCompatibility';
 import { NotificationHelpers } from '@/api/notificationAPI';
 import Toast from 'react-native-toast-message';
-import { Imageas } from 'expo-image';
+import { Image } from 'expo-image';
 
 const { width, height } = Dimensions.get('window');
 
