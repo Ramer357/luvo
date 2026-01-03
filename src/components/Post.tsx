@@ -7,7 +7,7 @@ import { Entypo, Feather, Ionicons, MaterialCommunityIcons, MaterialIcons, Octic
 import Avatar from './Avatar';
 import useSavePost, { useGetSaved, useUnSavePost } from '@/api/saved';
 import { useAuth } from '@/providers/AuthProvider';
-import Animated, { FadeInUp, useAnimatedStyle, useSharedValue, withSpring, withTiming, withRepeat, Easing, withSequence, FadeOutDown, runOnJS } from 'react-native-reanimated';
+import Animated, { FadeInUp, useAnimatedStyle, useSharedValue, withSpring, withTiming, Easing, withSequence, FadeOutDown } from 'react-native-reanimated';
 import { useTheme } from '@react-navigation/native';
 import UserComponent from './UserComponent';
 import { BlurView } from 'expo-blur';
@@ -24,6 +24,8 @@ import { REACTIONS } from '@/constants/PostConstants';
 import ProductDetailsModal from './Post/ProductDetailsModal';
 import {PostSkeleton} from './Post/PostSkeleton';
 import { useQueryClient } from '@tanstack/react-query';
+import {Image as ExpoImage} from 'expo-image'
+import {Zoomable} from '@likashefqet/react-native-image-zoom';
 
 
 type Post = Tables<'posts'>;
@@ -1352,11 +1354,18 @@ const Post = ({ post, avatarSize = 32, usernameFontSize = 22, isSnatchCircle = f
           <View style={styles.imageWrapper}>
             <GestureDetector gesture={pinchGesture}>
               <Animated.View style={{ flex: 1 }}>
-                <Animated.Image
+                {/* <Animated.Image
                   source={{ uri: photoUri }}
                   style={[styles.image, bounceStyle, animatedImageStyle]}
                   resizeMode="cover"
+                /> */}
+              <Zoomable>
+                <ExpoImage 
+                  source={{ uri: photoUri }}
+                  style={styles.image}
+                  contentFit="cover"
                 />
+              </Zoomable>
               </Animated.View>
             </GestureDetector>
             <Modal

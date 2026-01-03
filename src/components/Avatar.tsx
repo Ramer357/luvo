@@ -2,7 +2,6 @@ import React, { useEffect, useState } from "react";
 import {
   View,
   Text,
-  Image,
   TouchableOpacity,
   Modal,
   StyleSheet,
@@ -12,6 +11,7 @@ import * as ImagePicker from "expo-image-picker";
 import { Feather, MaterialIcons } from "@expo/vector-icons";
 import { useTheme } from "@react-navigation/native";
 import { supabase } from "@/lib/supabase";
+import { Image } from "expo-image";
 
 type Props = {
   size: number;
@@ -88,7 +88,7 @@ const Avatar = ({
         <Image
           source={{ uri: avatarUrl }}
           style={[avatarSizeStyle, styles.image]}
-          resizeMode="cover"
+          contentFit="cover"
         />
       ) : (
         <View style={[avatarSizeStyle, styles.image, { backgroundColor: colors.background, justifyContent: "center", alignItems: "center" }]}>

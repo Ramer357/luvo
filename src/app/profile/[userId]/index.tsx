@@ -1,4 +1,4 @@
-import { StyleSheet, Image, TouchableOpacity, useColorScheme, Alert, Pressable, Modal, Platform, Appearance, ActivityIndicator, FlatList, ScrollView, Dimensions, Animated, Linking } from 'react-native';
+import { StyleSheet, TouchableOpacity, useColorScheme, Alert, Pressable, Modal, Platform, Appearance, ActivityIndicator, FlatList, ScrollView, Dimensions, Animated, Linking } from 'react-native';
 import { Text, View } from '@/components/Themed';
 import { useAuth } from '@/providers/AuthProvider';
 import { FontAwesome5, Ionicons, Octicons, MaterialIcons, Entypo } from '@expo/vector-icons';
@@ -24,6 +24,7 @@ import { useGetFashionDNA, useGetCompatibility, generateFashionDNAForUser } from
 import FashionCompatibility from '@/components/FashionCompatibility';
 import { NotificationHelpers } from '@/api/notificationAPI';
 import Toast from 'react-native-toast-message';
+import { Imageas } from 'expo-image';
 
 const { width, height } = Dimensions.get('window');
 

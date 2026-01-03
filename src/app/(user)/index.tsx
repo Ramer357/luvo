@@ -22,6 +22,8 @@ import BottomSheet, { BottomSheetView } from '@gorhom/bottom-sheet';
 import useReportPost from '@/api/reports';
 import Toast from 'react-native-toast-message';
 import { useGetAllPosts } from '@/api/posts';
+import { FlashList, FlashListRef } from '@shopify/flash-list';
+import { ListRenderItem as ListRenderItemFlashList } from '@shopify/flash-list';
 
 type PostType = Tables<'posts'>;
 type ShortProfile = {
@@ -45,8 +47,8 @@ const CHARACTER_LIMIT = 50;
 
 // FlatList performance constants
 const FLATLIST_CONFIG = {
-  MAX_TO_RENDER_PER_BATCH: 3,
-  INITIAL_NUM_TO_RENDER: 2,
+  MAX_TO_RENDER_PER_BATCH: 10,
+  INITIAL_NUM_TO_RENDER: 10,
   WINDOW_SIZE: 5,
   UPDATE_CELLS_BATCHING_PERIOD: 50,
 } as const;
@@ -94,6 +96,14 @@ const MemoizedPost = React.memo(
         isVisible={isVisible}
       />
     );
+  },
+  (prevProps, nextProps) => {
+    // Re-render if post ID, user ID, or visibility changes
+    // This ensures FlashList view recycling shows correct user data
+    return prevProps.post.id === nextProps.post.id &&
+           prevProps.post.profiles?.id === nextProps.post.profiles?.id &&
+           prevProps.post.profiles?.username === nextProps.post.profiles?.username &&
+           prevProps.isVisible === nextProps.isVisible;
   }
 );
 
@@ -106,7 +116,7 @@ export default function TabOneScreen() {
   const [additionalReason, setAdditionalReason] = useState<string>('');
   const [reportReason, setReportReason] = useState<string>('');
   const navigation = useNavigation() as BottomTabNavigationProp<any>;
-  const flatListRef = useRef<FlatList>(null);
+  const flatListRef = useRef<FlashListRef<PostWithProfile>>(null);
   const bottomSheetRef = useRef<BottomSheet>(null);
 
   const { mutate: reportPost } = useReportPost();
@@ -175,27 +185,20 @@ export default function TabOneScreen() {
   }).current;
 
   // 📜 FLATLIST RENDER ITEM - Stable reference
-  const renderItem: ListRenderItem<PostWithProfile> = useCallback(({ item }) => {
+  const renderItem: ListRenderItemFlashList<PostWithProfile> = useCallback(({ item }) => {
     return (
-      <MemoizedPost
-        post={item}
-        onReport={() => handleReportPost(item)}
-        isVisible={visiblePosts.has(item.id)} // Pass visibility state
-      />
+      <View key={item.id} style={{ alignItems: 'center', width: '100%' }}>
+        <MemoizedPost
+          post={item}
+          onReport={() => handleReportPost(item)}
+          isVisible={visiblePosts.has(item.id)} // Pass visibility state
+        />
+      </View>
     );
   }, [handleReportPost, visiblePosts]);
 
   // 🔑 KEY EXTRACTOR - Stable reference
   const keyExtractor = useCallback((item: PostWithProfile) => item.id, []);
-
-  // 📏 GET ITEM LAYOUT - Enables scroll optimization (if you know post height)
-  // Uncomment this if all your posts have a consistent height
-  const ESTIMATED_POST_HEIGHT = 600; // Adjust based on your post card height
-  const getItemLayout = useCallback((data: any, index: number) => ({
-    length: ESTIMATED_POST_HEIGHT,
-    offset: ESTIMATED_POST_HEIGHT * index,
-    index,
-  }), []);
 
   // 🔐 ONBOARDING CHECK
   const checkOnboardingStatus = useCallback(async () => {
@@ -219,15 +222,6 @@ export default function TabOneScreen() {
   useEffect(() => {
     checkOnboardingStatus();
   }, [checkOnboardingStatus]);
-
-  // 🔄 TAB PRESS - Scroll to top on tab press
-  useEffect(() => {
-    const unsubscribe = navigation.addListener('tabPress', () => {
-      flatListRef.current?.scrollToOffset({ offset: 0, animated: true });
-      onRefresh();
-    });
-    return unsubscribe;
-  }, [navigation, onRefresh]);
 
   // 🚪 REDIRECT TO ONBOARDING
   if (session && onboardingComplete === false) {
@@ -269,7 +263,7 @@ export default function TabOneScreen() {
       <View style={{ flex: 1, backgroundColor: 'transparent' }}>
         <View style={styles.container}>
           {/* 🚀 OPTIMIZED FLATLIST - Replaces ScrollView */}
-          <FlatList
+          {/* <FlatList
             ref={flatListRef}
             data={posts}
             renderItem={renderItem}
@@ -302,6 +296,31 @@ export default function TabOneScreen() {
 
             // 🎯 OPTIMIZATION: Uncomment if posts have consistent height
             getItemLayout={getItemLayout}
+          /> */}
+          <FlashList
+            ref={flatListRef}
+            data={posts}
+            renderItem={renderItem}
+            keyExtractor={keyExtractor}
+
+            // 🎨 STYLING
+            contentContainerStyle={styles.flatListContent}
+            showsVerticalScrollIndicator={false}
+
+            // ♻️ REFRESH CONTROL
+            refreshControl={
+              <RefreshControl
+                refreshing={refetching}
+                onRefresh={onRefresh}
+                tintColor={'transparent'}
+                progressViewOffset={LAYOUT_CONFIG.REFRESH_OFFSET}
+              />
+            }
+            maxItemsInRecyclePool={10}
+
+            // 🔋 BATTERY OPTIMIZATION - Pause animations on off-screen posts
+            // onViewableItemsChanged={onViewableItemsChanged}
+            // onViewableItemsChanged={onViewableItemsChanged}
           />
         </View>
 
@@ -395,8 +414,6 @@ export default function TabOneScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   center: {
     flex: 1,
@@ -407,7 +424,6 @@ const styles = StyleSheet.create({
   flatListContent: {
     paddingTop: LAYOUT_CONFIG.PADDING_TOP,
     paddingBottom: LAYOUT_CONFIG.PADDING_BOTTOM,
-    alignItems: 'center',
   },
   modalContent: {
     paddingVertical: 5,

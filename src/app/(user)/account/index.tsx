@@ -1,4 +1,4 @@
-import { StyleSheet, Image, TouchableOpacity, useColorScheme, Alert, Pressable, Modal, Platform, Appearance, ActivityIndicator, FlatList, ScrollView, Animated, Dimensions, TextInput } from 'react-native';
+import { StyleSheet, TouchableOpacity, useColorScheme, Alert, Pressable, Modal, Platform, Appearance, ActivityIndicator, FlatList, ScrollView, Animated, Dimensions, TextInput } from 'react-native';
 import { Text, View } from '@/components/Themed';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '@/providers/AuthProvider';
@@ -27,6 +27,7 @@ import * as Sharing from 'expo-sharing';
 import { Share } from 'react-native';
 import * as Linking from 'expo-linking';
 import QRCodeStyled from 'react-native-qrcode-styled';
+import { Image } from 'expo-image';
 
 
 const { width, height } = Dimensions.get('window');
@@ -605,7 +606,7 @@ export default function TabTwoScreen() {
                         <Image
                           source={require('@assets/images/L.png')}
                           style={{ width: 35, height: 35, marginBottom: 12, marginLeft: -5 }}
-                          resizeMode="contain"
+                          contentFit="contain"
                         />
                       </TouchableOpacity>
                     )}
