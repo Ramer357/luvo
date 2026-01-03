@@ -229,7 +229,7 @@ export default function TabLayout() {
     <>
       {showHeader && <UniversalHeader />}
       <NativeTabs>
-        <NativeTabs.Trigger name='index'>
+        <NativeTabs.Trigger name='(home)'>
           <Label>Home</Label>
           <Icon sf={{default:'house', selected: 'house.fill'}} selectedColor={Colors.light.tint} />
         </NativeTabs.Trigger>

@@ -220,7 +220,7 @@ export default function UniversalHeader() {
             key={tab.route}
             title={tab.title}
             isActive={tab.isActive}
-            onPress={() => router.push(tab.route as any)}
+            onPress={() => router.replace(tab.route as any)}
             index={index}
           />
         ))}
