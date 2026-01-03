@@ -583,10 +583,10 @@ export default function Settings() {
           text: 'Sign Out',
           style: 'destructive',
           onPress: async () => {
+            router.replace('/sign-in');
             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
             queryClient.clear();
             await supabase.auth.signOut();
-            router.replace('/sign-in');
           }
         },
       ]

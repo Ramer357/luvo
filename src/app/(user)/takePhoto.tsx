@@ -505,14 +505,14 @@ export default function TakePhoto() {
           <Text style={{ color: '#fff', fontSize: 18, marginBottom: 30, textAlign: 'center', paddingHorizontal: 40 }}>
             Camera Access Required
           </Text>
-          <TouchableOpacity
+          {/* <TouchableOpacity
             onPress={async () => {
               await requestPermission();
             }}
             style={styles.permissionButton}
           >
             <Text style={styles.permissionButtonText}>Grant Camera Permission</Text>
-          </TouchableOpacity>
+          </TouchableOpacity> */}
           {permission.canAskAgain === false && (
             <TouchableOpacity
               onPress={() => Linking.openSettings()}

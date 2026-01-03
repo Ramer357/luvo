@@ -319,7 +319,7 @@ const index = () => {
                             >
                                 <BlurView intensity={15} tint="dark" style={{ flex: 1 }}>
                                     <LinearGradient
-                                        colors={['rgba(0, 0, 0, 0.6)', 'rgba(0, 0, 0, 0.3)']}
+                                        colors={['rgba(198, 13, 235, 0.6)', 'rgba(48, 2, 55, 0.3)']}
                                         style={styles.buttonGradient}
                                     >
                                         <Text style={styles.buttonText}>

@@ -601,7 +601,8 @@ const QuestionsScreen = () => {
                                 Welcome to Luvo! Before continuing, please accept our privacy terms:
                             </Text>
                             <Text style={{ color: '#eee', fontSize: 15, marginBottom: 10 }}>
-                                • AI Recognition – Analyze uploaded photos to detect clothing items and suggest similar products.
+                                • AI Recognition – Analyze uploaded photos to detect clothing items and suggest similar products. This analysis does not identify individuals and is used solely
+to enhance the user experience.
                             </Text>
                             <Text style={{ color: '#eee', fontSize: 15, marginBottom: 10 }}>
                                 • Notifications – Receive likes, comments, follows, and app updates.
