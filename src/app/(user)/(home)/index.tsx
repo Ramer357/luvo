@@ -320,7 +320,6 @@ export default function TabOneScreen() {
 
                 <MemoizedPost
                   post={topWeeklyPost}
-                  onReport={() => handleReportPost(topWeeklyPost)}
                   isVisible={true}
                   isWinner={true}
                 />
