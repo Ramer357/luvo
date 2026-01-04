@@ -17,7 +17,7 @@
     "@babel/runtime": "^7.27.4",
     "@expo/vector-icons": "^15.0.3",
     "@google-cloud/vision": "^5.3.4",
-    "@gorhom/bottom-sheet": "^5.1.6",
+    "@gorhom/bottom-sheet": "^5.2.8",
     "@likashefqet/react-native-image-zoom": "^4.3.0",
     "@motify/skeleton": "^0.18.0",
     "@react-native-async-storage/async-storage": "2.2.0",
