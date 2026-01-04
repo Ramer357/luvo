@@ -16,7 +16,7 @@ import useVoteTheme, { useGetAllVotes } from '@/api/theme_votes';
 import { useTheme } from '@react-navigation/native';
 import { useGetHasVoted } from '@/api/profiles';
 import { useQueryClient } from '@tanstack/react-query';
-import useGetCurrentTheme from '@/api/current_weekly_theme';
+import useGetCurrentTheme, { useSaveTopUserPost } from '@/api/current_weekly_theme';
 
 type Profile = Tables<'profiles'>;
 type PostType = Tables<"posts">
@@ -46,6 +46,7 @@ export default function WeeklyTheme() {
   const { data: hasVotedQuery } = useGetHasVoted();
   const { data: allThemesArray, isPending:loadingThemes } = useGetAllVotes();
   const {data: currentThemeQuery} = useGetCurrentTheme();
+  const { mutate: saveTopUserPost } = useSaveTopUserPost();
 
   const queryClient = useQueryClient();
   useEffect(() => {
@@ -143,13 +144,14 @@ export default function WeeklyTheme() {
 
 
   const leaderboard = useMemo(() => {
-    const userMap: { [userId: string]: { profile: Profile, score: number } } = {};
+    const userMap: { [userId: string]: { profile: Profile, score: number, postId?: string } } = {};
     posts.forEach(post => {
       const userId = post.profiles?.id || 'unknown';
       if (!userMap[userId]) {
         userMap[userId] = {
           profile: post.profiles,
           score: 0,
+          postId: post.id, // Store the post ID
         };
       }
       userMap[userId].score += post.likes_count ? post.likes_count : 0;
@@ -158,6 +160,13 @@ export default function WeeklyTheme() {
       .sort((a, b) => b.score - a.score)
       .slice(0, 10); // top 10
   }, [posts]);
+
+  // Save the top user's post when leaderboard updates
+  useEffect(() => {
+    if (leaderboard.length > 0 && leaderboard[0].postId && theme?.theme_id) {
+      saveTopUserPost({ topPostId: leaderboard[0].postId, themeId: theme.theme_id });
+    }
+  }, [leaderboard, saveTopUserPost, theme?.theme_id]);
 
 const now = new Date();
 

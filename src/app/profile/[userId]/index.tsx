@@ -641,22 +641,6 @@ export default function ProfilePage() {
                       showButton={false}
                       onUpload={() => { }}
                     />
-                    <View style={styles.leaderBadge}>
-                      <TouchableOpacity
-                        onPress={() => {
-                          Toast.show({
-                            type: 'info',
-                            text1: 'Outfit Clash Winner',
-                            text2: "This is the winner of this week's outfit clash.",
-                            position: 'bottom',
-                            visibilityTime: 2000,
-                          });
-                        }}
-                        hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                      >
-                        <MaterialIcons name="emoji-events" size={20} color="#FFD700" />
-                      </TouchableOpacity>
-                    </View>
                   </View>
 
                   <View style={styles.credentials}>

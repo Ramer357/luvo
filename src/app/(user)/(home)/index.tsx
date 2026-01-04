@@ -24,6 +24,7 @@ import Toast from 'react-native-toast-message';
 import { useGetAllPosts } from '@/api/posts';
 import { FlashList, FlashListRef } from '@shopify/flash-list';
 import { ListRenderItem as ListRenderItemFlashList } from '@shopify/flash-list';
+import useGetCurrentTheme, { useGetWeeklyWinner } from '@/api/current_weekly_theme';
 
 type PostType = Tables<'posts'>;
 type ShortProfile = {
@@ -88,22 +89,24 @@ export function ReportReason({ text, onPress }: ReportReasonProps) {
 
 // 🎯 MEMOIZED POST CARD - Prevents unnecessary re-renders
 const MemoizedPost = React.memo(
-  ({ post, onReport, isVisible }: { post: PostWithProfile; onReport: () => void; isVisible: boolean }) => {
+  ({ post, onReport, isVisible, isWinner = false }: { post: PostWithProfile; onReport: () => void; isVisible: boolean; isWinner?: boolean }) => {
     return (
       <Post
         post={post}
         onReport={onReport}
         isVisible={isVisible}
+        isWeeklyWinner={isWinner}
       />
     );
   },
   (prevProps, nextProps) => {
-    // Re-render if post ID, user ID, or visibility changes
+    // Re-render if post ID, user ID, visibility, or winner status changes
     // This ensures FlashList view recycling shows correct user data
     return prevProps.post.id === nextProps.post.id &&
            prevProps.post.profiles?.id === nextProps.post.profiles?.id &&
            prevProps.post.profiles?.username === nextProps.post.profiles?.username &&
-           prevProps.isVisible === nextProps.isVisible;
+           prevProps.isVisible === nextProps.isVisible &&
+           prevProps.isWinner === nextProps.isWinner;
   }
 );
 
@@ -113,6 +116,7 @@ export default function TabOneScreen() {
   const [onboardingComplete, setOnboardingComplete] = useState<boolean | null>(null);
   const [termsAccepted, setTermsAccepted] = useState<boolean | null>(null);
   const [selectedPost, setSelectedPost] = useState<PostWithProfile>();
+  const [topWeeklyPost, setTopWeeklyPost] = useState<PostWithProfile | null>(null);
   const [reportStep, setReportStep] = useState<'select' | 'details'>('select');
   const [additionalReason, setAdditionalReason] = useState<string>('');
   const [reportReason, setReportReason] = useState<string>('');
@@ -129,6 +133,9 @@ export default function TabOneScreen() {
     refetch,
     isRefetching: refetching
   } = useGetAllPosts();
+
+  const { data: currentTheme } = useGetCurrentTheme();
+  const { data: weeklyWinner } = useGetWeeklyWinner();
 
   // ♻️ MEMOIZED CALLBACKS - Prevents recreating functions on every render
   const onRefresh = useCallback(() => {
@@ -193,13 +200,40 @@ export default function TabOneScreen() {
           post={item}
           onReport={() => handleReportPost(item)}
           isVisible={visiblePosts.has(item.id)} // Pass visibility state
+          isWinner={item.id === topWeeklyPost?.id}
         />
       </View>
     );
-  }, [handleReportPost, visiblePosts]);
+  }, [handleReportPost, visiblePosts, topWeeklyPost]);
 
   // 🔑 KEY EXTRACTOR - Stable reference
   const keyExtractor = useCallback((item: PostWithProfile) => item.id, []);
+
+  // 🏆 FETCH TOP WEEKLY POST - For end of week display
+  useEffect(() => {
+    if (weeklyWinner && 'top_post_id' in weeklyWinner && weeklyWinner.top_post_id) {
+      const fetchTopPost = async () => {
+        try {
+          const { data, error } = await supabase
+            .from('posts')
+            .select('*, profiles(id, username, avatar_url)')
+            .eq('id', weeklyWinner.top_post_id as string)
+            .single();
+          
+          if (error) {
+            console.error('Error fetching top post:', error);
+            return;
+          }
+          
+          setTopWeeklyPost(data as PostWithProfile);
+        } catch (error) {
+          console.error('Error:', error);
+        }
+      };
+      
+      fetchTopPost();
+    }
+  }, [weeklyWinner]);
 
   // 🔐 ONBOARDING CHECK
   const checkOnboardingStatus = useCallback(async () => {
@@ -325,6 +359,7 @@ export default function TabOneScreen() {
             // 🎯 OPTIMIZATION: Uncomment if posts have consistent height
             getItemLayout={getItemLayout}
           /> */}
+
           <FlashList
             ref={flatListRef}
             data={posts}
@@ -344,6 +379,24 @@ export default function TabOneScreen() {
                 progressViewOffset={LAYOUT_CONFIG.REFRESH_OFFSET}
               />
             }
+
+            ListHeaderComponent={() => topWeeklyPost ? (
+              <View style={{ alignItems: 'center', width: '100%', paddingTop: 20, paddingBottom: 20, position: 'relative' }}>
+                <View style={{ position: 'absolute', top: 20, left: 0, right: 0, alignItems: 'center', zIndex: 20, elevation: 6 }}>
+                  <View style={{ backgroundColor: 'rgba(137, 0, 185, 0.98)', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 16, shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 6 }}>
+                    <Text style={{ color: 'white', fontWeight: '700', fontSize: 12 }}>Outfit Clash Winner</Text>
+                  </View>
+                </View>
+
+                <MemoizedPost
+                  post={topWeeklyPost}
+                  onReport={() => handleReportPost(topWeeklyPost)}
+                  isVisible={true}
+                  isWinner={true}
+                />
+              </View>
+            ) : null}
+
             maxItemsInRecyclePool={10}
 
             // 🔋 BATTERY OPTIMIZATION - Pause animations on off-screen posts

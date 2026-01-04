@@ -7,7 +7,7 @@ import { Entypo, Feather, Ionicons, MaterialCommunityIcons, MaterialIcons, Octic
 import Avatar from './Avatar';
 import useSavePost, { useGetSaved, useUnSavePost } from '@/api/saved';
 import { useAuth } from '@/providers/AuthProvider';
-import Animated, { FadeInUp, useAnimatedStyle, useSharedValue, withSpring, withTiming, Easing, withSequence, FadeOutDown } from 'react-native-reanimated';
+import Animated, { FadeInUp, useAnimatedStyle, useSharedValue, withSpring, withTiming, Easing, withSequence, withRepeat, interpolateColor, FadeOutDown } from 'react-native-reanimated';
 import { useTheme } from '@react-navigation/native';
 import UserComponent from './UserComponent';
 import { BlurView } from 'expo-blur';
@@ -60,7 +60,8 @@ type PostProps =
     onReport?: () => void,
     onDelete?: () => void,  // Callback when post is deleted
     onLikeAnimations?: () => void,  // Add callback for parent animations
-    isVisible?: boolean  // Battery optimization: pause animations when off-screen
+    isVisible?: boolean,  // Battery optimization: pause animations when off-screen
+    isWeeklyWinner?: boolean // Highlight this post as the weekly winner
   }
 
 const containerSize = 120;
@@ -293,7 +294,7 @@ const OutfitPartsInlineMenu = ({
   );
 };
 
-const Post = ({ post, avatarSize = 32, usernameFontSize = 22, isSnatchCircle = false, onReport = () => { return; }, onDelete = () => { return; }, onLikeAnimations, isVisible = true }: PostProps) => {
+const Post = ({ post, avatarSize = 32, usernameFontSize = 22, isSnatchCircle = false, onReport = () => { return; }, onDelete = () => { return; }, onLikeAnimations, isVisible = true, isWeeklyWinner = false }: PostProps) => {
   const { session } = useAuth();
 
   // 🔋 BATTERY OPTIMIZATION: Track app state to pause animations when backgrounded
@@ -1744,6 +1745,18 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 0 },
     shadowOpacity: 0.4,
     shadowRadius: 10,
+  },
+
+  // Winner highlight - special border & glow
+  winnerContainer: {
+    borderWidth: 3,
+    borderColor: '#8900b9',
+    borderRadius: 20,
+    shadowColor: '#8900b9',
+    shadowOpacity: 0.28,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 10,
   },
 
   cardHeader: {

@@ -22,6 +22,40 @@ export default function useGetCurrentTheme(){
         }
     })
 }
+
+export function useGetWeeklyWinner() {
+    return useQuery({
+        queryKey: ['weekly_theme_winners'],
+        queryFn: async () => {
+            const { data, error } = await supabase
+                .from('weekly_theme_winners')
+                .select('*')
+                .order('created_at', { ascending: false })
+                .limit(1)
+                .single();
+            if (error && error.code !== 'PGRST116') console.error("Error querying weekly winner: ", error);
+            return data;
+        }
+    })
+}
+
+export function useSaveTopUserPost(){
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: async ({ topPostId, themeId }: { topPostId: string, themeId: string }) => {
+            const { data, error } = await supabase
+                .from('weekly_theme_winners')
+                .upsert([{ top_post_id: topPostId, theme_id: themeId }], { onConflict: 'theme_id' })
+                .select()
+                .single();
+            if(error) throw new Error(error.message);
+            return data;
+        },
+        onSuccess: async () => {
+            await queryClient.invalidateQueries({queryKey: ['weekly_theme_winners']});
+        }
+    })
+}
 // export function useSetCurrentTheme(){
 //     const queryClient = useQueryClient();
 //     return useMutation({

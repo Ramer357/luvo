@@ -227,7 +227,7 @@ const SignUp = () => {
         Toast.show({
           type: 'error',
           text1: 'Sign Up Failed 😔',
-          text2: error.message,
+          text2: error.stack,
           visibilityTime: 4000,
         });
       } else {
