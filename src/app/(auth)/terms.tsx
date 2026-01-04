@@ -395,9 +395,6 @@ const styles = StyleSheet.create({
     color: 'white',
     marginBottom: 8,
     textAlign: 'center',
-    textShadowColor: 'rgb(106, 0, 205)',
-    textShadowOffset: { width: 0, height: 2 },
-    textShadowRadius: 10,
   },
   subtitle: {
     fontSize: 14,
