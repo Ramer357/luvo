@@ -38,6 +38,10 @@ const SignIn = () => {
     const [errors, setErrors] = useState<{ email?: string, password?: string }>({});
     const shineAnimation = useRef(new Animated.Value(0)).current;
 
+    const emailRef = useRef<TextInput>(null);
+    const passRef = useRef<TextInput>(null);
+    const scrollRef = useRef<ScrollView>(null);
+
     const router = useRouter();
 
     // Animation values
@@ -278,7 +282,7 @@ const SignIn = () => {
     return (
         <SafeAreaView style={styles.container}>
             <Stack.Screen options={{ headerShown: false }} />
-            <ScrollView showsVerticalScrollIndicator={false}>
+            <ScrollView ref={scrollRef} showsVerticalScrollIndicator={false}>
                 <KeyboardAvoidingView
                     behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
                     style={styles.keyboardContainer}
@@ -343,6 +347,7 @@ const SignIn = () => {
                                     />
                                     <View style={styles.separator} />
                                     <TextInput
+                                        ref={emailRef}
                                         placeholder='Email Address'
                                         value={email}
                                         onChangeText={(text) => {
@@ -360,6 +365,8 @@ const SignIn = () => {
                                         autoCapitalize="none"
                                         autoCorrect={false}
                                         returnKeyType="next"
+                                        submitBehavior='submit'
+                                        onSubmitEditing={() => {passRef.current?.focus()}}
                                     />
                                     {email.trim() && (
                                         <TouchableOpacity
@@ -397,6 +404,7 @@ const SignIn = () => {
                                     />
                                     <View style={styles.separator} />
                                     <TextInput
+                                        ref={passRef}
                                         placeholder='Password'
                                         value={password}
                                         secureTextEntry={!passShown}
@@ -407,6 +415,7 @@ const SignIn = () => {
                                         onFocus={() => {
                                             setPasswordFocused(true);
                                             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                                            scrollRef.current?.scrollTo({y: 140})
                                         }}
                                         onBlur={() => setPasswordFocused(false)}
                                         style={styles.textInput}
