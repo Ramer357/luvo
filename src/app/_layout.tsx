@@ -17,6 +17,7 @@ import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
 import NotificationProvider from '@/providers/NotificationProvider';
 import { NotificationCountProvider } from '@/providers/NotificationCountContext';
 import { ActivityIndicator, StatusBar, View } from 'react-native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 
 export {
   // Catch any errors thrown by the Layout component.
@@ -77,8 +78,9 @@ export default function RootLayout() {
                     <Stack.Screen name="(user)" options={{ headerShown: false }} />
                     <Stack.Screen name="(auth)" options={{ headerShown: false }} />
                     <Stack.Screen name="post" options={{ headerShown: false }} />
-                    <Stack.Screen name='profile/[userId]' options={{ headerShown: false }} />
+                    <Stack.Screen name='profile/[userId]/index' options={{ headerShown: false }} />
                     <Stack.Screen name="modal" options={{ presentation: 'modal' }} />
+                    <Stack.Screen name='(report)/[selectedPost]' />
                   </Stack>
                   <Toast />
                 </NotificationProvider>

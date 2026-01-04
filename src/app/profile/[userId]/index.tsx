@@ -417,7 +417,7 @@ export default function ProfilePage() {
       // Block flow
       Alert.alert(
         'Block User',
-        `Are you sure you want to block @${profile?.username}? Neither of you will be able to see each other's profiles or posts. This will also unfollow them and remove their follow on you.`,
+        `Are you sure you want to block @${profile?.username}? This will notify the moderation team which will review the user and you won't see any content from this user.`,
         [
           { text: 'Cancel', style: 'cancel' },
           {
@@ -439,7 +439,7 @@ export default function ProfilePage() {
                     Toast.show({
                       type: 'success',
                       text1: 'User Blocked',
-                      text2: `@${profile?.username} has been blocked`,
+                      text2: `@${profile?.username} has been blocked.`,
                       position: 'bottom',
                     });
                   },
@@ -949,7 +949,7 @@ export default function ProfilePage() {
                   </View>
 
                   {/* Share Option */}
-                  <TouchableOpacity
+                  {/* <TouchableOpacity
                     style={styles.modalOption}
                     onPress={handleShareProfile}
                   >
@@ -957,10 +957,10 @@ export default function ProfilePage() {
                     <Text style={[styles.modalOptionText, { color: colors.text }]}>
                       Share Profile
                     </Text>
-                  </TouchableOpacity>
+                  </TouchableOpacity> */}
 
                   {/* Report Option */}
-                  <TouchableOpacity
+                  {/* <TouchableOpacity
                     style={styles.modalOption}
                     onPress={handleReportUser}
                   >
@@ -968,7 +968,7 @@ export default function ProfilePage() {
                     <Text style={[styles.modalOptionText, { color: '#FFA500' }]}>
                       Report
                     </Text>
-                  </TouchableOpacity>
+                  </TouchableOpacity> */}
 
                   {/* Block/Unblock Option */}
                   <TouchableOpacity
