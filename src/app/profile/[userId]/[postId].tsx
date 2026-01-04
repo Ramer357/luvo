@@ -146,7 +146,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   postContainer: {
-    height: 600,
+    height: 680,
     marginLeft: 8,
     justifyContent: 'center',
   },
