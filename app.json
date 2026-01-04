@@ -15,7 +15,7 @@
     },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.dvvidd.FitSnatch",
+      "bundleIdentifier": "com.luvo",
       "icon": "./assets/images/Luvo_logo.png",
       "infoPlist": {
         "NSLocationWhenInUseUsageDescription": "The app uses location to tag your posts with the place where they were taken.",
@@ -78,17 +78,22 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "The app uses the camera to let you scan your outfits and post photos to the feed."
+          "cameraPermission": "The app uses the camera to let you take photos and post them to the feed."
         }
       ],
       [      
         "expo-image-picker",
         {
-          "photosPermission": "The app accesses your photos to let you scan your outfits and post them to the feed."
+          "photosPermission": "The app accesses your photos to let you post them to the feed."
         }
       ],
       "expo-web-browser",
-      "expo-contacts"
+      [
+        "expo-contacts",
+        {
+          "contactsPermission": "Allow the app to access contacts for you to discover friends on the app."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

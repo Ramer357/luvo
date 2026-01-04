@@ -111,6 +111,7 @@ export default function TabOneScreen() {
   const { colors } = useTheme();
   const { session } = useAuth();
   const [onboardingComplete, setOnboardingComplete] = useState<boolean | null>(null);
+  const [termsAccepted, setTermsAccepted] = useState<boolean | null>(null);
   const [selectedPost, setSelectedPost] = useState<PostWithProfile>();
   const [reportStep, setReportStep] = useState<'select' | 'details'>('select');
   const [additionalReason, setAdditionalReason] = useState<string>('');
@@ -222,6 +223,33 @@ export default function TabOneScreen() {
   useEffect(() => {
     checkOnboardingStatus();
   }, [checkOnboardingStatus]);
+
+    const checkAcceptedTerms = useCallback(async () => {
+    if (!session?.user?.id) return;
+
+    try {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('terms_accepted_at')
+        .eq('id', session.user.id)
+        .single();
+
+      if (error) throw error;
+      if(data.terms_accepted_at === null) setTermsAccepted(false);
+      else setTermsAccepted(true);
+    } catch (error) {
+      console.error('Error checking terms accepted:', error);
+      setTermsAccepted(false);
+    }
+  }, [session?.user?.id]);
+
+  useEffect(() => {
+    checkAcceptedTerms();
+  }, [checkAcceptedTerms]);
+
+  if(termsAccepted === false){
+    return <Redirect href={"/(auth)/terms"} />
+  }
 
   // 🚪 REDIRECT TO ONBOARDING
   if (session && onboardingComplete === false) {

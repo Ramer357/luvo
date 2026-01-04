@@ -232,7 +232,7 @@ const SignUp = () => {
           visibilityTime: 5000,
         });
 
-        router.push('/sign-in');
+        router.push('/terms');
       }
     } catch (error: any) {
       setLoading(false);
