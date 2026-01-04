@@ -11,8 +11,9 @@ import {
   Platform,
   ActivityIndicator,
   Easing,
+  TextInputProps,
 } from 'react-native'
-import React, { useState, useRef, useEffect } from 'react'
+import React, { useState, useRef, useEffect, Ref } from 'react'
 import { Stack, useRouter } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { AntDesign, Entypo, FontAwesome, Ionicons, MaterialIcons } from '@expo/vector-icons'
@@ -47,6 +48,13 @@ const SignUp = () => {
     email?: string,
     password?: string
   }>({});
+
+  //Refs
+  const usernameRef = useRef<TextInput>(null);
+  const displayNameRef = useRef<TextInput>(null);
+  const emailRef = useRef<TextInput>(null);
+  const passRef = useRef<TextInput>(null);
+  const scrollRef = useRef<ScrollView>(null);
 
   const router = useRouter();
 
@@ -260,7 +268,7 @@ const SignUp = () => {
   };
 
   return (
-    <ScrollView showsVerticalScrollIndicator={false}>
+    <ScrollView ref={scrollRef} showsVerticalScrollIndicator={false}>
       <SafeAreaView style={styles.container}>
         <Stack.Screen options={{ headerShown: false }} />
         <KeyboardAvoidingView
@@ -327,6 +335,7 @@ const SignUp = () => {
                   />
                   <View style={styles.separator} />
                   <TextInput
+                    ref={usernameRef}
                     placeholder='Username'
                     value={username}
                     onChangeText={(text) => {
@@ -336,6 +345,7 @@ const SignUp = () => {
                     onFocus={() => {
                       setUsernameFocused(true);
                       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                      scrollRef.current?.scrollTo({y: 0});
                     }}
                     onBlur={() => setUsernameFocused(false)}
                     style={styles.textInput}
@@ -343,6 +353,8 @@ const SignUp = () => {
                     autoCapitalize="none"
                     autoCorrect={false}
                     returnKeyType="next"
+                    onSubmitEditing={() => { displayNameRef.current?.focus();scrollRef.current?.scrollTo({y: 50})}}
+                    submitBehavior='submit'
                   />
                   {username.trim() && (
                     <TouchableOpacity
@@ -380,6 +392,7 @@ const SignUp = () => {
                   />
                   <View style={styles.separator} />
                   <TextInput
+                    ref={displayNameRef}
                     placeholder='Display Name'
                     value={displayName}
                     onChangeText={(text) => {
@@ -389,11 +402,14 @@ const SignUp = () => {
                     onFocus={() => {
                       setDisplayNameFocused(true);
                       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                      scrollRef.current?.scrollTo({y: 60});
                     }}
                     onBlur={() => setDisplayNameFocused(false)}
                     style={styles.textInput}
                     placeholderTextColor={'#666'}
                     returnKeyType="next"
+                    onSubmitEditing={() => {emailRef.current?.focus();}}
+                    submitBehavior='submit'
                   />
                   {displayName.trim() && (
                     <TouchableOpacity
@@ -440,6 +456,7 @@ const SignUp = () => {
                     onFocus={() => {
                       setEmailFocused(true);
                       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                      scrollRef.current?.scrollTo({y: 140})
                     }}
                     onBlur={() => setEmailFocused(false)}
                     style={styles.textInput}
@@ -448,6 +465,9 @@ const SignUp = () => {
                     autoCapitalize="none"
                     autoCorrect={false}
                     returnKeyType="next"
+                    onSubmitEditing={() => {passRef.current?.focus(); scrollRef.current?.scrollTo({y: 50})}}
+                    submitBehavior='submit'
+                    ref={emailRef}
                   />
                   {email.trim() && (
                     <TouchableOpacity
@@ -495,11 +515,14 @@ const SignUp = () => {
                     onFocus={() => {
                       setPasswordFocused(true);
                       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                      scrollRef.current?.scrollTo({y: 210})
                     }}
                     onBlur={() => setPasswordFocused(false)}
                     style={styles.textInput}
                     placeholderTextColor={'#666'}
                     returnKeyType="done"
+                    submitBehavior='blurAndSubmit'
+                    ref={passRef}
                   />
                   <TouchableOpacity
                     onPress={togglePasswordVisibility}
