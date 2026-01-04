@@ -23,17 +23,19 @@ interface StyleData {
 
 const STYLE_CONFIG = {
     'Business': { emoji: '👔', color: '#3B82F6' },
-    'Elegant': { emoji: '👗', color: '#EC4899' },
+    'Elegant': { emoji: '🥂', color: '#450064ff' },
     'Casual': { emoji: '👟', color: '#10B981' },
-    'Streetwear': { emoji: '🔥', color: '#F59E0B' },
+    'Streetwear': { emoji: '🔥', color: '#343434ff' },
     'Glam': { emoji: '🌟', color: '#8B5CF6' },
     'Artistic': { emoji: '🎨', color: '#EF4444' },
-    'Beach': { emoji: '🏖️', color: '#06B6D4' },
+    'Beach': { emoji: '🏖️', color: '#d4bc06ff' },
     'Vintage': { emoji: '🎭', color: '#84CC16' },
-    'Edgy': { emoji: '⚡', color: '#6B7280' },
     'Soft': { emoji: '🌸', color: '#F472B6' },
     'Gothic': { emoji: '🖤', color: '#1F2937' },
+    'Spring': { emoji: '🌼', color: '#00FF7F' },
     'Summer': { emoji: '☀️', color: '#FBBF24' },
+    'Autumn': { emoji: '🍂', color: '#711100ff' },
+    'Winter': { emoji: '☃️', color: '#00fbffff' },
 };
 
 export default function FashionDNA() {

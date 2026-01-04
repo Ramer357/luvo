@@ -1242,7 +1242,7 @@ export default function Post() {
           )}
 
           {/* Cool Style Selector */}
-          {showStyleSelector && !showCaption && !isScanning &&(
+          {showStyleSelector && !showCaption && !isScanning && (
             <Animated.View style={[styles.introStyleContainer, styleSelectorAnimatedStyle]}>
               <Text style={styles.introStyleTitle}>Pick your style</Text>
               <ScrollView
@@ -1252,16 +1252,19 @@ export default function Post() {
               >
                 {[
                   { emoji: '👔', style: 'Business', color: '#3B82F6' },
-                  { emoji: '👗', style: 'Classy', color: '#ffb700ff' },
+                  { emoji: '🥂', style: 'Classy', color: '#450064ff' },
                   { emoji: '👟', style: 'Casual', color: '#10B981' },
                   { emoji: '🔥', style: 'Streetwear', color: '#343434ff' },
                   { emoji: '🌟', style: 'Glam', color: '#8B5CF6' },
                   { emoji: '🎨', style: 'Artistic', color: '#EF4444' },
-                  { emoji: '🏖️', style: 'Beach', color: '#06B6D4' },
+                  { emoji: '🏖️', style: 'Beach', color: '#d4bc06ff' },
                   { emoji: '🎭', style: 'Vintage', color: '#84CC16' },
                   { emoji: '🌸', style: 'Soft', color: '#F472B6' },
                   { emoji: '🖤', style: 'Gothic', color: '#1F2937' },
-                  { emoji: '☀️', style: 'Summer', color: '#FBBF24' }
+                  { emoji: '🌼', style: 'Spring', color: '#00FF7F' },
+                  { emoji: '☀️', style: 'Summer', color: '#FBBF24' },
+                  { emoji: '🍂', style: 'Autumn', color: '#711100ff' },
+                  { emoji: '☃️', style: 'Winter', color: '#00fbffff' },
                 ].map((item, index) => (
                   <TouchableOpacity
                     key={index}
@@ -1320,7 +1323,7 @@ export default function Post() {
           )}
 
           {/* Caption Input Step */}
-          {showCaption && !showLinkOptions && !isScanning && !showCropRect &&(
+          {showCaption && !showLinkOptions && !isScanning && !showCropRect && (
             <Animated.View style={[styles.introCaptionStepContainer, captionAnimatedStyle]}>
               <Text style={styles.introStyleTitle}>What's on your mind?</Text>
 
@@ -1368,7 +1371,7 @@ export default function Post() {
           )}
 
           {/* Location Selector Step */}
-          {showLocationSelector && !showLinkOptions && !isScanning &&(
+          {showLocationSelector && !showLinkOptions && !isScanning && (
             <Animated.View style={[styles.introCaptionStepContainer2, locationAnimatedStyle]}>
               <Text style={styles.introStyleTitle}>📍 Add Location</Text>
 
@@ -1437,7 +1440,7 @@ export default function Post() {
                 </BlurView>
 
                 {/* Autocomplete Suggestions */}
-                {showLocationSuggestions && locationSuggestions.length > 0 && !isScanning &&(
+                {showLocationSuggestions && locationSuggestions.length > 0 && !isScanning && (
                   <BlurView intensity={30} tint="dark" style={styles.locationSuggestionsContainer}>
                     <ScrollView
                       style={styles.locationSuggestionsScroll}
@@ -1473,7 +1476,7 @@ export default function Post() {
               </View>
 
               {/* Selected Location Display - Enhanced */}
-              {selectedLocation && !isScanning &&(
+              {selectedLocation && !isScanning && (
                 <BlurView intensity={10} tint="dark" style={styles.selectedLocationContainer}>
                   <View style={styles.selectedLocationContent}>
                     <Ionicons name="location" size={20} color="rgba(106, 0, 205, 1)" />
@@ -1769,7 +1772,7 @@ export default function Post() {
                     }}
                     returnKeyType="search"
                     placeholderTextColor="rgba(255,255,255,0.5)"
-                    // autoFocus={true}
+                  // autoFocus={true}
                   />
                   {searchLoading && (
                     <ActivityIndicator size="small" color="rgba(255, 255, 255, 1)" style={styles.searchLoader} />
@@ -2024,13 +2027,13 @@ export default function Post() {
                           });
 
                           // Update links based on selection state
-                          if(isSelected){
+                          if (isSelected) {
                             // Product was selected, now deselecting - remove from links
                             setLinks(prev =>
                               removeLinkFromInputs(prev, productId)
                             );
                           }
-                          else{
+                          else {
                             // Product was not selected, now selecting - add to links
                             setLinks(prev =>
                               insertLinkToInputs(
@@ -2302,7 +2305,8 @@ export default function Post() {
                 <TouchableOpacity
                   style={styles.cancelButton}
                   onPress={() => {
-                    router.replace("/(user)/takePhoto")}}
+                    router.replace("/(user)/takePhoto")
+                  }}
                   activeOpacity={0.8}
                 >
                   <View style={styles.cancelButtonContainer}>
@@ -2384,16 +2388,19 @@ export default function Post() {
                     >
                       {[
                         { emoji: '👔', style: 'Business', color: '#3B82F6' },
-                        { emoji: '👗', style: 'Classy', color: '#ffb700ff' },
+                        { emoji: '🥂', style: 'Classy', color: '#450064ff' },
                         { emoji: '👟', style: 'Casual', color: '#10B981' },
                         { emoji: '🔥', style: 'Streetwear', color: '#343434ff' },
                         { emoji: '🌟', style: 'Glam', color: '#8B5CF6' },
                         { emoji: '🎨', style: 'Artistic', color: '#EF4444' },
-                        { emoji: '🏖️', style: 'Beach', color: '#06B6D4' },
+                        { emoji: '🏖️', style: 'Beach', color: '#d4bc06ff' },
                         { emoji: '🎭', style: 'Vintage', color: '#84CC16' },
                         { emoji: '🌸', style: 'Soft', color: '#F472B6' },
                         { emoji: '🖤', style: 'Gothic', color: '#1F2937' },
-                        { emoji: '☀️', style: 'Summer', color: '#FBBF24' }
+                        { emoji: '🌼', style: 'Spring', color: '#00FF7F' },
+                        { emoji: '☀️', style: 'Summer', color: '#FBBF24' },
+                        { emoji: '🍂', style: 'Autumn', color: '#711100ff' },
+                        { emoji: '☃️', style: 'Winter', color: '#00fbffff' },
                       ].map((item, index) => (
                         <TouchableOpacity
                           key={index}
@@ -2471,7 +2478,7 @@ export default function Post() {
                                     });
 
                                     // Update links based on selection state
-                                    if(isSelected){
+                                    if (isSelected) {
                                       setLinks(prev =>
                                         removeLinkFromInputs(
                                           prev,
@@ -2479,7 +2486,7 @@ export default function Post() {
                                         )
                                       );
                                     }
-                                    else{
+                                    else {
                                       setLinks(prev =>
                                         insertLinkToInputs(
                                           prev,
@@ -2586,7 +2593,7 @@ export default function Post() {
                           const productId = item.image?.contextLink || item.link || `product-${idx}`;
                           const isSelected = selectedProducts.has(productId);
                           return (
-                            <BlurView key={item.cacheId || item.link || idx} intensity={10} tint="dark" style={{...styles.searchResultItem, borderColor: isSelected ? 'rgba(106, 0, 205, 1)' : 'rgba(255,255,255,0.1)'}}>
+                            <BlurView key={item.cacheId || item.link || idx} intensity={10} tint="dark" style={{ ...styles.searchResultItem, borderColor: isSelected ? 'rgba(106, 0, 205, 1)' : 'rgba(255,255,255,0.1)' }}>
                               <Image
                                 source={{ uri: imgSrc }}
                                 style={styles.searchResultImage}
@@ -2614,7 +2621,7 @@ export default function Post() {
                                     return newSet;
                                   });
 
-                                  if(isSelected){
+                                  if (isSelected) {
                                     setLinks(prev =>
                                       removeLinkFromInputs(
                                         prev,
@@ -2622,7 +2629,7 @@ export default function Post() {
                                       )
                                     );
                                   }
-                                  else{
+                                  else {
                                     setLinks(prev =>
                                       insertLinkToInputs(
                                         prev,

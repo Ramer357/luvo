@@ -1177,17 +1177,19 @@ const Post = ({ post, avatarSize = 32, usernameFontSize = 22, isSnatchCircle = f
 
   const TAG_COLORS: { [key: string]: string } = {
     business: '#3B82F6',
-    classy: '#ffb700ff',
+    classy: '#450064ff',
     casual: '#10B981',
     streetwear: '#343434ff',
     glam: '#8B5CF6',
     artistic: '#EF4444',
-    beach: '#06B6D4',
+    beach: '#d4bc06ff',
     vintage: '#84CC16',
     soft: '#F472B6',
     gothic: '#000000ff',
+    spring: '#00FF7F',
     summer: '#fba524ff',
-    // Add more tags and colors as needed
+    autumn: '#711100ff',
+    winter: '#00fbffff',
   };
 
   function getTagColor(tag: string) {
