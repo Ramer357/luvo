@@ -9,7 +9,7 @@ import {
   ListRenderItem
 } from 'react-native';
 import { Text, View } from '@/components/Themed';
-import { Redirect, useNavigation } from 'expo-router';
+import { Redirect, router, useNavigation } from 'expo-router';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { useAuth } from '@/providers/AuthProvider';
 import React, { useEffect, useRef, useState, useCallback } from 'react';
@@ -34,14 +34,6 @@ type ShortProfile = {
 } | null
 type PostWithProfile = PostType & { profiles: ShortProfile; isStar?: boolean };
 
-const REPORT_REASONS = [
-  { text: "I don't like it", value: "I don't like it" },
-  { text: 'Inappropriate content ( NSFW )', value: 'Inappropriate content(NSFW)' },
-  { text: 'Spam or scam', value: 'Spam or scam' },
-  { text: 'Impersonation or identity theft', value: 'Impersonation or identity theft' },
-  { text: 'Offensive language, bullying or threats', value: 'Offensive language, bullying or threats' },
-  { text: 'Violence or hate', value: 'Violence or hate' },
-] as const;
 
 const CHARACTER_LIMIT = 50;
 
@@ -60,39 +52,13 @@ const LAYOUT_CONFIG = {
   REFRESH_OFFSET: 110,
 } as const;
 
-type ReportReasonProps = {
-  text: string,
-  onPress: () => void
-}
-
-export function ReportReason({ text, onPress }: ReportReasonProps) {
-  const { colors } = useTheme();
-
-  const containerStyle = React.useMemo(() => ({
-    borderTopWidth: 0.4,
-    borderColor: colors.cardElement,
-    padding: 16,
-    flexDirection: 'row' as const,
-    justifyContent: 'space-between' as const
-  }), [colors.cardElement]);
-
-  const textStyle = React.useMemo(() => ({ fontSize: 16 }), []);
-
-  return (
-    <Pressable onPress={onPress} style={containerStyle}>
-      <Text style={textStyle}>{text}</Text>
-      <Ionicons name='chevron-forward' size={20} color={colors.cardElement} />
-    </Pressable>
-  )
-}
 
 // 🎯 MEMOIZED POST CARD - Prevents unnecessary re-renders
 const MemoizedPost = React.memo(
-  ({ post, onReport, isVisible }: { post: PostWithProfile; onReport: () => void; isVisible: boolean }) => {
+  ({ post, isVisible }: { post: PostWithProfile; isVisible: boolean }) => {
     return (
       <Post
         post={post}
-        onReport={onReport}
         isVisible={isVisible}
       />
     );
@@ -135,41 +101,6 @@ export default function TabOneScreen() {
     refetch();
   }, [refetch]);
 
-  const handleReportPost = useCallback((post: PostWithProfile) => {
-    bottomSheetRef.current?.snapToIndex(0);
-    setSelectedPost(post);
-    setReportStep('select');
-  }, []);
-
-  const handleSendReport = useCallback(() => {
-    if (additionalReason.length > CHARACTER_LIMIT) {
-      return Alert.alert(`Please do not use more than ${CHARACTER_LIMIT} characters on the additional reason!`);
-    }
-    reportPost({
-      reason: reportReason,
-      post_id: selectedPost?.id ?? '',
-      additional: additionalReason
-    }, {
-      onSuccess: () => {
-        setAdditionalReason('');
-        setReportReason('');
-        bottomSheetRef.current?.close();
-        Toast.show({
-          type: 'success',
-          text1: 'Successfully reported post!',
-          text2: 'Admins will review your report and will act accordingly'
-        });
-      },
-      onError: (error) => {
-        Toast.show({
-          type: 'error',
-          text1: 'Failed to report post',
-          text2: error instanceof Error ? error.message : 'Please try again'
-        });
-      }
-    });
-  }, [additionalReason, reportReason, selectedPost, reportPost]);
-
   // 🔍 VIEWABILITY STATE - Track which posts are visible for battery optimization
   const [visiblePosts, setVisiblePosts] = useState<Set<any>>(new Set());
 
@@ -191,12 +122,11 @@ export default function TabOneScreen() {
       <View key={item.id} style={{ alignItems: 'center', width: '100%' }}>
         <MemoizedPost
           post={item}
-          onReport={() => handleReportPost(item)}
           isVisible={visiblePosts.has(item.id)} // Pass visibility state
         />
       </View>
     );
-  }, [handleReportPost, visiblePosts]);
+  }, [visiblePosts]);
 
   // 🔑 KEY EXTRACTOR - Stable reference
   const keyExtractor = useCallback((item: PostWithProfile) => item.id, []);
@@ -351,89 +281,6 @@ export default function TabOneScreen() {
             // onViewableItemsChanged={onViewableItemsChanged}
           />
         </View>
-
-        {/* 📋 REPORT BOTTOM SHEET */}
-        <BottomSheet
-          ref={bottomSheetRef}
-          snapPoints={['80%']}
-          index={-1}
-          enablePanDownToClose
-          enableDynamicSizing={false}
-          backgroundStyle={{ backgroundColor: colors.background }}
-          handleIndicatorStyle={{ 
-            backgroundColor: colors.cardElement, 
-            height: 2, 
-            width: 32 
-          }}
-        >
-          <BottomSheetView style={{ 
-            ...styles.modalContent, 
-            backgroundColor: colors.background 
-          }}>
-            {reportStep === 'select' && (
-              <>
-                <Text style={styles.reportTitle}>Report</Text>
-                <Text style={styles.reportQuestion}>
-                  Why do you want to report this post?
-                </Text>
-                <Text style={styles.reportSubtext}>
-                  Your report is anonymous and the user won't be notified about your identity.
-                </Text>
-                {REPORT_REASONS.map((reason) => (
-                  <ReportReason
-                    key={reason.value}
-                    text={reason.text}
-                    onPress={() => {
-                      setReportStep('details');
-                      setReportReason(reason.value);
-                    }}
-                  />
-                ))}
-              </>
-            )}
-
-            {reportStep === 'details' && (
-              <>
-                <Text style={styles.reportTitle}>Report</Text>
-                <Pressable 
-                  style={styles.backButton} 
-                  onPress={() => setReportStep('select')}
-                >
-                  <MaterialIcons 
-                    name='arrow-back-ios-new' 
-                    size={16} 
-                    color={colors.text} 
-                  />
-                </Pressable>
-                <Text style={styles.reportQuestion}>
-                  Would you like to add any additional details?
-                </Text>
-                <View style={[styles.textInputContainer, { backgroundColor: colors.card }]}>
-                  <TextInput 
-                    value={additionalReason} 
-                    onChangeText={setAdditionalReason} 
-                    placeholder='Optional details' 
-                    textAlignVertical='top' 
-                    placeholderTextColor={colors.cardElement} 
-                    style={{ height: 32, color: colors.text }} 
-                  />
-                  <Text style={[
-                    styles.characterCount,
-                    { color: additionalReason.length <= CHARACTER_LIMIT ? colors.cardElement : 'red' }
-                  ]}>
-                    {additionalReason.length}/{CHARACTER_LIMIT}
-                  </Text>
-                </View>
-                <Pressable 
-                  style={styles.sendReportButton} 
-                  onPress={handleSendReport}
-                >
-                  <Text style={styles.sendReportText}>Send Report</Text>
-                </Pressable>
-              </>
-            )}
-          </BottomSheetView>
-        </BottomSheet>
       </View>
     </>
   );
