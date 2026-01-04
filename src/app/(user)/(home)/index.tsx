@@ -295,6 +295,7 @@ export default function TabOneScreen() {
             data={posts}
             renderItem={renderItem}
             keyExtractor={keyExtractor}
+            
 
             // 🎨 STYLING
             contentContainerStyle={styles.flatListContent}
@@ -327,6 +328,7 @@ export default function TabOneScreen() {
             ) : null}
 
             maxItemsInRecyclePool={10}
+            
 
             // 🔋 BATTERY OPTIMIZATION - Pause animations on off-screen posts
             // onViewableItemsChanged={onViewableItemsChanged}

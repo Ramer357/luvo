@@ -940,7 +940,7 @@ const Post = ({ post, avatarSize = 32, usernameFontSize = 22, isSnatchCircle = f
     // Simulate loading time
     setTimeout(() => {
       setIsLoading(false);
-    }, 1500);
+    }, 10);
   }, [])
 
   // REMOVED: Duplicate floating animations - each IndividualReaction handles its own animations
