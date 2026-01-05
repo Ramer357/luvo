@@ -57,6 +57,7 @@ type PostProps =
     avatarSize?: number,
     usernameFontSize?: number,
     isSnatchCircle?: boolean,
+    onReport?: () => void,
     onDelete?: () => void,  // Callback when post is deleted
     onLikeAnimations?: () => void,  // Add callback for parent animations
     isVisible?: boolean,  // Battery optimization: pause animations when off-screen
@@ -293,7 +294,7 @@ const OutfitPartsInlineMenu = ({
   );
 };
 
-const Post = ({ post, avatarSize = 32, usernameFontSize = 22, isSnatchCircle = false, onDelete = () => { return; }, onLikeAnimations, isVisible = true, isWeeklyWinner = false }: PostProps) => {
+const Post = ({ post, avatarSize = 32, usernameFontSize = 22, isSnatchCircle = false, onReport = () => { return; }, onDelete = () => { return; }, onLikeAnimations, isVisible = true, isWeeklyWinner = false }: PostProps) => {
   const { session } = useAuth();
 
   // 🔋 BATTERY OPTIMIZATION: Track app state to pause animations when backgrounded
@@ -1447,7 +1448,13 @@ const Post = ({ post, avatarSize = 32, usernameFontSize = 22, isSnatchCircle = f
                       <MaterialCommunityIcons name="delete" size={20} color={'#FF3144'} />
                     </Pressable>
                   ) : (
-                    <Pressable onPress={() => router.push({pathname: '/(report)/[selectedPost]', params: {selectedPost: post.id}})} style={{ marginTop: 5 }}>
+                    <Pressable onPress={() => {
+                      if (typeof onReport === 'function') {
+                        onReport();
+                      } else {
+                        router.push({ pathname: '/(report)/[selectedPost]', params: { selectedPost: post.id } });
+                      }
+                    }} style={{ marginTop: 5 }}>
                       <Octicons name="report" size={20} color={'white'} />
                     </Pressable>
                   )}

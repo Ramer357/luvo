@@ -9,7 +9,7 @@ import {
   ListRenderItem
 } from 'react-native';
 import { Text, View } from '@/components/Themed';
-import { Redirect, router, useNavigation } from 'expo-router';
+import { Redirect, useNavigation } from 'expo-router';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { useAuth } from '@/providers/AuthProvider';
 import React, { useEffect, useRef, useState, useCallback } from 'react';
@@ -35,6 +35,14 @@ type ShortProfile = {
 } | null
 type PostWithProfile = PostType & { profiles: ShortProfile; isStar?: boolean };
 
+const REPORT_REASONS = [
+  { text: "I don't like it", value: "I don't like it" },
+  { text: 'Inappropriate content ( NSFW )', value: 'Inappropriate content(NSFW)' },
+  { text: 'Spam or scam', value: 'Spam or scam' },
+  { text: 'Impersonation or identity theft', value: 'Impersonation or identity theft' },
+  { text: 'Offensive language, bullying or threats', value: 'Offensive language, bullying or threats' },
+  { text: 'Violence or hate', value: 'Violence or hate' },
+] as const;
 
 const CHARACTER_LIMIT = 50;
 
@@ -53,26 +61,50 @@ const LAYOUT_CONFIG = {
   REFRESH_OFFSET: 110,
 } as const;
 
+type ReportReasonProps = {
+  text: string,
+  onPress: () => void
+}
+
+export function ReportReason({ text, onPress }: ReportReasonProps) {
+  const { colors } = useTheme();
+
+  const containerStyle = React.useMemo(() => ({
+    borderTopWidth: 0.4,
+    borderColor: colors.cardElement,
+    padding: 16,
+    flexDirection: 'row' as const,
+    justifyContent: 'space-between' as const
+  }), [colors.cardElement]);
+
+  const textStyle = React.useMemo(() => ({ fontSize: 16 }), []);
+
+  return (
+    <Pressable onPress={onPress} style={containerStyle}>
+      <Text style={textStyle}>{text}</Text>
+      <Ionicons name='chevron-forward' size={20} color={colors.cardElement} />
+    </Pressable>
+  )
+}
 
 // 🎯 MEMOIZED POST CARD - Prevents unnecessary re-renders
 const MemoizedPost = React.memo(
-  ({ post, isVisible, isWinner = false }: { post: PostWithProfile; isVisible: boolean; isWinner?: boolean }) => {
+  ({ post, onReport, isVisible }: { post: PostWithProfile; onReport: () => void; isVisible: boolean }) => {
     return (
       <Post
         post={post}
+        onReport={onReport}
         isVisible={isVisible}
-        isWeeklyWinner={isWinner}
       />
     );
   },
   (prevProps, nextProps) => {
-    // Re-render if post ID, user ID, visibility, or winner status changes
+    // Re-render if post ID, user ID, or visibility changes
     // This ensures FlashList view recycling shows correct user data
     return prevProps.post.id === nextProps.post.id &&
-           prevProps.post.profiles?.id === nextProps.post.profiles?.id &&
-           prevProps.post.profiles?.username === nextProps.post.profiles?.username &&
-           prevProps.isVisible === nextProps.isVisible &&
-           prevProps.isWinner === nextProps.isWinner;
+      prevProps.post.profiles?.id === nextProps.post.profiles?.id &&
+      prevProps.post.profiles?.username === nextProps.post.profiles?.username &&
+      prevProps.isVisible === nextProps.isVisible;
   }
 );
 
@@ -108,6 +140,41 @@ export default function TabOneScreen() {
     refetch();
   }, [refetch]);
 
+  const handleReportPost = useCallback((post: PostWithProfile) => {
+    bottomSheetRef.current?.snapToIndex(0);
+    setSelectedPost(post);
+    setReportStep('select');
+  }, []);
+
+  const handleSendReport = useCallback(() => {
+    if (additionalReason.length > CHARACTER_LIMIT) {
+      return Alert.alert(`Please do not use more than ${CHARACTER_LIMIT} characters on the additional reason!`);
+    }
+    reportPost({
+      reason: reportReason,
+      post_id: selectedPost?.id ?? '',
+      additional: additionalReason
+    }, {
+      onSuccess: () => {
+        setAdditionalReason('');
+        setReportReason('');
+        bottomSheetRef.current?.close();
+        Toast.show({
+          type: 'success',
+          text1: 'Successfully reported post!',
+          text2: 'Admins will review your report and will act accordingly'
+        });
+      },
+      onError: (error) => {
+        Toast.show({
+          type: 'error',
+          text1: 'Failed to report post',
+          text2: error instanceof Error ? error.message : 'Please try again'
+        });
+      }
+    });
+  }, [additionalReason, reportReason, selectedPost, reportPost]);
+
   // 🔍 VIEWABILITY STATE - Track which posts are visible for battery optimization
   const [visiblePosts, setVisiblePosts] = useState<Set<any>>(new Set());
 
@@ -129,12 +196,12 @@ export default function TabOneScreen() {
       <View key={item.id} style={{ alignItems: 'center', width: '100%' }}>
         <MemoizedPost
           post={item}
+          onReport={() => handleReportPost(item)}
           isVisible={visiblePosts.has(item.id)} // Pass visibility state
-          isWinner={item.id === topWeeklyPost?.id}
         />
       </View>
     );
-  }, [visiblePosts, topWeeklyPost]);
+  }, [handleReportPost, visiblePosts]);
 
   // 🔑 KEY EXTRACTOR - Stable reference
   const keyExtractor = useCallback((item: PostWithProfile) => item.id, []);
@@ -149,18 +216,18 @@ export default function TabOneScreen() {
             .select('*, profiles(id, username, avatar_url)')
             .eq('id', weeklyWinner.top_post_id as string)
             .single();
-          
+
           if (error) {
             console.error('Error fetching top post:', error);
             return;
           }
-          
+
           setTopWeeklyPost(data as PostWithProfile);
         } catch (error) {
           console.error('Error:', error);
         }
       };
-      
+
       fetchTopPost();
     }
   }, [weeklyWinner]);
@@ -188,7 +255,7 @@ export default function TabOneScreen() {
     checkOnboardingStatus();
   }, [checkOnboardingStatus]);
 
-    const checkAcceptedTerms = useCallback(async () => {
+  const checkAcceptedTerms = useCallback(async () => {
     if (!session?.user?.id) return;
 
     try {
@@ -199,7 +266,7 @@ export default function TabOneScreen() {
         .single();
 
       if (error) throw error;
-      if(data.terms_accepted_at === null) setTermsAccepted(false);
+      if (data.terms_accepted_at === null) setTermsAccepted(false);
       else setTermsAccepted(true);
     } catch (error) {
       console.error('Error checking terms accepted:', error);
@@ -211,7 +278,7 @@ export default function TabOneScreen() {
     checkAcceptedTerms();
   }, [checkAcceptedTerms]);
 
-  if(termsAccepted === false){
+  if (termsAccepted === false) {
     return <Redirect href={"/(auth)/terms"} />
   }
 
@@ -295,7 +362,6 @@ export default function TabOneScreen() {
             data={posts}
             renderItem={renderItem}
             keyExtractor={keyExtractor}
-            
 
             // 🎨 STYLING
             contentContainerStyle={styles.flatListContent}
@@ -313,28 +379,121 @@ export default function TabOneScreen() {
 
             ListHeaderComponent={() => topWeeklyPost ? (
               <View style={{ alignItems: 'center', width: '100%', paddingTop: 20, paddingBottom: 20, position: 'relative' }}>
-                <View style={{ position: 'absolute', top: 20, left: 0, right: 0, alignItems: 'center', zIndex: 20, elevation: 6 }}>
-                  <View style={{ backgroundColor: 'rgba(137, 0, 185, 0.98)', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 16, shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 6 }}>
-                    <Text style={{ color: 'white', fontWeight: '700', fontSize: 12 }}>Outfit Clash Winner</Text>
+                {/* Badge overlay (positioned on top of the post) */}
+                <View style={{ position: 'absolute', top: 40, left: 0, right: 0, alignItems: 'center', zIndex: 20, elevation: 6, backgroundColor: 'transparent' }}>
+                  <View style={{ backgroundColor: 'transparent', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 16, shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 6 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center',backgroundColor: 'transparent' }}>
+                      <Text style={{ color: 'white', fontWeight: 'bold', fontSize: 22 }}>
+                        Outfit Clash{' '}
+                      </Text>
+                      <Text style={{ color: 'gold', fontWeight: 'bold', fontSize: 22 }}>
+                        Winner
+                      </Text>
+                    </View>
+
                   </View>
                 </View>
 
-                <MemoizedPost
-                  post={topWeeklyPost}
-                  isVisible={true}
-                  isWinner={true}
-                />
+                <View style={{ width: '97%', borderRadius: 54, backgroundColor: 'rgba(84, 0, 153, 0.37)', padding: -1, alignItems: 'center', marginTop: 20 }}>
+                  <MemoizedPost
+                    post={topWeeklyPost}
+                    onReport={() => handleReportPost(topWeeklyPost)}
+                    isVisible={true}
+                  />
+                </View>
               </View>
             ) : null}
 
             maxItemsInRecyclePool={10}
-            
 
-            // 🔋 BATTERY OPTIMIZATION - Pause animations on off-screen posts
-            // onViewableItemsChanged={onViewableItemsChanged}
-            // onViewableItemsChanged={onViewableItemsChanged}
+          // 🔋 BATTERY OPTIMIZATION - Pause animations on off-screen posts
+          // onViewableItemsChanged={onViewableItemsChanged}
+          // onViewableItemsChanged={onViewableItemsChanged}
           />
         </View>
+
+        {/* 📋 REPORT BOTTOM SHEET */}
+        <BottomSheet
+          ref={bottomSheetRef}
+          snapPoints={['80%']}
+          index={-1}
+          enablePanDownToClose
+          enableDynamicSizing={false}
+          backgroundStyle={{ backgroundColor: colors.background }}
+          handleIndicatorStyle={{
+            backgroundColor: colors.cardElement,
+            height: 2,
+            width: 32
+          }}
+        >
+          <BottomSheetView style={{
+            ...styles.modalContent,
+            backgroundColor: colors.background
+          }}>
+            {reportStep === 'select' && (
+              <>
+                <Text style={styles.reportTitle}>Report</Text>
+                <Text style={styles.reportQuestion}>
+                  Why do you want to report this post?
+                </Text>
+                <Text style={styles.reportSubtext}>
+                  Your report is anonymous and the user won't be notified about your identity.
+                </Text>
+                {REPORT_REASONS.map((reason) => (
+                  <ReportReason
+                    key={reason.value}
+                    text={reason.text}
+                    onPress={() => {
+                      setReportStep('details');
+                      setReportReason(reason.value);
+                    }}
+                  />
+                ))}
+              </>
+            )}
+
+            {reportStep === 'details' && (
+              <>
+                <Text style={styles.reportTitle}>Report</Text>
+                <Pressable
+                  style={styles.backButton}
+                  onPress={() => setReportStep('select')}
+                >
+                  <MaterialIcons
+                    name='arrow-back-ios-new'
+                    size={16}
+                    color={colors.text}
+                  />
+                </Pressable>
+                <Text style={styles.reportQuestion}>
+                  Would you like to add any additional details?
+                </Text>
+                <View style={[styles.textInputContainer, { backgroundColor: colors.card }]}>
+                  <TextInput
+                    value={additionalReason}
+                    onChangeText={setAdditionalReason}
+                    placeholder='Optional details'
+                    textAlignVertical='top'
+                    placeholderTextColor={colors.cardElement}
+                    style={{ height: 32, color: colors.text }}
+                  />
+                  <Text style={[
+                    styles.characterCount,
+                    { color: additionalReason.length <= CHARACTER_LIMIT ? colors.cardElement : 'red' }
+                  ]}>
+                    {additionalReason.length}/{CHARACTER_LIMIT}
+                  </Text>
+                </View>
+                <Pressable
+                  style={styles.sendReportButton}
+                  onPress={handleSendReport}
+                >
+                  <Text style={styles.sendReportText}>Send Report</Text>
+                </Pressable>
+              </>
+            )}
+          </BottomSheetView>
+        </BottomSheet>
       </View>
     </>
   );
