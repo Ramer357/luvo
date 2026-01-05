@@ -15,7 +15,7 @@
     },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.luvo",
+      "bundleIdentifier": "com.dvvidd.FitSnatch",
       "icon": "./assets/images/Luvo_logo.png",
       "infoPlist": {
         "NSLocationWhenInUseUsageDescription": "The app uses location to tag your posts with the place where they were taken.",
