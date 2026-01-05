@@ -325,7 +325,7 @@ export default function TakePhoto() {
       const response = await fetch(
         `https://serpapi.com/search.json?engine=google_lens&url=${encodeURIComponent(
           publicUrlData.publicUrl
-        )}&api_key=9b23eaba9b04a0dc64a7f10e8710b0605273d058e5ebdb48d7a51274583ceaf1`
+        )}&api_key=${process.env.SERP_API}`
       );
 
       const data = await response.json();
