@@ -38,6 +38,7 @@ import NetInfo from '@react-native-community/netinfo';
 import { saveNotificationSettings } from "@/lib/notifications";
 import { setNotificationSettings } from "@/components/notificationsettings";
 import { savePrivacySettings } from "@/components/savePrivacySettings";
+import Toast from 'react-native-toast-message';
 
 
 const { width, height } = Dimensions.get('window');
@@ -156,7 +157,6 @@ export default function Settings() {
     const { status } = await Notifications.getPermissionsAsync();
     setPushEnabled(status === 'granted');
   };
-
   // Request push notification permissions
   const requestPushPermissions = async () => {
     const { status } = await Notifications.requestPermissionsAsync();
@@ -598,7 +598,7 @@ export default function Settings() {
 
     Alert.alert(
       'Delete Account?',
-      'Your account will be fully deleted from our database in maximum 30 days. This action cannot be undone.',
+      'Your account will be fully deleted, this action cannot be undone.',
       [
         {
           text: 'Cancel',
@@ -612,49 +612,26 @@ export default function Settings() {
             (async () => {
               try {
                 Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-
+                router.replace('/sign-in');
                 console.log('🧾 Starting delete process...');
                 console.log('Profile before deletion:', profile);
-
                 if (!profile?.id) {
                   console.warn('⚠️ No profile ID found. Aborting deletion.');
                   return;
                 }
 
-                const updateData = {
-                  username: `deleted_${profile.id}`,
-                  email: `deleted_${profile.id}@mail.com`,
-                  avatar_url: null,
-                  display_name: 'Deleted User',
-                  bio: null,
-                  influence_score: null,
-                  expo_push_token: null,
-                  contest_wins: 0,
-                  phone_number: null,
-                  deleted: true,
-                };
-
-                console.log('🛠 Update data prepared:', updateData);
-
-                const { data, error } = await supabase
-                  .from('profiles')
-                  .update(updateData)
-                  .eq('id', profile.id)
-                  .select();
-
-                if (error) {
-                  console.error('❌ Supabase update error:', error);
-                } else {
-                  console.log('✅ Profile successfully cleared and marked as deleted:', data);
-                }
-
-                console.log('🚪 Signing out...');
+                const {data, error} = await supabase.rpc("delete_user");
                 await supabase.auth.signOut();
+                if(error) throw new Error(error.message);
+                Toast.show({
+                  type: 'success',
+                  text1: 'Account deleted succesfully',
+                  visibilityTime: 4000,
+                })
 
                 queryClient.clear();
 
                 console.log('🔁 Redirecting to sign-in...');
-                router.replace('/sign-in');
               } catch (err) {
                 console.error('💥 Unexpected error during delete process:', err);
               }
