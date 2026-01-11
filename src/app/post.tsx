@@ -2200,7 +2200,7 @@ export default function Post() {
                 </TouchableOpacity>
 
                 {/* Weekly Theme Option */}
-                <TouchableOpacity
+                {/* <TouchableOpacity
                   style={[styles.linkOptionCard, { marginBottom: 20 }]}
                   onPress={() => {
                     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
@@ -2230,7 +2230,7 @@ export default function Post() {
                       </View>
                     )}
                   </LinearGradient>
-                </TouchableOpacity>
+                </TouchableOpacity> */}
 
                 {/* OOTD Option */}
                 <TouchableOpacity
@@ -2629,7 +2629,7 @@ export default function Post() {
                   )}
 
                   {/* Enhanced Search Section */}
-                  <View style={styles.sectionContainer}>
+                  {/* <View style={styles.sectionContainer}>
                     <Text style={styles.sectionTitle}>🛍️ Product Search</Text>
 
                     <BlurView intensity={15} tint="dark" style={styles.searchContainer}>
@@ -2650,11 +2650,11 @@ export default function Post() {
                           <ActivityIndicator size="small" color="rgba(106, 0, 205, 1)" style={styles.searchLoader} />
                         )}
                       </View>
-                    </BlurView>
+                    </BlurView> */}
 
 
                     {/* Search Results */}
-                    {searchResults.length > 0 && (
+                    {/* {searchResults.length > 0 && (
                       <View style={styles.searchResultsContainer}>
                         {searchResults.slice(0, 5).map((item, idx) => {
                           const title = item.title;
@@ -2733,10 +2733,10 @@ export default function Post() {
                         })}
                       </View>
                     )}
-                  </View>
+                  </View> */}
 
                   {/* Enhanced Options */}
-                  <BlurView intensity={15} tint="dark" style={styles.optionsContainer}>
+                  {/* <BlurView intensity={15} tint="dark" style={styles.optionsContainer}>
                     <Text style={styles.sectionTitle}>🎯 Post Options</Text>
 
                     <TouchableOpacity
@@ -2762,7 +2762,7 @@ export default function Post() {
                         <Text style={styles.optionTitle}>Outfit Clash</Text>
                         <Text style={styles.optionSubtitle}>Join the weekly Outfit Clash challenge</Text>
                       </View>
-                    </TouchableOpacity>
+                    </TouchableOpacity> */}
 
                     {/* <TouchableOpacity
                       activeOpacity={0.8}
@@ -2788,7 +2788,7 @@ export default function Post() {
                         <Text style={styles.optionSubtitle}>Share with true friends only</Text>
                       </View>
                     </TouchableOpacity> */}
-                  </BlurView>
+                  {/* </BlurView> */}
 
                   {/* Location Section */}
                   <BlurView intensity={15} tint="dark" style={styles.optionsContainer}>
