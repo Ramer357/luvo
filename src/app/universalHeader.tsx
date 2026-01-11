@@ -111,13 +111,15 @@ export default function UniversalHeader() {
   const scrollX = useSharedValue(0);
 
   const isForYou = pathname === '/';
+  const isOOTD = pathname === '/ootd';
   const isWeeklyTheme = pathname === '/weeklyTheme';
   const isCircle = pathname === '/snatchCircle';
   const isVault = pathname === '/theVault';
 
   const tabs = [
     { title: 'For You', route: '/', isActive: isForYou },
-    { title: 'Outfit Clash', route: '/weeklyTheme', isActive: isWeeklyTheme },
+    { title: 'OOTD', route: '/ootd', isActive: isOOTD },
+    // { title: 'Outfit Clash', route: '/weeklyTheme', isActive: isWeeklyTheme },
     // { title: 'The Vault', route: '/theVault', isActive: isVault },
     // { title: 'Friends Circle', route: '/snatchCircle', isActive: isCircle },
   ];
