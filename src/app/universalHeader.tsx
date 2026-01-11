@@ -146,15 +146,14 @@ export default function UniversalHeader() {
     <View style={{
       width: '100%',
       height: 110,
-      paddingTop: 50,
+      paddingTop: 60,
       paddingHorizontal: 0,
       position: 'absolute',
       backgroundColor: 'transparent',
       top: 0,
       left: 0,
-      zIndex: 10,
+      zIndex: 1,
       overflow: 'hidden',
-
     }}>
       <BlurView
         intensity={20}
