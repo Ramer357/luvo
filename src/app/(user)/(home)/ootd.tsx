@@ -59,6 +59,7 @@ export default function OOTDScreen() {
     <ScrollView
       style={styles.container}
       contentContainerStyle={styles.contentContainer}
+      showsHorizontalScrollIndicator={false}
       refreshControl={
         <RefreshControl
           refreshing={refreshing}
@@ -70,7 +71,7 @@ export default function OOTDScreen() {
     >
       {/* Header Card: Streak Display + Leaderboard Button */}
       <LinearGradient
-        colors={['#6A00CD', '#9D4EDD']}
+        colors={['#6A00CD', '#6A00CD']}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
         style={styles.header}
@@ -101,13 +102,6 @@ export default function OOTDScreen() {
               <Text style={styles.leaderboardButtonText}>Top 10</Text>
             </Pressable>
 
-            <Pressable
-              style={[styles.leaderboardButton, { marginLeft: 12 }]}
-              onPress={() => router.push('/camera')}
-            >
-              <Ionicons name="camera" size={28} color="white" />
-              <Text style={styles.leaderboardButtonText}>Post</Text>
-            </Pressable>
           </View>
         </View>
 
@@ -301,9 +295,14 @@ const styles = StyleSheet.create({
 
   // Header Styles
   header: {
-    padding: 20,
-    paddingTop: 60,
+    padding: 30,
+    paddingTop: 50,
     borderRadius: 32,
+    marginTop:40,
+    width:'90%',
+    height:'30%',
+    alignContent:'center',
+    alignSelf:'center',
     // borderBottomLeftRadius: 30,
     // borderBottomRightRadius: 30,
   },
@@ -494,6 +493,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     marginHorizontal: 20,
     marginTop: 20,
+    marginBottom:100,
     borderWidth: 1,
     borderColor: '#6A00CD',
   },
