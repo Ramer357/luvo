@@ -14,7 +14,7 @@ import Animated, {
 import { useEffect } from 'react';
 import * as Haptics from 'expo-haptics';
 import { useRef } from 'react';
-
+import * as Device from 'expo-device';
 const { width } = Dimensions.get('window');
 
 // Animated Tab Component
@@ -143,19 +143,17 @@ export default function UniversalHeader() {
   }));
 
   return (
-    <View style={{
+    <View style={[{
       width: '100%',
       height: 110,
       paddingTop: 50,
       paddingHorizontal: 0,
       position: 'absolute',
       backgroundColor: 'transparent',
-      top: 0,
       left: 0,
       zIndex: 10,
       overflow: 'hidden',
-
-    }}>
+    }, (Device.deviceType === Device.DeviceType.TABLET) ? {bottom: 0, paddingTop: 0, height: 100} : {top: 0}]}>
       <BlurView
         intensity={20}
         tint="dark"
