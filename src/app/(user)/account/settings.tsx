@@ -596,19 +596,28 @@ export default function Settings() {
   const handleDeleteAcc = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
 
-    Alert.alert(
+    Alert.prompt(
       'Delete Account?',
-      'Your account will be fully deleted, this action cannot be undone.',
+      'Your account will be fully deleted, this action cannot be undone. To delete our account please type your username below:',
+
       [
         {
           text: 'Cancel',
           style: 'cancel',
+          isPreferred: true,
           onPress: () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light),
         },
         {
           text: 'Delete',
           style: 'destructive',
-          onPress: () => {
+          onPress: (value? : string) => {
+            if(value !== profile?.username){
+              return Toast.show({
+                  type: 'error',
+                  text1: 'Username does not match',
+                  visibilityTime: 4000,
+                });
+            }
             (async () => {
               try {
                 Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
@@ -638,7 +647,7 @@ export default function Settings() {
             })();
           },
         },
-      ]
+      ],
     );
   };
 
