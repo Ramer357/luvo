@@ -21,6 +21,7 @@ import React from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import * as Location from 'expo-location';
 import { Tables } from '@/types/types';
+import { useCheckUserPostedOOTDToday, useCreateOOTDParticipation } from '@/api/ootd';
 import { PanResponder } from 'react-native';
 import * as ImageManipulator from 'expo-image-manipulator';
 import { cancelAnimation } from 'react-native-reanimated';
@@ -41,12 +42,17 @@ export default function Post() {
   const { photoUri } = useLocalSearchParams();
   const [isWeeklyTheme, setIsWeeklyTheme] = useState(false);
   const [isSnatchCircle, setIsSnatchCircle] = useState(false);
+  const [isOOTD, setIsOOTD] = useState(false);
   const googleAPI = process.env.GOOGLE_API;
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<any[]>([]);
   const [searchLoading, setSearchLoading] = useState(false);
   const [selectedStyles, setSelectedStyles] = useState<string[]>([]);
   const queryClient = useQueryClient();
+
+  // OOTD hooks
+  const { data: hasPostedOOTD } = useCheckUserPostedOOTDToday();
+  const createOOTDParticipation = useCreateOOTDParticipation();
 
   const [selectedLocation, setSelectedLocation] = useState<{
     name: string;
@@ -1128,6 +1134,7 @@ export default function Post() {
           created_at: new Date().toISOString(),
           is_weekly_theme: isWeeklyTheme,
           is_close_friends: isSnatchCircle,
+          is_ootd: isOOTD,
           styles: selectedStyles,
           location_name: selectedLocation?.name || null,
           location_coordinates: selectedLocation?.coordinates || null,
@@ -1164,8 +1171,24 @@ export default function Post() {
           console.error('Auto-save error:', autoSaveErr);
         }
 
+        // **NEW: Create OOTD participation record if this is an OOTD post**
+        if (isOOTD) {
+          try {
+            const today = new Date().toISOString().split('T')[0]; // UTC date YYYY-MM-DD
+            await createOOTDParticipation.mutateAsync({
+              postId: postData.id,
+              date: today,
+            });
+            console.log('Successfully created OOTD participation record');
+          } catch (ootdError) {
+            console.error('Failed to create OOTD participation:', ootdError);
+            // Don't fail the post if OOTD participation fails
+          }
+        }
+
         queryClient.invalidateQueries({ queryKey: ['posts'] });
         queryClient.invalidateQueries({ queryKey: ['saved_posts'] }); // Refresh saved posts
+        queryClient.invalidateQueries({ queryKey: ['ootd'] }); // Refresh OOTD queries
       }
 
       router.replace("/(user)");
@@ -2202,6 +2225,54 @@ export default function Post() {
                     <Text style={[styles.linkOptionTitle, { fontSize: 18, color: isWeeklyTheme ? "white" : "#57B9FF" }]}>Outfit Clash</Text>
                     <Text style={[styles.linkOptionSubtitle, { fontSize: 13, color: isWeeklyTheme ? "rgba(255,255,255,0.9)" : "rgba(87, 185, 255, 0.8)" }]}>Join the weekly Outfit Clash challenge</Text>
                     {isWeeklyTheme && (
+                      <View style={styles.selectedIndicator}>
+                        <Ionicons name="checkmark-circle" size={20} color="white" />
+                      </View>
+                    )}
+                  </LinearGradient>
+                </TouchableOpacity>
+
+                {/* OOTD Option */}
+                <TouchableOpacity
+                  style={[styles.linkOptionCard, { marginBottom: 20 }]}
+                  onPress={() => {
+                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+                    // Check if user already posted OOTD today
+                    if (hasPostedOOTD && !isOOTD) {
+                      Toast.show({
+                        type: 'error',
+                        text1: 'Already posted OOTD today',
+                        text2: 'You can only post one OOTD per day',
+                      });
+                      return;
+                    }
+                    // If OOTD is not selected, select it and deselect others
+                    if (!isOOTD) {
+                      setIsOOTD(true);
+                      setIsWeeklyTheme(false);
+                      setIsSnatchCircle(false);
+                    } else {
+                      // If already selected, deselect it
+                      setIsOOTD(false);
+                    }
+                  }}
+                  activeOpacity={0.8}
+                  disabled={hasPostedOOTD && !isOOTD}
+                >
+                  <LinearGradient
+                    colors={isOOTD ? ['rgba(106, 0, 205, 1)', 'rgba(106, 0, 205, 0.8)'] : hasPostedOOTD ? ['rgba(106, 0, 205, 0.1)', 'rgba(106, 0, 205, 0.05)'] : ['rgba(106, 0, 205, 0.2)', 'rgba(106, 0, 205, 0.1)']}
+                    style={[styles.linkOptionGradient, { padding: 20, minHeight: 100 }]}
+                  >
+                    <View style={[styles.linkOptionIcon, { marginBottom: 12 }]}>
+                      <Ionicons name="shirt" size={32} color={isOOTD ? "white" : hasPostedOOTD ? "rgba(106, 0, 205, 0.4)" : "#6A00CD"} />
+                    </View>
+                    <Text style={[styles.linkOptionTitle, { fontSize: 18, color: isOOTD ? "white" : hasPostedOOTD ? "rgba(106, 0, 205, 0.4)" : "#6A00CD" }]}>
+                      OOTD {hasPostedOOTD && "(Posted Today)"}
+                    </Text>
+                    <Text style={[styles.linkOptionSubtitle, { fontSize: 13, color: isOOTD ? "rgba(255,255,255,0.9)" : hasPostedOOTD ? "rgba(106, 0, 205, 0.3)" : "rgba(106, 0, 205, 0.8)" }]}>
+                      {hasPostedOOTD ? "You've already shared your outfit today" : "Join today's Outfit of the Day challenge"}
+                    </Text>
+                    {isOOTD && (
                       <View style={styles.selectedIndicator}>
                         <Ionicons name="checkmark-circle" size={20} color="white" />
                       </View>

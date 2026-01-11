@@ -220,7 +220,7 @@ export default function TabLayout() {
   const colorScheme = useColorScheme();
   const { usePathname } = require('expo-router');
   const pathname = usePathname();
-  const showHeader = pathname === '/' || pathname === '/weeklyTheme' || pathname === '/snatchCircle';
+  const showHeader = pathname === '/' || pathname === '/weeklyTheme' || pathname === '/ootd';
   const showTabBar = pathname !== '/takePhoto';
   const { session } = useAuth();
   const { unreadCount } = useNotificationCount();
