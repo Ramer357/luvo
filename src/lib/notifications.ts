@@ -154,3 +154,56 @@ export async function sendPushNotification(
     body: JSON.stringify(message),
   });
 }
+
+// ======================================
+// OOTD local reminder helpers (client-only)
+// ======================================
+
+/**
+ * Schedule a one-off local notification at the given Date (device local time).
+ * Stores the scheduled id and the date (YYYY-MM-DD) in AsyncStorage under 'ootdReminder'.
+ */
+export async function scheduleOOTDReminderFor(triggerDate: Date) {
+  try {
+    const id = await Notifications.scheduleNotificationAsync({
+      content: {
+        title: `Don't forget to post your OOTD!`,
+        body: 'Post your outfit of the day to keep the streak alive 🔥',
+        data: { type: 'ootd_reminder' },
+      },
+      // Expo accepts a Date for trigger on iOS/Android
+      trigger: triggerDate as any,
+    });
+
+    await AsyncStorage.setItem('ootdReminder', JSON.stringify({ id, date: triggerDate.toISOString().split('T')[0] }));
+    console.log('Scheduled OOTD reminder for', triggerDate.toISOString(), 'id:', id);
+    return id;
+  } catch (err) {
+    console.error('Failed to schedule OOTD reminder', err);
+    throw err;
+  }
+}
+
+/**
+ * Cancel the scheduled OOTD reminder (if any) and remove stored metadata
+ */
+export async function cancelOOTDReminder() {
+  try {
+    const stored = await AsyncStorage.getItem('ootdReminder');
+    if (!stored) return;
+    const { id } = JSON.parse(stored);
+    if (id) await Notifications.cancelScheduledNotificationAsync(id);
+    await AsyncStorage.removeItem('ootdReminder');
+    console.log('Cancelled OOTD reminder', id);
+  } catch (err) {
+    console.warn('Failed to cancel OOTD reminder', err);
+  }
+}
+
+/**
+ * Returns stored reminder metadata if present
+ */
+export async function getScheduledOOTDReminder() {
+  const stored = await AsyncStorage.getItem('ootdReminder');
+  return stored ? JSON.parse(stored) : null;
+}

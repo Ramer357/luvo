@@ -1241,7 +1241,7 @@ const Post = ({ post, avatarSize = 32, usernameFontSize = 22, isSnatchCircle = f
                       }}
                     >
                       <Text style={{ color: 'white', fontSize: 16, fontWeight: '600' }}>
-                        {isDeleting ? 'Deleting...' : 'Delete'}
+                        {isDeleting ? 'Deleting' : 'Delete'}
                       </Text>
                     </TouchableOpacity>
                   </View>
@@ -1985,7 +1985,7 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: 'bold',
     zIndex: 9999,
-    marginLeft:10,
+    marginLeft:0,
     marginTop:15,
   },
   reactionCloseButton: {

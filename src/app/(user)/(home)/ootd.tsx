@@ -286,7 +286,7 @@ const styles = StyleSheet.create({
 
   // Header Styles
   header: {
-    padding: 70,
+    padding: 50,
     paddingTop: 50,
     paddingBottom: 20,
     borderRadius: 42,

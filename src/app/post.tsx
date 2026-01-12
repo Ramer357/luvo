@@ -22,6 +22,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import * as Location from 'expo-location';
 import { Tables } from '@/types/types';
 import { useCheckUserPostedOOTDToday, useCreateOOTDParticipation } from '@/api/ootd';
+import { NotificationService } from '@/api/notificationAPI';
+import { cancelOOTDReminder } from '@/lib/notifications';
 import { PanResponder } from 'react-native';
 import * as ImageManipulator from 'expo-image-manipulator';
 import { cancelAnimation } from 'react-native-reanimated';
@@ -1192,6 +1194,45 @@ export default function Post() {
                 console.warn('Failed to update profile.ootd for user', session.user.id, profileUpdateError.message || profileUpdateError);
               } else {
                 console.log('Marked profile.ootd = true for user', session.user.id);
+                // Cancel any scheduled local reminder for today
+                try {
+                  await cancelOOTDReminder();
+                } catch (e) {
+                  console.warn('Failed to cancel local OOTD reminder:', e);
+                }
+
+                // Notify followers that this user posted an OOTD
+                try {
+                  const { data: followers, error: followersError } = await supabase
+                    .from('follows')
+                    .select('follower_id')
+                    .eq('following_id', session.user.id)
+                    .limit(1000);
+
+                  if (followersError) {
+                    console.warn('Failed to fetch followers for notifications:', followersError);
+                  } else if (followers && followers.length > 0) {
+                    for (const f of followers) {
+                      const followerId = f.follower_id;
+                      if (!followerId || followerId === session.user.id) continue;
+
+                      try {
+                        await NotificationService.createNotification({
+                          user_id: followerId,
+                          sender_id: session.user.id,
+                          type: 'outfit_shared',
+                          title: `${profile?.username || 'Someone'} posted an OOTD`,
+                          message: `${profile?.username || 'Someone'} just shared their outfit of the day`,
+                          action_data: { post_id: postData.id, type: 'post' },
+                        });
+                      } catch (notifErr) {
+                        console.warn('Failed to create follower notification for', followerId, notifErr);
+                      }
+                    }
+                  }
+                } catch (notifFetchErr) {
+                  console.error('Error notifying followers about OOTD:', notifFetchErr);
+                }
               }
             } catch (profileErr) {
               console.warn('Error updating profile.ootd:', profileErr);
