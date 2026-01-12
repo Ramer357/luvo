@@ -96,6 +96,16 @@ export default function OOTDScreen() {
           <View style={styles.headerActions}>
             <Pressable
               style={styles.leaderboardButton}
+              onPress={() => setShowArchive(true)}
+            >
+              <Ionicons name="calendar" size={28} color="white" />
+              <Text style={styles.leaderboardButtonText}>Past OOTDs</Text>
+            </Pressable>
+          </View>
+
+          <View style={styles.headerActions}>
+            <Pressable
+              style={styles.leaderboardButton}
               onPress={() => setShowLeaderboard(true)}
             >
               <Ionicons name="trophy" size={28} color="white" />
@@ -125,21 +135,7 @@ export default function OOTDScreen() {
       {winnerPost && (
         <View style={styles.winnerSection}>
           <Text style={styles.sectionTitle}>🏆 Today's Top OOTD</Text>
-          <View style={styles.goldBorder}>
-            <LinearGradient
-              colors={['rgba(255, 215, 0, 0.3)', 'rgba(255, 215, 0, 0.1)']}
-              style={styles.winnerGradient}
-            >
-              <View style={styles.winnerBadge}>
-                <Ionicons name="trophy" size={20} color="#FFD700" />
-                <Text style={styles.winnerBadgeText}>Winner</Text>
-                <Text style={styles.winnerLikes}>
-                  {winnerPost.likes_count || 0} ❤️
-                </Text>
-              </View>
-              <Post post={winnerPost} />
-            </LinearGradient>
-          </View>
+          <Post post={winnerPost} />
         </View>
       )}
 
@@ -189,15 +185,6 @@ export default function OOTDScreen() {
           </Pressable>
         </View>
       )}
-
-      {/* Archive Button */}
-      <Pressable
-        style={styles.archiveButton}
-        onPress={() => setShowArchive(true)}
-      >
-        <Ionicons name="calendar" size={20} color="#6A00CD" />
-        <Text style={styles.archiveButtonText}>View Past OOTDs</Text>
-      </Pressable>
 
       {/* Archive Modal */}
       <ArchiveModal
@@ -267,14 +254,14 @@ const styles = StyleSheet.create({
     backgroundColor: '#000',
     paddingTop: 80,
   },
-  headerTitle:{
+  headerTitle: {
     backgroundColor: 'transparent',
     alignContent: 'center',
     justifyContent: 'center',
     alignItems: 'center',
     bottom: 32,
   },
-  headerTitleText:{
+  headerTitleText: {
     fontWeight: '600',
     fontSize: 24,
   },
@@ -298,11 +285,11 @@ const styles = StyleSheet.create({
     padding: 30,
     paddingTop: 50,
     borderRadius: 32,
-    marginTop:40,
-    width:'90%',
-    height:'30%',
-    alignContent:'center',
-    alignSelf:'center',
+    marginTop: 40,
+    width: '90%',
+    height: '30%',
+    alignContent: 'center',
+    alignSelf: 'center',
     // borderBottomLeftRadius: 30,
     // borderBottomRightRadius: 30,
   },
@@ -371,14 +358,15 @@ const styles = StyleSheet.create({
 
   // Winner Section
   winnerSection: {
-    padding: 20,
+    padding: 0,
     backgroundColor: '#000',
   },
   sectionTitle: {
     fontSize: 20,
     fontWeight: 'bold',
     color: 'white',
-    marginBottom: 12,
+    marginBottom: -10,
+    marginTop: 50,
   },
   goldBorder: {
     borderWidth: 3,
@@ -493,7 +481,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     marginHorizontal: 20,
     marginTop: 20,
-    marginBottom:100,
+    marginBottom: 100,
     borderWidth: 1,
     borderColor: '#6A00CD',
   },
