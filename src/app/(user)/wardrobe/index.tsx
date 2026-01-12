@@ -722,35 +722,35 @@ export default function Wardrobe() {
           headerTitle: 'Wardrobe',
           headerTitleStyle: { fontSize: 20, color: 'white' },
           headerShadowVisible: false,
-          headerLeft: () => {
-            return (
-              <Pressable
-                style={styles.tryButtonWrapper}
-                onPress={() => {
-                  router.push("/(user)/wardrobe/tryon")
-                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                }}
-              >
-                <BlurView intensity={20} tint="dark" style={styles.tryButtonBlur}>
-                  <LinearGradient
-                    colors={[
-                      'rgba(137, 0, 185, 0.4)',
-                      // 'rgba(255, 255, 255, 0.1)',
-                      Colors.light.tint,
-                    ]}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 1 }}
-                    style={styles.tryButtonGradient}
-                  >
-                    <View style={styles.tryButtonContent}>
-                      <Ionicons name="sparkles" size={16} color={'pink'} />
-                      <Text style={styles.tryButtonText}>AI tryon</Text>
-                    </View>
-                  </LinearGradient>
-                </BlurView>
-              </Pressable>
-            )
-          },
+          // headerLeft: () => {
+          //   return (
+          //     <Pressable
+          //       style={styles.tryButtonWrapper}
+          //       onPress={() => {
+          //         router.push("/(user)/wardrobe/tryon")
+          //         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+          //       }}
+          //     >
+          //       <BlurView intensity={20} tint="dark" style={styles.tryButtonBlur}>
+          //         <LinearGradient
+          //           colors={[
+          //             'rgba(137, 0, 185, 0.4)',
+          //             // 'rgba(255, 255, 255, 0.1)',
+          //             Colors.light.tint,
+          //           ]}
+          //           start={{ x: 0, y: 0 }}
+          //           end={{ x: 1, y: 1 }}
+          //           style={styles.tryButtonGradient}
+          //         >
+          //           <View style={styles.tryButtonContent}>
+          //             <Ionicons name="sparkles" size={16} color={'pink'} />
+          //             <Text style={styles.tryButtonText}>AI tryon</Text>
+          //           </View>
+          //         </LinearGradient>
+          //       </BlurView>
+          //     </Pressable>
+          //   )
+          // },
         }}
       />
 

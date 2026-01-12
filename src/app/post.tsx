@@ -1180,6 +1180,22 @@ export default function Post() {
               date: today,
             });
             console.log('Successfully created OOTD participation record');
+
+            // Also mark the user's profile as having posted today (ootd = true)
+            try {
+              const { error: profileUpdateError } = await supabase
+                .from('profiles')
+                .update({ ootd: true })
+                .eq('id', session.user.id);
+
+              if (profileUpdateError) {
+                console.warn('Failed to update profile.ootd for user', session.user.id, profileUpdateError.message || profileUpdateError);
+              } else {
+                console.log('Marked profile.ootd = true for user', session.user.id);
+              }
+            } catch (profileErr) {
+              console.warn('Error updating profile.ootd:', profileErr);
+            }
           } catch (ootdError) {
             console.error('Failed to create OOTD participation:', ootdError);
             // Don't fail the post if OOTD participation fails

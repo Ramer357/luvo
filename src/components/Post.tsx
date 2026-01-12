@@ -1747,10 +1747,6 @@ const styles = StyleSheet.create({
   container: {
     width: 380,
     marginBottom: 0,
-    shadowColor: "rgba(106, 0, 205, 1)",
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.4,
-    shadowRadius: 10,
   },
 
   // Winner highlight - special border & glow

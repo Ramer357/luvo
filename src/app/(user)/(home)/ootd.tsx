@@ -2,7 +2,7 @@ import { ActivityIndicator, StyleSheet, Dimensions, ScrollView, RefreshControl, 
 import { Text, View } from '@/components/Themed';
 import { useAuth } from '@/providers/AuthProvider';
 import Toast from 'react-native-toast-message';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { BlurView } from 'expo-blur';
 import Post from '@/components/Post';
@@ -16,6 +16,7 @@ import {
   useGetDailyLeaderboard,
 } from '@/api/ootd';
 import ArchiveModal from '@/components/ootd/ArchiveModal';
+import * as Haptics from 'expo-haptics';
 
 const { width, height } = Dimensions.get('window');
 
@@ -36,7 +37,7 @@ export default function OOTDScreen() {
 
   // Winner post (most liked post of today)
   const winnerPost = todaysPosts?.[0];
-  const otherPosts = todaysPosts?.slice(1) || [];
+  const otherPosts = todaysPosts?.slice(0) || [];
 
   // Handle pull-to-refresh
   const onRefresh = async () => {
@@ -59,7 +60,7 @@ export default function OOTDScreen() {
     <ScrollView
       style={styles.container}
       contentContainerStyle={styles.contentContainer}
-      showsHorizontalScrollIndicator={false}
+      showsVerticalScrollIndicator={false}
       refreshControl={
         <RefreshControl
           refreshing={refreshing}
@@ -71,7 +72,7 @@ export default function OOTDScreen() {
     >
       {/* Header Card: Streak Display + Leaderboard Button */}
       <LinearGradient
-        colors={['#6A00CD', '#6A00CD']}
+        colors={['#6a00cd9e', '#6a00cd00']}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
         style={styles.header}
@@ -98,12 +99,12 @@ export default function OOTDScreen() {
               style={styles.leaderboardButton}
               onPress={() => setShowArchive(true)}
             >
-              <Ionicons name="calendar" size={28} color="white" />
+              <Ionicons name="calendar" size={38} color="white" />
               <Text style={styles.leaderboardButtonText}>Past OOTDs</Text>
             </Pressable>
           </View>
 
-          <View style={styles.headerActions}>
+          {/* <View style={styles.headerActions}>
             <Pressable
               style={styles.leaderboardButton}
               onPress={() => setShowLeaderboard(true)}
@@ -111,8 +112,7 @@ export default function OOTDScreen() {
               <Ionicons name="trophy" size={28} color="white" />
               <Text style={styles.leaderboardButtonText}>Top 10</Text>
             </Pressable>
-
-          </View>
+          </View> */}
         </View>
 
         {/* Participation Status */}
@@ -131,37 +131,41 @@ export default function OOTDScreen() {
         )}
       </LinearGradient>
 
-      {/* Winner Post Section */}
-      {winnerPost && (
-        <View style={styles.winnerSection}>
-          <Text style={styles.sectionTitle}>🏆 Today's Top OOTD</Text>
-          <Post post={winnerPost} />
-        </View>
-      )}
-
       {/* All OOTD Posts Section */}
-      {otherPosts.length > 0 && (
+      {otherPosts.length >= 0 && (
         <View style={styles.postsSection}>
-          <Text style={styles.sectionTitle}>Today's OOTDs</Text>
           {otherPosts.map((post) => (
             <View key={post.id} style={styles.postContainer}>
               {/* Show post */}
               <Post post={post} />
-
               {/* Blur overlay if user hasn't posted their OOTD today */}
               {!hasPosted && post.user_id !== session?.user?.id && (
-                <BlurView intensity={80} tint="dark" style={StyleSheet.absoluteFillObject}>
-                  <View style={styles.blurOverlay}>
+                <>
+                  <BlurView
+                    intensity={50}
+                    tint="dark"
+                    pointerEvents="box-none"
+                    style={StyleSheet.absoluteFillObject}
+                  />
+
+                  <View
+                    style={[StyleSheet.absoluteFillObject, styles.blurOverlay]}
+                    pointerEvents="auto"
+                  >
                     <Ionicons name="lock-closed" size={50} color="white" />
                     <Text style={styles.blurText}>Post your OOTD to unlock!</Text>
+
                     <Pressable
                       style={styles.blurButton}
-                      onPress={() => router.push('/camera')}
+                      onPress={() => {
+                        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+                        router.push('/takePhoto');
+                      }}
                     >
                       <Text style={styles.blurButtonText}>Post Now</Text>
                     </Pressable>
                   </View>
-                </BlurView>
+                </>
               )}
             </View>
           ))}
@@ -266,7 +270,7 @@ const styles = StyleSheet.create({
     fontSize: 24,
   },
   contentContainer: {
-    paddingBottom: 40,
+    paddingBottom: 30,
   },
   loadingContainer: {
     flex: 1,
@@ -282,12 +286,11 @@ const styles = StyleSheet.create({
 
   // Header Styles
   header: {
-    padding: 30,
+    padding: 70,
     paddingTop: 50,
-    borderRadius: 32,
+    paddingBottom: 20,
+    borderRadius: 42,
     marginTop: 40,
-    width: '90%',
-    height: '30%',
     alignContent: 'center',
     alignSelf: 'center',
     // borderBottomLeftRadius: 30,
@@ -324,16 +327,15 @@ const styles = StyleSheet.create({
     backgroundColor: 'transparent',
   },
   leaderboardButton: {
-    backgroundColor: 'rgba(255,255,255,0.2)',
     paddingVertical: 12,
-    paddingHorizontal: 16,
+    paddingHorizontal: 30,
     borderRadius: 16,
     alignItems: 'center',
   },
   leaderboardButtonText: {
     color: 'white',
-    fontSize: 12,
-    fontWeight: '600',
+    fontSize: 15,
+    fontWeight: 'bold',
     marginTop: 4,
   },
   participationBadge: {
@@ -343,7 +345,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     paddingHorizontal: 12,
     borderRadius: 12,
-    marginTop: 16,
+    marginTop: 30,
     alignSelf: 'center',
   },
   participationWarning: {
@@ -401,8 +403,7 @@ const styles = StyleSheet.create({
 
   // Posts Section
   postsSection: {
-    padding: 20,
-    backgroundColor: '#000',
+    padding: 5,
   },
   postContainer: {
     marginBottom: 20,
@@ -413,6 +414,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     padding: 20,
+    backgroundColor: 'transparent',
+    borderRadius: 40,
   },
   blurText: {
     color: 'white',
@@ -427,6 +430,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     borderRadius: 25,
     marginTop: 16,
+    zIndex: 999
   },
   blurButtonText: {
     color: 'white',
@@ -500,7 +504,7 @@ const styles = StyleSheet.create({
   },
   modalContent: {
     width: width * 0.9,
-    maxHeight: height * 0.7,
+    height: "40%",
     backgroundColor: '#1a1a1a',
     borderRadius: 20,
     padding: 20,

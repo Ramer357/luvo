@@ -412,7 +412,7 @@ export default function FriendList() {
                   >
                     {activeTab === label.toLowerCase() && (
                       <LinearGradient
-                        colors={['rgba(137, 0, 185, 0.8)', 'rgba(137, 0, 185, 0.5)']}
+                        colors={['rgba(106, 0, 205, 1)', 'rgba(106, 0, 205, 1)']}
                         style={StyleSheet.absoluteFill}
                       />
                     )}
@@ -531,7 +531,7 @@ export default function FriendList() {
                         const isTopThree = index < 3;
 
                         return (
-                          <View style={{ alignItems: 'center', width: 160, backgroundColor: colors.card, borderRadius: 32, height: 200 }}>
+                          <View style={{ alignItems: 'center', width: 160, backgroundColor: "transparent", borderRadius: 32, height: 200 }}>
                             {/* Rank Badge */}
                             <View style={{
                               position: 'absolute',
@@ -827,7 +827,7 @@ export default function FriendList() {
                           styles.timeframeTab,
                           {
                             backgroundColor: trendingTimeframe === timeframe
-                              ? '#8900b9'
+                              ? 'rgba(106, 0, 205, 1)'
                               : 'rgba(255, 255, 255, 0.1)'
                           }
                         ]}
@@ -999,13 +999,13 @@ const styles = StyleSheet.create({
 
   tabsRowPremium: {
     flexDirection: 'row',
-    gap: 4,
+    gap: 20,
     backgroundColor: 'transparent',
   },
 
   premiumTabButton: {
     flex: 1,
-    borderRadius: 16,
+    borderRadius: 36,
     overflow: 'hidden',
     position: 'relative',
     borderWidth: 1,
@@ -1426,8 +1426,8 @@ const styles = StyleSheet.create({
 
   timeframeTabs: {
     flexDirection: 'row',
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
-    borderRadius: 12,
+    backgroundColor: 'transparent',
+    borderRadius: 32,
     padding: 4,
     gap: 4,
   },
@@ -1435,8 +1435,8 @@ const styles = StyleSheet.create({
   timeframeTab: {
     flex: 1,
     paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderRadius: 8,
+    paddingHorizontal: 10,
+    borderRadius: 32,
     alignItems: 'center',
     backgroundColor: 'transparent',
   },
