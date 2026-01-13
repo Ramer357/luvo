@@ -24,7 +24,6 @@ const TryOnPage = () => {
   const [selectedOuter, setSelectedOuter] = useState<string | null>(null);
   const [selectedType, setSelectedType] = useState<string | null>(null);
   const [isGenerating, setIsGenerating] = useState<boolean>(false);
-
   const [generatedOutfit, setGeneratedOutfit] = useState<string | null>(null);
 
 const uploadImage = async (uri: string) => {
@@ -246,10 +245,9 @@ const generateOutfit = async () => {
               const selectedPartImage = getItemType();
 
               return (
-              <>
+              <React.Fragment key={item}>
               {(!selectedType || selectedType === item.toLowerCase()) && (
-              <Pressable 
-                key={item}
+              <Pressable
                 style={styles.outfitPartCard}
                 onPress={() => {
                     pickParts(item.toLowerCase());
@@ -291,7 +289,7 @@ const generateOutfit = async () => {
               </Pressable>
 
               )}
-              </>
+              </React.Fragment>
             )})}
           </ScrollView>
         </View>
