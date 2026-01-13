@@ -40,6 +40,7 @@ export default function TakePhoto() {
   const [showCropRect, setShowCropRect] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const isFocused = useIsFocused();
+  const serpApi = process.env.EXPO_PUBLIC_SERP_API;
   const scanModalHeight = 440;
   const scanModalAnim = useRef(new Animated.Value(scanModalHeight)).current;
   const [userId, setUserId] = useState<string | null>(null);
@@ -49,7 +50,6 @@ export default function TakePhoto() {
     setCameraType((prev) => (prev === 'back' ? 'front' : 'back'));
   };
   const navigation = useNavigation();
-
   const allowedRetailers = [
     // Global brands & marketplaces
     "hm", "h&m", "zara", "shein", "primark", "bershka", "stradivarius", "pullandbear", "massimodutti", "uniqlo",
@@ -320,12 +320,11 @@ export default function TakePhoto() {
         .getPublicUrl(filePath);
 
       if (!publicUrlData?.publicUrl) throw new Error('Could not get image URL');
-
       // Scan with SerpAPI
       const response = await fetch(
         `https://serpapi.com/search.json?engine=google_lens&url=${encodeURIComponent(
           publicUrlData.publicUrl
-        )}&api_key=${process.env.SERP_API}`
+        )}&api_key=${serpApi}`
       );
 
       const data = await response.json();
@@ -1054,7 +1053,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: 'transparent'
   },
   retakeButton: {
-    width: 52, height: 52, borderRadius: 26, backgroundColor: 'rgba(255,255,255,0.06)', alignItems: 'center', justifyContent: 'center'
+    width: 52, height: 52, borderRadius: 26, backgroundColor: 'rgba(255,255,255,0.06)', alignItems: 'center', justifyContent: 'center', shadowRadius: 1, shadowOpacity: 1,
   },
   nextButton: {
     width: 70, height: 70, backgroundColor: "rgba(106, 0, 205, 1)", borderRadius: 99, alignItems: 'center', justifyContent: 'center'

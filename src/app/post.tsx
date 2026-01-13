@@ -45,7 +45,8 @@ export default function Post() {
   const [isWeeklyTheme, setIsWeeklyTheme] = useState(false);
   const [isSnatchCircle, setIsSnatchCircle] = useState(false);
   const [isOOTD, setIsOOTD] = useState(false);
-  const googleAPI = process.env.GOOGLE_API;
+  const googleAPI = process.env.EXPO_PUBLIC_GOOGLE_API;
+  const serpApi = process.env.EXPO_PUBLIC_SERP_API;
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<any[]>([]);
   const [searchLoading, setSearchLoading] = useState(false);
@@ -413,7 +414,7 @@ export default function Post() {
       const res = await fetch(
         `https://www.googleapis.com/customsearch/v1?q=${encodeURIComponent(
           query
-        )}&key=${process.env.GOOGLE_API}&cx=6244d8dfb5f2945f9&searchType=image`
+        )}&key=${googleAPI}&cx=6244d8dfb5f2945f9&searchType=image`
       );
       const data = await res.json();
 
@@ -456,7 +457,7 @@ export default function Post() {
       const response = await fetch(
         `https://serpapi.com/search.json?engine=google_lens&url=${encodeURIComponent(
           url
-        )}&api_key=${process.env.SERP_API}`
+        )}&api_key=${serpApi}`
       );
 
       const data = await response.json();
@@ -784,7 +785,7 @@ export default function Post() {
       }
 
       // Enhanced Google Places API call with establishment focus
-      let url = `https://maps.googleapis.com/maps/api/place/autocomplete/json?input=${encodeURIComponent(query)}&key=${process.env.GOOGLE_API}&types=establishment`;
+      let url = `https://maps.googleapis.com/maps/api/place/autocomplete/json?input=${encodeURIComponent(query)}&key=${googleAPI}&types=establishment`;
 
       // Add location bias if available
       if (userLocation) {
@@ -832,7 +833,7 @@ export default function Post() {
       // Secondary search with nearby places if first search yields no results
       if (userLocation) {
         const nearbyResponse = await fetch(
-          `https://maps.googleapis.com/maps/api/place/nearbysearch/json?location=${userLocation.lat},${userLocation.lng}&radius=10000&keyword=${encodeURIComponent(query)}&key=${process.env.GOOGLE_API}&type=establishment`
+          `https://maps.googleapis.com/maps/api/place/nearbysearch/json?location=${userLocation.lat},${userLocation.lng}&radius=10000&keyword=${encodeURIComponent(query)}&key=${googleAPI}&type=establishment`
         );
 
         if (nearbyResponse.ok) {
@@ -857,7 +858,7 @@ export default function Post() {
 
       // Fallback to text search for establishments
       const textSearchResponse = await fetch(
-        `https://maps.googleapis.com/maps/api/place/textsearch/json?query=${encodeURIComponent(query)}&key=${process.env.GOOGLE_API}&type=establishment${userLocation ? `&location=${userLocation.lat},${userLocation.lng}&radius=20000` : ''}`
+        `https://maps.googleapis.com/maps/api/place/textsearch/json?query=${encodeURIComponent(query)}&key=${googleAPI}&type=establishment${userLocation ? `&location=${userLocation.lat},${userLocation.lng}&radius=20000` : ''}`
       );
 
       if (textSearchResponse.ok) {
@@ -942,7 +943,7 @@ export default function Post() {
       // If using Google Places API suggestion, get more details
       if (suggestion.place_id && !coordinates) {
         const detailsResponse = await fetch(
-          `https://maps.googleapis.com/maps/api/place/details/json?place_id=${suggestion.place_id}&key=${process.env.GOOGLE_API}&fields=geometry,address_components,formatted_address,name`
+          `https://maps.googleapis.com/maps/api/place/details/json?place_id=${suggestion.place_id}&key=${googleAPI}&fields=geometry,address_components,formatted_address,name`
         );
 
         if (detailsResponse.ok) {
