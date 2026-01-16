@@ -24,6 +24,7 @@ export const useGetAllPosts = () => {
       let { data: posts, error } = await supabase
         .from('posts')
         .select('*, profiles(username, avatar_url, id, influence_score)')
+        .neq('is_ootd', true)
         .order('created_at', { ascending: false });
 
       if (error) throw new Error(error.message);

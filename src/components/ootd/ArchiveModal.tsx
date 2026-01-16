@@ -3,16 +3,18 @@ import {
   Modal,
   StyleSheet,
   Dimensions,
-  ScrollView,
   Pressable,
   ActivityIndicator,
+  TouchableOpacity,
+  Image,
+  ScrollView,
 } from 'react-native';
 import { Text, View } from '@/components/Themed';
 import { Calendar, DateData } from 'react-native-calendars';
 import { Ionicons } from '@expo/vector-icons';
 import { BlurView } from 'expo-blur';
-import Post from '@/components/Post';
 import { useGetOOTDArchiveDates, useGetOOTDByDate } from '@/api/ootd';
+import * as Haptics from 'expo-haptics';
 
 const { width, height } = Dimensions.get('window');
 
@@ -89,6 +91,10 @@ export default function ArchiveModal({ visible, onClose }: ArchiveModalProps) {
         <BlurView intensity={50} tint="dark" style={StyleSheet.absoluteFillObject} />
 
         <View style={styles.modalContent}>
+          <ScrollView 
+            contentContainerStyle={styles.modalContentContainer}
+            showsVerticalScrollIndicator={false}
+          >
           {/* Header */}
           <View style={styles.modalHeader}>
             <Text style={styles.modalTitle}>📅 OOTD Archive</Text>
@@ -98,28 +104,37 @@ export default function ArchiveModal({ visible, onClose }: ArchiveModalProps) {
           </View>
 
           {/* Calendar */}
-          <Calendar
-            onDayPress={handleDayPress}
-            markedDates={markedDates}
-            theme={{
-              calendarBackground: '#1a1a1a',
-              textSectionTitleColor: '#888',
-              selectedDayBackgroundColor: '#6A00CD',
-              selectedDayTextColor: '#ffffff',
-              todayTextColor: '#6A00CD',
-              dayTextColor: '#ffffff',
-              textDisabledColor: '#444',
-              dotColor: '#6A00CD',
-              selectedDotColor: '#ffffff',
-              arrowColor: '#6A00CD',
-              monthTextColor: '#ffffff',
-              textDayFontWeight: '500',
-              textMonthFontWeight: 'bold',
-              textDayHeaderFontWeight: '600',
-            }}
-            maxDate={new Date().toISOString().split('T')[0]}
-            minDate={dateRange.startDate}
-          />
+          {loadingDates ? (
+            <View style={styles.loadingContainer}>
+              <ActivityIndicator size="large" color="#6A00CD" />
+              <Text style={styles.loadingText}>Loading calendar...</Text>
+            </View>
+          ) : (
+            <Calendar
+              onDayPress={handleDayPress}
+              markedDates={markedDates}
+              theme={{
+                backgroundColor: '#1a1a1a',
+                calendarBackground: '#1a1a1a',
+                textSectionTitleColor: '#888',
+                selectedDayBackgroundColor: '#6A00CD',
+                selectedDayTextColor: '#ffffff',
+                todayTextColor: '#6A00CD',
+                dayTextColor: '#ffffff',
+                textDisabledColor: '#444',
+                dotColor: '#6A00CD',
+                selectedDotColor: '#ffffff',
+                arrowColor: '#6A00CD',
+                monthTextColor: '#ffffff',
+                textDayFontWeight: '500',
+                textMonthFontWeight: 'bold',
+                textDayHeaderFontWeight: '600',
+              }}
+              maxDate={new Date().toISOString().split('T')[0]}
+              minDate={dateRange.startDate}
+              enableSwipeMonths={true}
+            />
+          )}
 
           {/* Selected Date Posts */}
           {selectedDate && (
@@ -139,19 +154,31 @@ export default function ArchiveModal({ visible, onClose }: ArchiveModalProps) {
                   <Text style={styles.loadingText}>Loading OOTDs...</Text>
                 </View>
               ) : postsForDate && postsForDate.length > 0 ? (
-                <ScrollView style={styles.postsList}>
+                <View style={styles.imagesGrid}>
                   {postsForDate.map((post, index) => (
-                    <View key={post.id} style={styles.postItem}>
-                      {index === 0 && (
-                        <View style={styles.winnerBadge}>
-                          <Ionicons name="trophy" size={16} color="#FFD700" />
-                          <Text style={styles.winnerText}>Winner</Text>
+                    <View key={post.id} style={styles.imageContainer}>
+                      <TouchableOpacity
+                        style={styles.imageTouchable}
+                        onPress={() => {
+                          // Could add full-screen image view here later
+                          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                        }}
+                      >
+                        <Image
+                          source={{ uri: post.photo_url || '' }}
+                          style={styles.postImage}
+                          resizeMode="cover"
+                        />
+                        <View style={styles.imageOverlay}>
+                          <View style={styles.imageInfo}>
+                            <Ionicons name="heart" size={14} color="white" />
+                            <Text style={styles.likeCount}>{post.likes_count || 0}</Text>
+                          </View>
                         </View>
-                      )}
-                      <Post post={post} />
+                      </TouchableOpacity>
                     </View>
                   ))}
-                </ScrollView>
+                </View>
               ) : (
                 <View style={styles.emptyState}>
                   <Ionicons name="shirt-outline" size={60} color="#888" />
@@ -171,6 +198,7 @@ export default function ArchiveModal({ visible, onClose }: ArchiveModalProps) {
               </Text>
             </View>
           )}
+          </ScrollView>
         </View>
       </View>
     </Modal>
@@ -188,8 +216,10 @@ const styles = StyleSheet.create({
     maxHeight: height * 0.85,
     backgroundColor: '#1a1a1a',
     borderRadius: 20,
-    padding: 20,
     overflow: 'hidden',
+  },
+  modalContentContainer: {
+    padding: 20,
   },
   modalHeader: {
     flexDirection: 'row',
@@ -211,7 +241,6 @@ const styles = StyleSheet.create({
     marginTop: 20,
   },
   postsSection: {
-    flex: 1,
     marginTop: 20,
     backgroundColor: 'transparent',
   },
@@ -273,5 +302,49 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '600',
     marginLeft: 12,
+  },
+  imagesGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    paddingVertical: 10,
+    backgroundColor:'transparent',
+  },
+  imageContainer: {
+    width: (width * 0.95 - 60) / 3, // 3 images per row with some padding
+    marginBottom: 15,
+    position: 'relative',
+    backgroundColor:'transparent',
+  },
+  imageTouchable: {
+    position: 'relative',
+    borderRadius: 8,
+    overflow: 'hidden',
+  },
+  postImage: {
+    width: '100%',
+    height: 120,
+    borderRadius: 8,
+  },
+  imageOverlay: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    paddingVertical: 4,
+    paddingHorizontal: 8,
+    backgroundColor:'transparent',
+  },
+  imageInfo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor:'transparent',
+  },
+  likeCount: {
+    color: 'white',
+    fontSize: 12,
+    fontWeight: '600',
+    marginLeft: 4,
+    backgroundColor:'transparent',
   },
 });

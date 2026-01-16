@@ -2234,61 +2234,29 @@ export default function Post() {
                   style={[styles.linkOptionCard, { marginBottom: 20 }]}
                   onPress={() => {
                     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                    // Deselect both weekly theme and snatch circle for regular post
+                    // Select regular post and deselect OOTD
                     setIsWeeklyTheme(false);
                     setIsSnatchCircle(false);
+                    setIsOOTD(false);
                   }}
                   activeOpacity={0.8}
                 >
                   <LinearGradient
-                    colors={!isWeeklyTheme && !isSnatchCircle ? ['rgba(16, 185, 129, 1)', 'rgba(16, 185, 129, 0.8)'] : ['rgba(16, 185, 129, 0.2)', 'rgba(16, 185, 129, 0.1)']}
+                    colors={!isWeeklyTheme && !isSnatchCircle && !isOOTD ? ['rgba(16, 185, 129, 1)', 'rgba(16, 185, 129, 0.8)'] : ['rgba(16, 185, 129, 0.2)', 'rgba(16, 185, 129, 0.1)']}
                     style={[styles.linkOptionGradient, { padding: 20, minHeight: 100 }]}
                   >
                     <View style={[styles.linkOptionIcon, { marginBottom: 12 }]}>
-                      <Ionicons name="globe" size={32} color={!isWeeklyTheme && !isSnatchCircle ? "white" : "#10B981"} />
+                      <Ionicons name="globe" size={32} color={!isWeeklyTheme && !isSnatchCircle && !isOOTD ? "white" : "#10B981"} />
                     </View>
-                    <Text style={[styles.linkOptionTitle, { fontSize: 18, color: !isWeeklyTheme && !isSnatchCircle ? "white" : "#10B981" }]}>Regular Post</Text>
-                    <Text style={[styles.linkOptionSubtitle, { fontSize: 13, color: !isWeeklyTheme && !isSnatchCircle ? "rgba(255,255,255,0.9)" : "rgba(16, 185, 129, 0.8)" }]}>Share with everyone</Text>
-                    {!isWeeklyTheme && !isSnatchCircle && (
+                    <Text style={[styles.linkOptionTitle, { fontSize: 18, color: !isWeeklyTheme && !isSnatchCircle && !isOOTD ? "white" : "#10B981" }]}>Regular Post</Text>
+                    <Text style={[styles.linkOptionSubtitle, { fontSize: 13, color: !isWeeklyTheme && !isSnatchCircle && !isOOTD ? "rgba(255,255,255,0.9)" : "rgba(16, 185, 129, 0.8)" }]}>Share with everyone</Text>
+                    {!isWeeklyTheme && !isSnatchCircle && !isOOTD && (
                       <View style={styles.selectedIndicator}>
                         <Ionicons name="checkmark-circle" size={20} color="white" />
                       </View>
                     )}
                   </LinearGradient>
                 </TouchableOpacity>
-
-                {/* Weekly Theme Option */}
-                {/* <TouchableOpacity
-                  style={[styles.linkOptionCard, { marginBottom: 20 }]}
-                  onPress={() => {
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-                    // If weekly theme is not selected, select it and deselect snatch circle
-                    if (!isWeeklyTheme) {
-                      setIsWeeklyTheme(true);
-                      setIsSnatchCircle(false); // Deselect snatch circle
-                    } else {
-                      // If already selected, deselect it
-                      setIsWeeklyTheme(false);
-                    }
-                  }}
-                  activeOpacity={0.8}
-                >
-                  <LinearGradient
-                    colors={isWeeklyTheme ? ['rgba(87, 185, 255, 1)', 'rgba(87, 185, 255, 0.8)'] : ['rgba(87, 185, 255, 0.2)', 'rgba(87, 185, 255, 0.1)']}
-                    style={[styles.linkOptionGradient, { padding: 20, minHeight: 100 }]}
-                  >
-                    <View style={[styles.linkOptionIcon, { marginBottom: 12 }]}>
-                      <Ionicons name="trophy" size={32} color={isWeeklyTheme ? "white" : "#57B9FF"} />
-                    </View>
-                    <Text style={[styles.linkOptionTitle, { fontSize: 18, color: isWeeklyTheme ? "white" : "#57B9FF" }]}>Outfit Clash</Text>
-                    <Text style={[styles.linkOptionSubtitle, { fontSize: 13, color: isWeeklyTheme ? "rgba(255,255,255,0.9)" : "rgba(87, 185, 255, 0.8)" }]}>Join the weekly Outfit Clash challenge</Text>
-                    {isWeeklyTheme && (
-                      <View style={styles.selectedIndicator}>
-                        <Ionicons name="checkmark-circle" size={20} color="white" />
-                      </View>
-                    )}
-                  </LinearGradient>
-                </TouchableOpacity> */}
 
                 {/* OOTD Option */}
                 <TouchableOpacity
@@ -2304,14 +2272,17 @@ export default function Post() {
                       });
                       return;
                     }
-                    // If OOTD is not selected, select it and deselect others
-                    if (!isOOTD) {
-                      setIsOOTD(true);
+                    // Toggle between OOTD and Regular Post
+                    if (isOOTD) {
+                      // If OOTD is selected, switch to Regular Post
+                      setIsOOTD(false);
                       setIsWeeklyTheme(false);
                       setIsSnatchCircle(false);
                     } else {
-                      // If already selected, deselect it
-                      setIsOOTD(false);
+                      // If OOTD is not selected, select it
+                      setIsOOTD(true);
+                      setIsWeeklyTheme(false);
+                      setIsSnatchCircle(false);
                     }
                   }}
                   activeOpacity={0.8}

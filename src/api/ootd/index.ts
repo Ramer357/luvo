@@ -234,18 +234,19 @@ export const useGetOOTDArchiveDates = (startDate: string, endDate: string) => {
     queryKey: ['ootd', 'archive-dates', startDate, endDate],
     queryFn: async (): Promise<string[]> => {
       const { data, error } = await supabase
-        .from('user_ootd_participation')
-        .select('date')
-        .gte('date', startDate)
-        .lte('date', endDate);
+        .from('posts')
+        .select('created_at')
+        .eq('is_ootd', true)
+        .gte('created_at', startDate + 'T00:00:00.000Z')
+        .lte('created_at', endDate + 'T23:59:59.999Z');
 
       if (error) {
         console.error('Error fetching archive dates:', error.message);
         throw new Error(error.message);
       }
 
-      // Return unique dates
-      const uniqueDates = [...new Set(data?.map(d => d.date) || [])];
+      // Extract unique dates from created_at timestamps
+      const uniqueDates = [...new Set(data?.map(post => post.created_at.split('T')[0]) || [])];
       return uniqueDates;
     },
     enabled: !!startDate && !!endDate,
