@@ -95,7 +95,7 @@ export function extractBrandFromLink(link: string): string {
       'target.com': 'Target',
     };
 
-    for (const [domain, brand] of Object.entries(brandMap)) {
+    for (const [domain, brand] of Object.entries(brandMap || {})) {
       if (hostname.includes(domain)) return brand;
     }
 

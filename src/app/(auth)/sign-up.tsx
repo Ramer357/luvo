@@ -181,7 +181,7 @@ const SignUp = () => {
     }
 
     setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
+    return Object.keys(newErrors || {}).length === 0;
   };
 
   const shakeAnimation = (animValue: Animated.Value) => {

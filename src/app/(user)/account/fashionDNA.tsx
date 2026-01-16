@@ -97,7 +97,7 @@ export default function FashionDNA() {
             });
 
             // Convert to array with percentages
-            const styleArray: StyleData[] = Object.entries(styleCounts)
+            const styleArray: StyleData[] = Object.entries(styleCounts || {})
                 .map(([style, count]) => ({
                     style,
                     count,

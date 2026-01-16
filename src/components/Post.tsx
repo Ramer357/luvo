@@ -372,7 +372,8 @@ const Post = ({ post, avatarSize = 32, usernameFontSize = 22, isSnatchCircle = f
   const memoizedProductLinks = useMemo(() => {
     if (Array.isArray(post.product_link)) return post.product_link;
     try {
-      return JSON.parse(post.product_link || '[]');
+      const parsed = JSON.parse(post.product_link || '[]');
+      return Array.isArray(parsed) ? parsed : [];
     } catch {
       return [];
     }
@@ -381,7 +382,8 @@ const Post = ({ post, avatarSize = 32, usernameFontSize = 22, isSnatchCircle = f
   const memoizedProductImages = useMemo(() => {
     if (Array.isArray(post.product_image)) return post.product_image;
     try {
-      return JSON.parse(post.product_image || '[]');
+      const parsed = JSON.parse(post.product_image || '[]');
+      return Array.isArray(parsed) ? parsed : [];
     } catch {
       return [];
     }
@@ -390,7 +392,8 @@ const Post = ({ post, avatarSize = 32, usernameFontSize = 22, isSnatchCircle = f
   const memoizedProductTitles = useMemo(() => {
     if (Array.isArray(post.product_title)) return post.product_title;
     try {
-      return JSON.parse(post.product_title || '[]');
+      const parsed = JSON.parse(post.product_title || '[]');
+      return Array.isArray(parsed) ? parsed : [];
     } catch {
       return [];
     }
@@ -1162,7 +1165,8 @@ const Post = ({ post, avatarSize = 32, usernameFontSize = 22, isSnatchCircle = f
   const parsedStyles = useMemo(() => {
     if (Array.isArray(post.styles)) return post.styles;
     try {
-      return JSON.parse(post.styles || '[]');
+      const parsed = JSON.parse(post.styles || '[]');
+      return Array.isArray(parsed) ? parsed : [];
     } catch {
       return [];
     }

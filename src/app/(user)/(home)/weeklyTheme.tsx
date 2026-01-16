@@ -156,7 +156,7 @@ export default function WeeklyTheme() {
       }
       userMap[userId].score += post.likes_count ? post.likes_count : 0;
     });
-    return Object.values(userMap)
+    return Object.values(userMap || {})
       .sort((a, b) => b.score - a.score)
       .slice(0, 10); // top 10
   }, [posts]);
