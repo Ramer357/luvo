@@ -1061,7 +1061,6 @@ const Post = ({ post, avatarSize = 32, usernameFontSize = 22, isSnatchCircle = f
             // Don't fail the like action if trending check fails
           }
         }
-        }
 
         // Haptic feedback only when liked
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
