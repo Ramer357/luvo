@@ -160,43 +160,130 @@ export async function sendPushNotification(
 // ======================================
 
 /**
- * Schedule a one-off local notification at the given Date (device local time).
- * Stores the scheduled id and the date (YYYY-MM-DD) in AsyncStorage under 'ootdReminder'.
+ * Schedule OOTD reminders twice daily (morning and evening).
+ * Stores scheduled IDs and date in AsyncStorage under 'ootdReminders'.
  */
-export async function scheduleOOTDReminderFor(triggerDate: Date) {
+export async function scheduleOOTDRemindersForDay() {
   try {
-    const id = await Notifications.scheduleNotificationAsync({
+    const now = new Date();
+    const today = now.toISOString().split('T')[0];
+    const reminderIds: string[] = [];
+
+    // Morning reminder: random time between 8:00-10:00
+    const morningStart = new Date(now);
+    morningStart.setHours(8, 0, 0, 0);
+    const morningEnd = new Date(now);
+    morningEnd.setHours(10, 0, 0, 0);
+
+    let morningTrigger = morningStart;
+    if (now > morningEnd) {
+      // Morning window passed, schedule for next day
+      morningTrigger = new Date(morningStart);
+      morningTrigger.setDate(morningTrigger.getDate() + 1);
+    } else if (now > morningStart) {
+      // In morning window, pick random time after now
+      const minTs = now.getTime() + 60 * 1000; // 1 min from now
+      const maxTs = morningEnd.getTime();
+      morningTrigger = new Date(Math.floor(Math.random() * (maxTs - minTs)) + minTs);
+    } else {
+      // Before morning window, pick random time in window
+      const minTs = morningStart.getTime();
+      const maxTs = morningEnd.getTime();
+      morningTrigger = new Date(Math.floor(Math.random() * (maxTs - minTs)) + minTs);
+    }
+
+    const morningSeconds = Math.max(
+      Math.floor((morningTrigger.getTime() - now.getTime()) / 1000),
+      1
+    );
+
+    const morningId = await Notifications.scheduleNotificationAsync({
       content: {
         title: `Don't forget to post your OOTD!`,
         body: 'Post your outfit of the day to keep the streak alive 🔥',
         data: { type: 'ootd_reminder' },
       },
-      // Expo accepts a Date for trigger on iOS/Android
-      trigger: triggerDate as any,
+      trigger: {
+        type: 'time',
+        seconds: morningSeconds,
+      },
     });
 
-    await AsyncStorage.setItem('ootdReminder', JSON.stringify({ id, date: triggerDate.toISOString().split('T')[0] }));
-    console.log('Scheduled OOTD reminder for', triggerDate.toISOString(), 'id:', id);
-    return id;
+    reminderIds.push(morningId);
+    console.log('📱 Scheduled morning OOTD reminder for', morningTrigger.toISOString(), 'id:', morningId);
+
+    // Evening reminder: random time between 14:00-20:00
+    const eveningStart = new Date(now);
+    eveningStart.setHours(14, 0, 0, 0);
+    const eveningEnd = new Date(now);
+    eveningEnd.setHours(20, 0, 0, 0);
+
+    let eveningTrigger = eveningStart;
+    if (now > eveningEnd) {
+      // Evening window passed, schedule for next day
+      eveningTrigger = new Date(eveningStart);
+      eveningTrigger.setDate(eveningTrigger.getDate() + 1);
+    } else if (now > eveningStart) {
+      // In evening window, pick random time after now
+      const minTs = now.getTime() + 60 * 1000; // 1 min from now
+      const maxTs = eveningEnd.getTime();
+      eveningTrigger = new Date(Math.floor(Math.random() * (maxTs - minTs)) + minTs);
+    } else {
+      // Before evening window, pick random time in window
+      const minTs = eveningStart.getTime();
+      const maxTs = eveningEnd.getTime();
+      eveningTrigger = new Date(Math.floor(Math.random() * (maxTs - minTs)) + minTs);
+    }
+
+    const eveningSeconds = Math.max(
+      Math.floor((eveningTrigger.getTime() - now.getTime()) / 1000),
+      1
+    );
+
+    const eveningId = await Notifications.scheduleNotificationAsync({
+      content: {
+        title: `Don't forget to post your OOTD!`,
+        body: 'Last chance to post today! Post your outfit to keep the streak alive 🔥',
+        data: { type: 'ootd_reminder' },
+      },
+      trigger: {
+        type: 'time',
+        seconds: eveningSeconds,
+      },
+    });
+
+    reminderIds.push(eveningId);
+    console.log('🌅 Scheduled evening OOTD reminder for', eveningTrigger.toISOString(), 'id:', eveningId);
+
+    await AsyncStorage.setItem('ootdReminders', JSON.stringify({ ids: reminderIds, date: today }));
+    return reminderIds;
   } catch (err) {
-    console.error('Failed to schedule OOTD reminder', err);
+    console.error('Failed to schedule OOTD reminders', err);
     throw err;
   }
 }
 
 /**
- * Cancel the scheduled OOTD reminder (if any) and remove stored metadata
+ * Cancel all scheduled OOTD reminders for today
  */
-export async function cancelOOTDReminder() {
+export async function cancelOOTDReminders() {
   try {
-    const stored = await AsyncStorage.getItem('ootdReminder');
+    const stored = await AsyncStorage.getItem('ootdReminders');
     if (!stored) return;
-    const { id } = JSON.parse(stored);
-    if (id) await Notifications.cancelScheduledNotificationAsync(id);
-    await AsyncStorage.removeItem('ootdReminder');
-    console.log('Cancelled OOTD reminder', id);
+    const { ids } = JSON.parse(stored);
+    if (Array.isArray(ids)) {
+      for (const id of ids) {
+        try {
+          await Notifications.cancelScheduledNotificationAsync(id);
+        } catch (e) {
+          /* ignore individual cancellation errors */
+        }
+      }
+      console.log('Cancelled OOTD reminders:', ids);
+    }
+    await AsyncStorage.removeItem('ootdReminders');
   } catch (err) {
-    console.warn('Failed to cancel OOTD reminder', err);
+    console.warn('Failed to cancel OOTD reminders', err);
   }
 }
 

@@ -12,7 +12,7 @@ import { Text, View } from '@/components/Themed';
 import { Redirect, useNavigation } from 'expo-router';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { useAuth } from '@/providers/AuthProvider';
-import React, { useEffect, useRef, useState, useCallback } from 'react';
+import React, { useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import { supabase } from '@/lib/supabase';
 import { Ionicons, MaterialIcons } from '@expo/vector-icons';
 import Post from '@/components/Post';
@@ -25,6 +25,7 @@ import { useGetAllPosts } from '@/api/posts';
 import { FlashList, FlashListRef } from '@shopify/flash-list';
 import { ListRenderItem as ListRenderItemFlashList } from '@shopify/flash-list';
 import useGetCurrentTheme, { useGetWeeklyWinner } from '@/api/current_weekly_theme';
+import { useGetFollowingListById } from '@/api/follows';
 
 type PostType = Tables<'posts'>;
 type ShortProfile = {
@@ -134,6 +135,7 @@ export default function TabOneScreen() {
 
   const { data: currentTheme } = useGetCurrentTheme();
   const { data: weeklyWinner } = useGetWeeklyWinner();
+  const { data: followingList = [] } = useGetFollowingListById(session?.user?.id ?? '');
 
   // ♻️ MEMOIZED CALLBACKS - Prevents recreating functions on every render
   const onRefresh = useCallback(() => {
@@ -177,6 +179,10 @@ export default function TabOneScreen() {
 
   // 🔍 VIEWABILITY STATE - Track which posts are visible for battery optimization
   const [visiblePosts, setVisiblePosts] = useState<Set<any>>(new Set());
+  const visiblePostsRef = useRef<Set<any>>(new Set());
+  useEffect(() => {
+    visiblePostsRef.current = visiblePosts;
+  }, [visiblePosts]);
 
   // 📊 VIEWABILITY CONFIG - Determines when a post is considered "visible"
   const viewabilityConfig = useRef({
@@ -185,8 +191,23 @@ export default function TabOneScreen() {
   }).current;
 
   // 👁️ VIEWABILITY CHANGE HANDLER - Updates which posts should animate
+  const lastViewabilityUpdateRef = useRef(0);
   const onViewableItemsChanged = useRef(({ viewableItems }: any) => {
+    const now = Date.now();
+    // Throttle updates to avoid frequent state churn
+    if (now - lastViewabilityUpdateRef.current < 200) return;
+    lastViewabilityUpdateRef.current = now;
+
     const visibleIds = new Set(viewableItems.map((item: any) => item.key));
+    // Skip state update if the set hasn't changed
+    const current = visiblePostsRef.current;
+    if (visibleIds.size === current.size) {
+      let equal = true;
+      for (const id of visibleIds) {
+        if (!current.has(id)) { equal = false; break; }
+      }
+      if (equal) return;
+    }
     setVisiblePosts(visibleIds);
   }).current;
 
@@ -205,6 +226,51 @@ export default function TabOneScreen() {
 
   // 🔑 KEY EXTRACTOR - Stable reference
   const keyExtractor = useCallback((item: PostWithProfile) => item.id, []);
+
+  // 🧠 FEED RANKING: Compute a personalized score per post
+  const followingSet = useMemo(() => new Set<string>(followingList.map((f: any) => f.following_id)), [followingList]);
+
+  const rankedPosts = useMemo(() => {
+    if (!posts || posts.length === 0) return [] as PostWithProfile[];
+    const now = Date.now();
+
+    const calcScore = (post: PostWithProfile) => {
+      const createdAt = new Date(post.created_at).getTime();
+      const hoursOld = Math.max(0, (now - createdAt) / (1000 * 60 * 60));
+      const recencyDecay = Math.exp(-hoursOld / 24); // decays over 1 day
+
+      const likes = post.likes_count || 0;
+      const likesScore = Math.sqrt(likes + 1); // diminishing returns
+
+      const authorInfluence = post.profiles?.influence_score ?? 0;
+      const influenceScore = Math.log10(authorInfluence + 10); // stable boost
+
+      const isOOTD = !!post.is_ootd;
+      const ootdBoost = isOOTD ? 0.6 : 0;
+
+      let shoppingLinks = 0;
+      try {
+        const arr = Array.isArray(post.product_link)
+          ? (post.product_link as any[])
+          : JSON.parse((post.product_link as any) || '[]');
+        shoppingLinks = Array.isArray(arr) ? Math.min(arr.length, 3) : 0;
+      } catch {
+        shoppingLinks = 0;
+      }
+      const shoppingScore = shoppingLinks * 0.25;
+
+      const followingBoost = followingSet.has(post.user_id ?? '') ? 1.2 : 0;
+
+      // Final score: recency-weighted engagement + contextual boosts
+      const base = (likesScore * 0.8 + influenceScore * 0.6 + shoppingScore);
+      return base * (0.6 + 0.4 * recencyDecay) + ootdBoost + followingBoost;
+    };
+
+    return [...posts]
+      .map(p => ({ p, s: calcScore(p) }))
+      .sort((a, b) => b.s - a.s)
+      .map(({ p }) => p);
+  }, [posts, followingSet]);
 
   // 🏆 FETCH TOP WEEKLY POST - For end of week display
   useEffect(() => {
@@ -359,7 +425,7 @@ export default function TabOneScreen() {
 
           <FlashList
             ref={flatListRef}
-            data={posts}
+            data={rankedPosts}
             renderItem={renderItem}
             keyExtractor={keyExtractor}
 
@@ -377,7 +443,9 @@ export default function TabOneScreen() {
               />
             }
 
-            ListHeaderComponent={() => topWeeklyPost ? (
+            ListHeaderComponent={() => (
+              <View style={{ width: '100%' }}>
+                {topWeeklyPost ? (
               <View style={{ alignItems: 'center', width: '100%', paddingTop: 20, paddingBottom: 20, position: 'relative' }}>
                 {/* Badge overlay (positioned on top of the post) */}
                 <View style={{ position: 'absolute', top: 40, left: 0, right: 0, alignItems: 'center', zIndex: 20, elevation: 6, backgroundColor: 'transparent' }}>
@@ -402,13 +470,15 @@ export default function TabOneScreen() {
                   />
                 </View>
               </View>
-            ) : null}
+                ) : null}
+              </View>
+            )}
 
             maxItemsInRecyclePool={10}
 
           // 🔋 BATTERY OPTIMIZATION - Pause animations on off-screen posts
-          // onViewableItemsChanged={onViewableItemsChanged}
-          // onViewableItemsChanged={onViewableItemsChanged}
+          onViewableItemsChanged={onViewableItemsChanged}
+          viewabilityConfig={viewabilityConfig}
           />
         </View>
 

@@ -168,12 +168,17 @@ export default function ProfilePage() {
   const avgLikes = numberOfPosts > 0 ? totalLikes / numberOfPosts : 0;
 
   // Engagement rate = avgLikes / followers (if any followers)
-  const engagementRate = followersCount > 0 ? avgLikes / followersCount : avgLikes;
+  const engagementRate = followersCount > 0 ? avgLikes / followersCount : avgLikes / 10;
 
-  // Influence score balances reach (followers) with engagement
+  // Improved influence score calculation
+  // Uses total engagement (not just averages) and rewards consistent posting
+  const baseEngagement = Math.sqrt(totalLikes); // Square root to prevent extreme values
+  const postConsistency = Math.log10(numberOfPosts + 1); // Rewards having more posts with diminishing returns
+  const reachFactor = Math.log10(followersCount + 10); // Logarithmic follower impact
+  const engagementBonus = Math.min(engagementRate * 50, 100); // Capped engagement rate bonus
+  
   const influenceScore = Number(
-    ((engagementRate * 0.6 + avgLikes * 0.4) * Math.log10(followersCount + 10))
-      .toFixed(2)
+    ((baseEngagement * postConsistency * reachFactor) + engagementBonus).toFixed(2)
   );
 
   if (!session) {
@@ -579,11 +584,26 @@ export default function ProfilePage() {
         <Stack.Screen
           options={{
             headerShown: true,
-            headerBackVisible: true,
             headerBackButtonDisplayMode: 'minimal',
             headerTitle: 'Profile',
             headerTitleStyle: { fontSize: 20, fontWeight: 'bold' },
             headerStyle: { backgroundColor: "black" },
+            headerLeft: () => (
+              <Pressable 
+                onPress={() => {
+                  Haptic.impactAsync(Haptic.ImpactFeedbackStyle.Light);
+                  // Always try to go back, if can't go back, go to home
+                  if (router.canGoBack()) {
+                    router.back();
+                  } else {
+                    router.replace('/(user)');
+                  }
+                }}
+                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              >
+                <Ionicons name="chevron-back" size={28} color={colors.text} />
+              </Pressable>
+            ),
             headerRight: () => (
               <Pressable onPress={() => {
                 Haptic.impactAsync(Haptic.ImpactFeedbackStyle.Light);

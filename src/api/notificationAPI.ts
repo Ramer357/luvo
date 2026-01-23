@@ -151,6 +151,12 @@ export class NotificationService {
         action_data?: any;
     }) {
         try {
+            // ⚠️ CRITICAL FIX: Validate user_id to prevent crashes
+            if (!notification.user_id || typeof notification.user_id !== 'string') {
+                console.error('❌ Invalid user_id in notification:', notification.user_id);
+                throw new Error('Invalid user_id: must be a non-empty string');
+            }
+
             // Create database notification
             const { data, error } = await supabase
                 .from('notifications')
@@ -161,29 +167,36 @@ export class NotificationService {
             if (error) throw error;
 
             // Get user's push token and send push notification
+            // ⚠️ CRITICAL FIX: Use maybeSingle() instead of single() to avoid crash if user profile doesn't exist
             const { data: userProfile, error: profileError } = await supabase
                 .from('profiles')
                 .select('expo_push_token')
                 .eq('id', notification.user_id)
-                .single();
+                .maybeSingle();
 
             if (!profileError && userProfile?.expo_push_token) {
-                await sendExpoPushNotification(
-                    userProfile.expo_push_token,
-                    notification.title,
-                    notification.message,
-                    {
-                        type: notification.type,
-                        action_data: notification.action_data,
-                        notification_id: data.id,
-                    }
-                );
+                try {
+                    await sendExpoPushNotification(
+                        userProfile.expo_push_token,
+                        notification.title,
+                        notification.message,
+                        {
+                            type: notification.type,
+                            action_data: notification.action_data,
+                            notification_id: data.id,
+                        }
+                    );
+                } catch (pushErr) {
+                    console.warn('⚠️ Push notification failed, but notification was created:', pushErr);
+                }
+            } else if (profileError) {
+                console.warn('⚠️ Warning: Profile not found for user', notification.user_id);
             }
 
-            console.log('✅ Notification created and push sent');
+            console.log('✅ Notification created');
             return data;
         } catch (error) {
-            console.error('Error creating notification:', error);
+            console.error('❌ Error creating notification:', error);
             throw error;
         }
     }

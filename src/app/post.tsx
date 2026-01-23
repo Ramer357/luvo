@@ -1213,9 +1213,12 @@ export default function Post() {
                   if (followersError) {
                     console.warn('Failed to fetch followers for notifications:', followersError);
                   } else if (followers && followers.length > 0) {
-                    for (const f of followers) {
+                    // ⚠️ CRITICAL FIX: Filter out invalid follower IDs to prevent notification crashes
+                    const validFollowers = followers.filter(f => f.follower_id && typeof f.follower_id === 'string' && f.follower_id !== session.user.id);
+                    
+                    for (const f of validFollowers) {
                       const followerId = f.follower_id;
-                      if (!followerId || followerId === session.user.id) continue;
+                      if (!followerId) continue;
 
                       try {
                         await NotificationService.createNotification({
@@ -1227,11 +1230,13 @@ export default function Post() {
                           action_data: { post_id: postData.id, type: 'post' },
                         });
                       } catch (notifErr) {
+                        // ⚠️ Don't crash the whole post if one notification fails
                         console.warn('Failed to create follower notification for', followerId, notifErr);
                       }
                     }
                   }
                 } catch (notifFetchErr) {
+                  // ⚠️ Don't crash the post if follower notification system fails
                   console.error('Error notifying followers about OOTD:', notifFetchErr);
                 }
               }

@@ -548,11 +548,28 @@ const Influence = () => {
         .select('*')
         .not('influence_score', 'is', null)
         .order('influence_score', { ascending: false });
+      
       if (users && users.length > 0) {
-        setUserLeaderboard(users);
-        const userRank = users.findIndex(user => user.id === session?.user.id) + 1;
+        // Filter users to only those with at least 5 posts
+        const usersWithPostCounts = await Promise.all(
+          users.map(async (user) => {
+            const { count } = await supabase
+              .from('posts')
+              .select('id', { count: 'exact', head: true })
+              .eq('user_id', user.id);
+            return { ...user, postCount: count || 0 };
+          })
+        );
+        
+        // Filter to only users with 5+ posts and sort by influence score
+        const qualifiedUsers = usersWithPostCounts
+          .filter(u => (u.postCount || 0) >= 5)
+          .sort((a, b) => (b.influence_score || 0) - (a.influence_score || 0));
+        
+        setUserLeaderboard(qualifiedUsers as any);
+        const userRank = qualifiedUsers.findIndex(user => user.id === session?.user.id) + 1;
         setRank(userRank);
-        setIsTopInfluencer(users[0].id === session?.user.id);
+        setIsTopInfluencer(qualifiedUsers[0]?.id === session?.user.id);
       }
     };
     fetchLeaderboard();

@@ -240,10 +240,16 @@ export default function TabTwoScreen() {
   const avgLikes = numberOfPosts > 0 ? totalLikes / numberOfPosts : 0;
 
   // Engagement rate = avgLikes / followers (if any followers)
-  const engagementRate = followers1 > 0 ? avgLikes / followers1 : avgLikes;
+  const engagementRate = followers1 > 0 ? avgLikes / followers1 : avgLikes / 10;
 
-  // Influence score balances reach (followers) with engagement
-  const influenceScore = ((engagementRate * 0.6 + avgLikes * 0.4) * Math.log10(followers1 + 10));
+  // Improved influence score calculation
+  // Uses total engagement (not just averages) and rewards consistent posting
+  const baseEngagement = Math.sqrt(totalLikes); // Square root to prevent extreme values
+  const postConsistency = Math.log10(numberOfPosts + 1); // Rewards having more posts with diminishing returns
+  const reachFactor = Math.log10(followers1 + 10); // Logarithmic follower impact
+  const engagementBonus = Math.min(engagementRate * 50, 100); // Capped engagement rate bonus
+  
+  const influenceScore = (baseEngagement * postConsistency * reachFactor) + engagementBonus;
 
 
   useEffect(() => {
@@ -615,12 +621,12 @@ export default function TabTwoScreen() {
                   {/* Influence Score */}
                   <View style={styles.scoreContainer}>
                     {has5Posts ? (
-                      <TouchableOpacity style={styles.scoreBadge} onPress={() => router.push('/(user)/account/influence')}>
+                      <View style={styles.scoreBadge}>
                         <Ionicons name="trending-up" size={16} color="#F59E0B" />
                         <Text style={styles.scoreText}>
                           {parseFloat(formatCount(influenceScore)).toFixed(2)} Influence
                         </Text>
-                      </TouchableOpacity>
+                      </View>
                     ) : (
                       <View style={styles.lockedBadge}>
                         <Ionicons name="lock-closed" size={16} color="#888" />

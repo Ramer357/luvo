@@ -4,7 +4,7 @@ import EditScreenInfo from '@/components/EditScreenInfo';
 import { Text, View } from '@/components/Themed';
 import UserComponent from '@/components/UserComponent';
 import { useGetUsers } from '@/api/profiles';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useMemo, useCallback } from 'react';
 import { useAuth } from '@/providers/AuthProvider';
 import { useTheme } from '@react-navigation/native';
 import { AntDesign, FontAwesome, Ionicons } from '@expo/vector-icons';
@@ -47,6 +47,7 @@ export default function FriendList() {
   const { data: users, error } = useGetUsers();
 
   const [localFollowing, setLocalFollowing] = useState<string[]>([]);
+  const [usersWithPostCounts, setUsersWithPostCounts] = useState<any[]>([]);
 
   const followButtonAnim = useRef(new Animated.Value(1)).current;
   const [initialFollowingIds, setInitialFollowingIds] = useState<string[]>([]);
@@ -241,44 +242,72 @@ export default function FriendList() {
 
   const { data: postsQuery } = useGetAllPosts();
 
-  // Update your existing useEffect for posts
+  // Memoize transformed posts to avoid recalculating on every render
+  const transformedPosts = useMemo(() => {
+    if (!postsQuery) return [];
+    
+    return postsQuery.map((post: PostWithProfile) => ({
+      ...post,
+      profiles: {
+        id: post.profiles?.id ?? '',
+        avatar_url: post.profiles?.avatar_url ?? null,
+        username: post.profiles?.username ?? '',
+        influence_score: post.profiles?.influence_score ?? null,
+      },
+    }));
+  }, [postsQuery]);
+
+  // Update posts state only when transformedPosts actually changes
   useEffect(() => {
-    if (postsQuery) {
-      const transformedPosts = postsQuery.map((post: PostWithProfile) => ({
-        ...post,
-        profiles: {
-          id: post.profiles?.id ?? '',
-          avatar_url: post.profiles?.avatar_url ?? null,
-          username: post.profiles?.username ?? '',
-          influence_score: post.profiles?.influence_score ?? null,
-        },
-      }));
+    setPosts(transformedPosts);
+  }, [transformedPosts]);
 
-      setPosts(transformedPosts);
-
-      // Generate recommendations if fashion DNA is available
-      if (fashionDNA && activeTab === 'explore') {
-        setLoadingRecommendations(true);
+  // Generate recommendations only when needed (not on every tab switch)
+  useEffect(() => {
+    if (fashionDNA && activeTab === 'explore' && transformedPosts.length > 0) {
+      setLoadingRecommendations(true);
+      // Use requestAnimationFrame to avoid blocking the UI
+      requestAnimationFrame(() => {
         const recommendations = generateOutfitRecommendations(fashionDNA, transformedPosts);
         setRecommendedPosts(recommendations);
         setLoadingRecommendations(false);
-      }
-    } else {
-      setPosts([]);
-      setRecommendedPosts([]);
+      });
     }
-  }, [postsQuery, fashionDNA, activeTab]);
+  }, [fashionDNA, activeTab, transformedPosts]);
 
-  // useEffect for trending posts
+  // Calculate trending posts only when on trending tab
   useEffect(() => {
-    if (postsQuery && activeTab === 'trending') {
+    if (activeTab === 'trending' && transformedPosts.length > 0) {
       setLoadingTrending(true);
-      const trending = calculateTrendingPosts(posts, trendingTimeframe);
-      setTrendingPosts(trending);
-      setLoadingTrending(false);
+      // Use requestAnimationFrame to avoid blocking the UI
+      requestAnimationFrame(() => {
+        const trending = calculateTrendingPosts(transformedPosts, trendingTimeframe);
+        setTrendingPosts(trending);
+        setLoadingTrending(false);
+      });
     }
-  }, [postsQuery, activeTab, trendingTimeframe, posts]);
+  }, [activeTab, trendingTimeframe, transformedPosts]);
 
+  // Fetch post counts for all users to filter those with 5+ posts
+  useEffect(() => {
+    const fetchUserPostCounts = async () => {
+      if (!users || users.length === 0) return;
+      
+      const usersWithCounts = await Promise.all(
+        users.map(async (user) => {
+          const { count } = await supabase
+            .from('posts')
+            .select('id', { count: 'exact', head: true })
+            .eq('user_id', user.id);
+          return { ...user, postCount: count || 0 };
+        })
+      );
+      
+      setUsersWithPostCounts(usersWithCounts);
+    };
+
+    fetchUserPostCounts();
+  }, [users]);
 
   useEffect(() => {
     const handler = setTimeout(() => {
@@ -294,12 +323,44 @@ export default function FriendList() {
     }
   }, [myFollowingIds]);
 
-  const recommendedUsers = filteredUsers
-    .filter(u =>
-      //u.influence_score && u.influence_score > 10 &&
-      !initialFollowingIds.includes(u.id)
-    )
-    .slice(0, 50);
+  // Memoize recommended users to avoid recalculation on every render
+  const recommendedUsers = useMemo(() => {
+    return filteredUsers
+      .filter(u =>
+        //u.influence_score && u.influence_score > 10 &&
+        !initialFollowingIds.includes(u.id)
+      )
+      .slice(0, 50);
+  }, [filteredUsers, initialFollowingIds]);
+
+  // Memoize top influencers list to avoid expensive sorting on every render
+  const topInfluencers = useMemo(() => {
+    return usersWithPostCounts
+      .filter(u => u.id !== session?.user.id) // Exclude current user
+      .filter(u => (u.postCount || 0) >= 5) // Only users with 5+ posts
+      .filter(u => u.influence_score && u.influence_score > 0) // Only users with influence scores
+      .sort((a, b) => (b.influence_score || 0) - (a.influence_score || 0)) // Sort by influence score descending
+      .slice(0, 20); // Limit to top 20 influencers
+  }, [usersWithPostCounts, session?.user.id]);
+
+  // Memoize hot styles from trending posts to avoid recalculation
+  const hotStyles = useMemo(() => {
+    const uniqueStyles = Array.from(
+      new Set(
+        trendingPosts
+          .flatMap(p => parsePostStyles(p.styles) || [])
+          .filter(Boolean)
+      )
+    ).slice(0, 8);
+
+    return uniqueStyles.map((style) => ({
+      style,
+      count: trendingPosts.filter(p => p.styles?.includes(style)).length,
+      category: styleCategories.find(cat =>
+        cat.style.toLowerCase() === style.toLowerCase()
+      )
+    }));
+  }, [trendingPosts]);
 
   return (
     <View style={{ ...styles.container, backgroundColor: 'black', paddingBottom: 24 }}>
@@ -407,7 +468,9 @@ export default function FriendList() {
                       activeTab === label.toLowerCase() && styles.activeTabButton
                     ]}
                     onPress={() => {
-                      setActiveTab(label.toLowerCase() as 'explore' | 'tags' | 'trending' | 'star-fits');
+                      const newTab = label.toLowerCase() as 'explore' | 'tags' | 'trending' | 'star-fits';
+                      // Update tab immediately for instant UI feedback
+                      setActiveTab(newTab);
                     }}
                   >
                     {activeTab === label.toLowerCase() && (
@@ -506,11 +569,7 @@ export default function FriendList() {
                       🌟 Top Influencers
                     </Text>
                     <FlatList
-                      data={filteredUsers
-                        .filter(u => u.influence_score && u.influence_score > 0) // Only users with influence scores
-                        .sort((a, b) => (b.influence_score || 0) - (a.influence_score || 0)) // Sort by influence score descending
-                        .slice(0, 20) // Limit to top 20 influencers
-                      }
+                      data={topInfluencers}
                       keyExtractor={item => item.id}
                       horizontal
                       showsHorizontalScrollIndicator={false}
@@ -625,16 +684,18 @@ export default function FriendList() {
                               @{item.username}
                             </Text>
 
-                            {/* Influence Score */}
-                            <Text style={{
-                              color: isTopThree ? '#FFD700' : 'rgba(255, 255, 255, 0.7)',
-                              fontSize: 11,
-                              textAlign: 'center',
-                              fontWeight: '600',
-                              marginTop: 2
-                            }}>
-                              ⚡ {parseFloat(formatCount(item.influence_score ?? 0)).toFixed(2)}
-                            </Text>
+                            {/* Influence Score - Only show if they have their own post count available and >= 5 posts */}
+                            {item.influence_score !== null && item.influence_score > 0 && (
+                              <Text style={{
+                                color: isTopThree ? '#FFD700' : 'rgba(255, 255, 255, 0.7)',
+                                fontSize: 11,
+                                textAlign: 'center',
+                                fontWeight: '600',
+                                marginTop: 2
+                              }}>
+                                ⚡ {parseFloat(formatCount(item.influence_score ?? 0)).toFixed(2)}
+                              </Text>
+                            )}
 
                             {/* Follow Button */}
                             <Pressable
@@ -856,24 +917,13 @@ export default function FriendList() {
                   </Text>
 
                   <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                    {Array.from(
-                      new Set(
-                        trendingPosts
-                          .flatMap(p => parsePostStyles(p.styles) || [])
-                          .filter(Boolean)
-                      )
-                    ).slice(0, 8).map((style) => {
-                      const styleCount = trendingPosts.filter(p => p.styles?.includes(style)).length;
-                      const matchingCategory = styleCategories.find(cat =>
-                        cat.style.toLowerCase() === style.toLowerCase()
-                      );
-
+                    {hotStyles.map(({ style, count, category }) => {
                       return (
                         <Pressable
                           key={style}
                           style={[
                             styles.hotStyleCard,
-                            { borderColor: matchingCategory?.color || '#8900b9' }
+                            { borderColor: category?.color || '#8900b9' }
                           ]}
                           onPress={() => {
                             setActiveTab('tags');
@@ -882,16 +932,16 @@ export default function FriendList() {
                         >
                           <LinearGradient
                             colors={[
-                              matchingCategory?.color || '#8900b9',
-                              `${matchingCategory?.color || '#8900b9'}60`
+                              category?.color || '#8900b9',
+                              `${category?.color || '#8900b9'}60`
                             ]}
                             style={styles.hotStyleGradient}
                           >
                             <Text style={styles.hotStyleEmoji}>
-                              {matchingCategory?.emoji || '🔥'}
+                              {category?.emoji || '🔥'}
                             </Text>
                             <Text style={styles.hotStyleName}>{style}</Text>
-                            <Text style={styles.hotStyleCount}>{styleCount}</Text>
+                            <Text style={styles.hotStyleCount}>{count}</Text>
                           </LinearGradient>
                         </Pressable>
                       );

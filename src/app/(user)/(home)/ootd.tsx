@@ -2,7 +2,8 @@ import { ActivityIndicator, StyleSheet, Dimensions, ScrollView, RefreshControl, 
 import { Text, View } from '@/components/Themed';
 import { useAuth } from '@/providers/AuthProvider';
 import Toast from 'react-native-toast-message';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
+import { useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { BlurView } from 'expo-blur';
 import Post from '@/components/Post';
@@ -26,9 +27,9 @@ export default function OOTDScreen() {
 
   // Data fetching
   const { data: todaysPosts, isLoading, refetch } = useGetTodayOOTDPosts();
-  const { data: hasPosted } = useCheckUserPostedOOTDToday();
-  const { data: userStreak } = useGetUserStreak();
-  const { data: leaderboard } = useGetDailyLeaderboard();
+  const { data: hasPosted, refetch: refetchHasPosted } = useCheckUserPostedOOTDToday();
+  const { data: userStreak, refetch: refetchStreak } = useGetUserStreak();
+  const { data: leaderboard, refetch: refetchLeaderboard } = useGetDailyLeaderboard();
 
   // Local state
   const [refreshing, setRefreshing] = useState(false);
@@ -39,10 +40,24 @@ export default function OOTDScreen() {
   const winnerPost = todaysPosts?.[0];
   const otherPosts = todaysPosts?.slice(0) || [];
 
+  // Refetch data when screen is focused (e.g., after posting OOTD)
+  useFocusEffect(
+    useCallback(() => {
+      refetchHasPosted();
+      refetch();
+      refetchStreak();
+    }, [refetchHasPosted, refetch, refetchStreak])
+  );
+
   // Handle pull-to-refresh
   const onRefresh = async () => {
     setRefreshing(true);
-    await refetch();
+    await Promise.all([
+      refetch(),
+      refetchHasPosted(),
+      refetchStreak(),
+      refetchLeaderboard()
+    ]);
     setRefreshing(false);
   };
 

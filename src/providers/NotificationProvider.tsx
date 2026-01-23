@@ -1,5 +1,5 @@
 import { PropsWithChildren, useEffect, useRef, useState } from "react";
-import { likesNotifications, registerForPushNotificationsAsync, scheduleOOTDReminderFor, cancelOOTDReminder } from "@/lib/notifications";
+import { likesNotifications, registerForPushNotificationsAsync, scheduleOOTDRemindersForDay, cancelOOTDReminders } from "@/lib/notifications";
 import { ExpoPushToken } from "expo-notifications";
 import * as Notifications from "expo-notifications";
 import { supabase } from "@/lib/supabase";
@@ -171,69 +171,37 @@ const NotificationProvider = ({ children }: PropsWithChildren) => {
             try {
                 const today = new Date().toISOString().split('T')[0];
 
-                const stored = await AsyncStorage.getItem('ootdReminder');
+                const stored = await AsyncStorage.getItem('ootdReminders');
                 if (stored) {
                     const parsed = JSON.parse(stored);
 
-                    // If reminder exists for today
+                    // If reminders exist for today
                     if (parsed.date === today) {
                         if (hasPostedOOTD) {
-                            await cancelOOTDReminder();
+                            await cancelOOTDReminders();
                         }
-                        return;
+                        return; // Already scheduled today, don't schedule again
                     } else {
-                        // Old reminder - cleanup
+                        // Old reminders - cleanup
                         try {
-                            if (parsed.id) await Notifications.cancelScheduledNotificationAsync(parsed.id);
+                            if (Array.isArray(parsed.ids)) {
+                                for (const id of parsed.ids) {
+                                    await Notifications.cancelScheduledNotificationAsync(id);
+                                }
+                            }
                         } catch (e) {
                             /* ignore */
                         }
-                        await AsyncStorage.removeItem('ootdReminder');
+                        await AsyncStorage.removeItem('ootdReminders');
                     }
                 }
 
-                // If user hasn't posted today, schedule a one-off reminder at a randomized time between 14:00 and 20:00 (local)
+                // If user hasn't posted today, schedule reminders twice daily
                 if (!hasPostedOOTD) {
-                    const now = new Date();
-
-                    // Helper: pick a random Date between 14:00 and 20:00 for a given base day
-                    const pickRandomBetween14and20 = (baseDay: Date) => {
-                        const start = new Date(baseDay);
-                        start.setHours(14, 0, 0, 0);
-                        const end = new Date(baseDay);
-                        end.setHours(20, 0, 0, 0);
-
-                        // If base day is today and we're already in the window, ensure we pick a time after now+1min
-                        const minAllowed = baseDay.toDateString() === new Date().toDateString() && now > start && now < end
-                            ? new Date(now.getTime() + 60 * 1000)
-                            : start;
-
-                        const minTs = minAllowed.getTime();
-                        const maxTs = end.getTime();
-
-                        if (minTs >= maxTs) {
-                            // fallback: pick start of next day window
-                            const next = new Date(baseDay);
-                            next.setDate(next.getDate() + 1);
-                            next.setHours(14, 0, 0, 0);
-                            return next;
-                        }
-
-                        const randTs = Math.floor(Math.random() * (maxTs - minTs)) + minTs;
-                        return new Date(randTs);
-                    };
-
-                    // If it's already past today's window, schedule for tomorrow
-                    const endToday = new Date(now);
-                    endToday.setHours(20, 0, 0, 0);
-
-                    const targetDay = now > endToday ? new Date(now.getTime() + 24 * 60 * 60 * 1000) : now;
-                    const trigger = pickRandomBetween14and20(targetDay);
-
-                    await scheduleOOTDReminderFor(trigger);
+                    await scheduleOOTDRemindersForDay();
                 }
             } catch (e) {
-                console.error('Error ensuring OOTD reminder', e);
+                console.error('Error ensuring OOTD reminders', e);
             }
         })();
 
