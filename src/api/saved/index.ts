@@ -3,6 +3,7 @@ import React, { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/providers/AuthProvider'
+import { NotificationHelpers } from '@/api/notificationAPI'
 
 export default function useSavePost() {
     const {session} = useAuth();
@@ -17,6 +18,21 @@ export default function useSavePost() {
                 post_id
             });
         if(error) throw new Error(error.message);
+
+        // Get post owner and send notification
+        const { data: post } = await supabase
+            .from('posts')
+            .select('user_id')
+            .eq('id', post_id)
+            .single();
+
+        if (post?.user_id && session?.user.id) {
+            await NotificationHelpers.createPostSavedNotification(
+                post.user_id,
+                session.user.id,
+                post_id
+            );
+        }
 
         return data;
     },

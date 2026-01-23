@@ -27,6 +27,7 @@ import { cancelOOTDReminder } from '@/lib/notifications';
 import { PanResponder } from 'react-native';
 import * as ImageManipulator from 'expo-image-manipulator';
 import { cancelAnimation } from 'react-native-reanimated';
+import { notifyFriendsOfActivity, checkUserMilestones } from '@/utils/notificationScheduler';
 
 
 const { width, height } = Dimensions.get('window');
@@ -1184,6 +1185,9 @@ export default function Post() {
             });
             console.log('Successfully created OOTD participation record');
 
+            // Notify friends about OOTD activity
+            await notifyFriendsOfActivity(session.user.id, 'ootd', postData.id);
+
             // Also mark the user's profile as having posted today (ootd = true)
             try {
               const { error: profileUpdateError } = await supabase
@@ -1201,44 +1205,6 @@ export default function Post() {
                 } catch (e) {
                   console.warn('Failed to cancel local OOTD reminder:', e);
                 }
-
-                // Notify followers that this user posted an OOTD
-                try {
-                  const { data: followers, error: followersError } = await supabase
-                    .from('follows')
-                    .select('follower_id')
-                    .eq('following_id', session.user.id)
-                    .limit(1000);
-
-                  if (followersError) {
-                    console.warn('Failed to fetch followers for notifications:', followersError);
-                  } else if (followers && followers.length > 0) {
-                    // ⚠️ CRITICAL FIX: Filter out invalid follower IDs to prevent notification crashes
-                    const validFollowers = followers.filter(f => f.follower_id && typeof f.follower_id === 'string' && f.follower_id !== session.user.id);
-                    
-                    for (const f of validFollowers) {
-                      const followerId = f.follower_id;
-                      if (!followerId) continue;
-
-                      try {
-                        await NotificationService.createNotification({
-                          user_id: followerId,
-                          sender_id: session.user.id,
-                          type: 'outfit_shared',
-                          title: `${profile?.username || 'Someone'} posted an OOTD`,
-                          message: `${profile?.username || 'Someone'} just shared their outfit of the day`,
-                          action_data: { post_id: postData.id, type: 'post' },
-                        });
-                      } catch (notifErr) {
-                        // ⚠️ Don't crash the whole post if one notification fails
-                        console.warn('Failed to create follower notification for', followerId, notifErr);
-                      }
-                    }
-                  }
-                } catch (notifFetchErr) {
-                  // ⚠️ Don't crash the post if follower notification system fails
-                  console.error('Error notifying followers about OOTD:', notifFetchErr);
-                }
               }
             } catch (profileErr) {
               console.warn('Error updating profile.ootd:', profileErr);
@@ -1247,6 +1213,21 @@ export default function Post() {
             console.error('Failed to create OOTD participation:', ootdError);
             // Don't fail the post if OOTD participation fails
           }
+        }
+
+        // **NEW: Check for milestone achievements**
+        try {
+          // Get user's total posts count
+          const { count: postsCount } = await supabase
+            .from('posts')
+            .select('*', { count: 'exact', head: true })
+            .eq('user_id', session.user.id);
+
+          if (postsCount) {
+            await checkUserMilestones(session.user.id, 'posts', postsCount);
+          }
+        } catch (milestoneError) {
+          console.warn('Failed to check milestone achievements:', milestoneError);
         }
 
         queryClient.invalidateQueries({ queryKey: ['posts'] });

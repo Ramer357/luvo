@@ -12,6 +12,10 @@ export let notifications = true;
 export let likesNotifications = true;
 export let commentsNotifications = true;
 export let followsNotifications = true;
+export let ootdNotifications = true;
+export let milestoneNotifications = true;
+export let friendActivityNotifications = true;
+export let trendingNotifications = true;
 
 /**
  * Updates in-memory preferences
@@ -21,6 +25,10 @@ export const setNotificationSettings = (settings: {
   likesNotifications?: boolean;
   commentsNotifications?: boolean;
   followsNotifications?: boolean;
+  ootdNotifications?: boolean;
+  milestoneNotifications?: boolean;
+  friendActivityNotifications?: boolean;
+  trendingNotifications?: boolean;
 }) => {
   if (settings.notifications !== undefined)
     notifications = settings.notifications;
@@ -30,6 +38,14 @@ export const setNotificationSettings = (settings: {
     commentsNotifications = settings.commentsNotifications;
   if (settings.followsNotifications !== undefined)
     followsNotifications = settings.followsNotifications;
+  if (settings.ootdNotifications !== undefined)
+    ootdNotifications = settings.ootdNotifications;
+  if (settings.milestoneNotifications !== undefined)
+    milestoneNotifications = settings.milestoneNotifications;
+  if (settings.friendActivityNotifications !== undefined)
+    friendActivityNotifications = settings.friendActivityNotifications;
+  if (settings.trendingNotifications !== undefined)
+    trendingNotifications = settings.trendingNotifications;
 };
 
 /**
@@ -40,6 +56,10 @@ export async function saveNotificationSettings(settings: {
   likesNotifications: boolean;
   commentsNotifications: boolean;
   followsNotifications: boolean;
+  ootdNotifications?: boolean;
+  milestoneNotifications?: boolean;
+  friendActivityNotifications?: boolean;
+  trendingNotifications?: boolean;
 }) {
   try {
     // ✅ Save locally so they persist between sessions

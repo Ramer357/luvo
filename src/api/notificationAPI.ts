@@ -4,7 +4,9 @@ export interface Notification {
     id: string;
     user_id: string;
     sender_id?: string;
-    type: 'like' | 'comment' | 'follow' | 'friend_request' | 'outfit_shared' | 'system' | 'reaction'; // Add 'reaction'
+    type: 'like' | 'comment' | 'follow' | 'friend_request' | 'outfit_shared' | 'system' | 'reaction' | 
+          'ootd_streak_reminder' | 'ootd_winner' | 'ootd_leaderboard' | 
+          'trending_post' | 'milestone' | 'friend_activity' | 'post_saved' | 'fashion_match';
     title: string;
     message: string;
     is_read: boolean;
@@ -546,5 +548,162 @@ export const NotificationHelpers = {
             console.error('Error fetching unread count:', error);
             return 0;
         }
-    }
+    },
+
+    // 🔥 NEW: OOTD Streak Reminder - Remind users to post OOTD
+    createOOTDStreakReminder: async (userId: string, currentStreak: number) => {
+        try {
+            return NotificationService.createNotification({
+                user_id: userId,
+                type: 'ootd_streak_reminder',
+                title: `Don't break your ${currentStreak}-day streak! 🔥`,
+                message: `You haven't posted your OOTD today. Keep your streak alive!`,
+                action_data: { type: 'ootd', streak: currentStreak }
+            });
+        } catch (error) {
+            console.error('Error creating OOTD streak reminder:', error);
+        }
+    },
+
+    // 🏆 NEW: OOTD Winner Notification
+    createOOTDWinnerNotification: async (winnerId: string, totalLikes: number, date: string) => {
+        try {
+            return NotificationService.createNotification({
+                user_id: winnerId,
+                type: 'ootd_winner',
+                title: '🏆 You won OOTD!',
+                message: `Congratulations! Your outfit got ${totalLikes} likes and won today's OOTD challenge!`,
+                action_data: { type: 'ootd_winner', date, total_likes: totalLikes }
+            });
+        } catch (error) {
+            console.error('Error creating OOTD winner notification:', error);
+        }
+    },
+
+    // 📊 NEW: OOTD Leaderboard Position
+    createOOTDLeaderboardNotification: async (userId: string, position: number, totalLikes: number) => {
+        try {
+            const medal = position === 1 ? '🥇' : position === 2 ? '🥈' : position === 3 ? '🥉' : '🏅';
+            return NotificationService.createNotification({
+                user_id: userId,
+                type: 'ootd_leaderboard',
+                title: `${medal} You're #${position} in today's OOTD!`,
+                message: `Your outfit is trending with ${totalLikes} likes. Keep it up!`,
+                action_data: { type: 'ootd_leaderboard', position, total_likes: totalLikes }
+            });
+        } catch (error) {
+            console.error('Error creating OOTD leaderboard notification:', error);
+        }
+    },
+
+    //  NEW: Trending Post Notification
+    createTrendingPostNotification: async (userId: string, postId: string, likesCount: number) => {
+        try {
+            return NotificationService.createNotification({
+                user_id: userId,
+                type: 'trending_post',
+                title: '🚀 Your post is trending!',
+                message: `Your post just hit ${likesCount} likes and is going viral!`,
+                action_data: { type: 'post', post_id: postId, likes_count: likesCount }
+            });
+        } catch (error) {
+            console.error('Error creating trending post notification:', error);
+        }
+    },
+
+    // 🎉 NEW: Milestone Celebration
+    createMilestoneNotification: async (userId: string, milestoneType: 'followers' | 'likes' | 'posts', count: number) => {
+        try {
+            const milestoneEmojis = {
+                followers: '👥',
+                likes: '❤️',
+                posts: '📸'
+            };
+            const milestoneText = {
+                followers: 'followers',
+                likes: 'total likes',
+                posts: 'posts shared'
+            };
+            
+            return NotificationService.createNotification({
+                user_id: userId,
+                type: 'milestone',
+                title: `${milestoneEmojis[milestoneType]} ${count} ${milestoneText[milestoneType]}!`,
+                message: `Congratulations on reaching ${count} ${milestoneText[milestoneType]}! Keep shining! ✨`,
+                action_data: { type: 'milestone', milestone_type: milestoneType, count }
+            });
+        } catch (error) {
+            console.error('Error creating milestone notification:', error);
+        }
+    },
+
+    // 👯 NEW: Friend Activity Notification
+    createFriendActivityNotification: async (userId: string, friendId: string, activityType: 'ootd', postId?: string) => {
+        try {
+            const { data: friend } = await supabase
+                .from('profiles')
+                .select('username')
+                .eq('id', friendId)
+                .single();
+
+            return NotificationService.createNotification({
+                user_id: userId,
+                sender_id: friendId,
+                type: 'friend_activity',
+                title: `📸 ${friend?.username || 'Your friend'} posted their OOTD`,
+                message: `Check out what ${friend?.username || 'they'} posted!`,
+                action_data: { type: activityType, post_id: postId, friend_id: friendId }
+            });
+        } catch (error) {
+            console.error('Error creating friend activity notification:', error);
+        }
+    },
+
+    //  NEW: Post Saved Notification
+    createPostSavedNotification: async (postOwnerId: string, saverId: string, postId: string) => {
+        try {
+            if (postOwnerId === saverId) {
+                return; // Don't notify yourself
+            }
+
+            const { data: saver } = await supabase
+                .from('profiles')
+                .select('username')
+                .eq('id', saverId)
+                .single();
+
+            return NotificationService.createNotification({
+                user_id: postOwnerId,
+                sender_id: saverId,
+                type: 'post_saved',
+                title: '💾 Someone saved your post!',
+                message: `${saver?.username || 'Someone'} saved your post to their collection`,
+                action_data: { post_id: postId, type: 'post' }
+            });
+        } catch (error) {
+            console.error('Error creating post saved notification:', error);
+        }
+    },
+
+    // ✨ NEW: Fashion DNA Match Notification
+    createFashionMatchNotification: async (userId: string, matchUserId: string, compatibility: number) => {
+        try {
+            const { data: matchUser } = await supabase
+                .from('profiles')
+                .select('username')
+                .eq('id', matchUserId)
+                .single();
+
+            return NotificationService.createNotification({
+                user_id: userId,
+                sender_id: matchUserId,
+                type: 'fashion_match',
+                title: '✨ Fashion DNA Match!',
+                message: `${matchUser?.username || 'Someone'} with ${compatibility}% style compatibility started following you!`,
+                action_data: { type: 'profile', user_id: matchUserId, compatibility }
+            });
+        } catch (error) {
+            console.error('Error creating fashion match notification:', error);
+        }
+    },
 };
