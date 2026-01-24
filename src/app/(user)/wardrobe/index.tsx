@@ -860,6 +860,7 @@ export default function Wardrobe() {
       {/* Section Content */}
       {selectedSection === 'saved' ? (
         <FlatList
+          style={{ alignSelf: 'center', width: '100%' }}
           data={
             Array.isArray(posts)
               ? posts.filter((item) => {
@@ -876,6 +877,7 @@ export default function Wardrobe() {
           numColumns={1}
           keyExtractor={(item) => item.id}
           contentContainerStyle={{
+            alignItems: 'center',
             paddingBottom: 120,
             paddingTop: 20, // Add top padding
           }}
@@ -906,10 +908,12 @@ export default function Wardrobe() {
 
             return (
               <View style={[styles.savedPostCard, {
-                width: width * 0.95, 
-                marginBottom: 0, 
-                minHeight: 600, 
-                alignSelf: 'center' 
+                width: width * 0.95,
+                marginBottom: 0,
+                minHeight: 600,
+                alignSelf: 'center',
+                justifyContent: 'center',
+                alignItems: 'center'
               }]}>
                 <Post
                   post={{ ...post, profiles: item.posts?.profiles }}

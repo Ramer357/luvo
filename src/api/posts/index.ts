@@ -24,6 +24,7 @@ export const useGetAllPosts = () => {
       let { data: posts, error } = await supabase
         .from('posts')
         .select('*, profiles(username, avatar_url, id, influence_score)')
+        .neq('is_ootd', true)
         .order('created_at', { ascending: false });
 
       if (error) throw new Error(error.message);
@@ -62,6 +63,12 @@ export const useGetAllPosts = () => {
 
       // 3️⃣ Filter out posts the user shouldn't see
       const visiblePosts = posts.filter(post => {
+        // ⚠️ CRITICAL FIX: Skip posts with missing profile data to prevent crashes when rendering
+        if (!post.profiles) {
+          console.warn('⚠️ Post missing profile data, filtering out:', post.id);
+          return false;
+        }
+
         // Hide posts from blocked users (two-way)
         if (blockedUserIds.has(post.user_id ?? '')) return false;
       });

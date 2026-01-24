@@ -76,11 +76,11 @@ export default function ThemeVotesAdmin() {
       votersByTheme[themeId].push(vote);
     });
 
-    const totalVotes = Object.values(voteCounts).reduce((sum, count) => sum + count, 0);
+    const totalVotes = Object.values(voteCounts || {}).reduce((sum, count) => sum + count, 0);
     const totalVoters = votesQuery.reduce((sum, vote) => {
       return sum + (vote.vote_count || 1);
     }, 0)
-    const sortedThemes = Object.entries(voteCounts)
+    const sortedThemes = Object.entries(voteCounts || {})
       .sort(([,a], [,b]) => b - a)
       .map(([themeId, count], index) => ({
         themeId,

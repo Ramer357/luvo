@@ -327,7 +327,7 @@ export const generateFashionDNAForUser = async (userId: string) => {
     console.log('📈 Style counts:', styleCounts);
 
     // Convert to array with percentages
-    const styleArray: StyleData[] = Object.entries(styleCounts)
+    const styleArray: StyleData[] = Object.entries(styleCounts || {})
       .map(([style, count]) => ({
         style,
         count,

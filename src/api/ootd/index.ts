@@ -31,8 +31,8 @@ type OOTDDailyWinner = {
   date: string;
   winning_post_id: string;
   winner_user_id: string;
-  total_likes: number;
-  created_at: string;
+  total_likes: number | null;
+  created_at: string | null;
 };
 
 // ============================================
@@ -151,7 +151,14 @@ export const useGetUserStreak = () => {
         throw error;
       }
 
-      return data || {
+      let streakData: UserOOTDStreak = data ? {
+        user_id: data.user_id,
+        current_streak: data.current_streak ?? 0,
+        longest_streak: data.longest_streak ?? 0,
+        last_post_date: data.last_post_date,
+        total_ootd_posts: data.total_ootd_posts ?? 0,
+        updated_at: data.updated_at ?? new Date().toISOString(),
+      } : {
         user_id: userId,
         current_streak: 0,
         longest_streak: 0,
@@ -159,6 +166,24 @@ export const useGetUserStreak = () => {
         total_ootd_posts: 0,
         updated_at: new Date().toISOString(),
       };
+
+      // Check if streak should be reset due to inactivity
+      if (streakData.last_post_date) {
+        const lastPostDate = new Date(streakData.last_post_date);
+        const today = new Date();
+        today.setUTCHours(0, 0, 0, 0);
+        lastPostDate.setUTCHours(0, 0, 0, 0);
+
+        const daysSinceLastPost = Math.floor((today.getTime() - lastPostDate.getTime()) / (1000 * 60 * 60 * 24));
+
+        // If more than 1 day has passed, streak is broken
+        if (daysSinceLastPost > 1) {
+          console.log(`⚠️  Streak broken: ${daysSinceLastPost} days since last post`);
+          streakData.current_streak = 0;
+        }
+      }
+
+      return streakData;
     },
     enabled: !!userId,
     staleTime: 1000 * 60 * 5, // 5 minutes
@@ -234,18 +259,19 @@ export const useGetOOTDArchiveDates = (startDate: string, endDate: string) => {
     queryKey: ['ootd', 'archive-dates', startDate, endDate],
     queryFn: async (): Promise<string[]> => {
       const { data, error } = await supabase
-        .from('user_ootd_participation')
-        .select('date')
-        .gte('date', startDate)
-        .lte('date', endDate);
+        .from('posts')
+        .select('created_at')
+        .eq('is_ootd', true)
+        .gte('created_at', startDate + 'T00:00:00.000Z')
+        .lte('created_at', endDate + 'T23:59:59.999Z');
 
       if (error) {
         console.error('Error fetching archive dates:', error.message);
         throw new Error(error.message);
       }
 
-      // Return unique dates
-      const uniqueDates = [...new Set(data?.map(d => d.date) || [])];
+      // Extract unique dates from created_at timestamps
+      const uniqueDates = [...new Set(data?.map(post => post.created_at.split('T')[0]) || [])];
       return uniqueDates;
     },
     enabled: !!startDate && !!endDate,
@@ -314,9 +340,13 @@ export const useCreateOOTDParticipation = () => {
     },
     onSuccess: (data) => {
       const today = getTodayUTC();
-      // Invalidate relevant queries
+      const userId = session?.user?.id;
+      // Invalidate relevant queries - use exact keys and partial keys for comprehensive invalidation
       queryClient.invalidateQueries({ queryKey: ['ootd', 'user-posted-today'] });
-      queryClient.invalidateQueries({ queryKey: ['ootd', 'streak', session?.user?.id] });
+      queryClient.invalidateQueries({ queryKey: ['ootd', 'user-posted-today', userId, today] });
+      queryClient.invalidateQueries({ queryKey: ['ootd', 'streak'] });
+      queryClient.invalidateQueries({ queryKey: ['ootd', 'streak', userId] });
+      queryClient.invalidateQueries({ queryKey: ['ootd', 'posts', 'today'] });
       queryClient.invalidateQueries({ queryKey: ['ootd', 'posts', 'today', today] });
     },
   });

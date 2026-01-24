@@ -156,7 +156,7 @@ export default function WeeklyTheme() {
       }
       userMap[userId].score += post.likes_count ? post.likes_count : 0;
     });
-    return Object.values(userMap)
+    return Object.values(userMap || {})
       .sort((a, b) => b.score - a.score)
       .slice(0, 10); // top 10
   }, [posts]);
@@ -170,21 +170,26 @@ export default function WeeklyTheme() {
 
 const now = new Date();
 
-  useEffect(() => {
-    const deleteOldPosts = async () => {
-      // Get ISO string for 7 days ago
-      const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
-      const { error } = await supabase
-        .from('posts')
-        .delete()
-        .lt('created_at', sevenDaysAgo); // delete where created_at < 7 days ago
-      if (error) {
-        console.error('Failed to delete old posts:', error.message);
-      }
-    };
-
-    deleteOldPosts();
-  }, []);
+  // ⚠️ DISABLED: Auto-deletion of old posts is disabled
+  // This was causing random posts to be deleted even when the weekly theme feature is disabled
+  // If you need to clean up old posts, use the backend script: backend/delete_all_weekly_posts.js
+  // Or implement a proper Supabase scheduled function
+  // useEffect(() => {
+  //   const deleteOldPosts = async () => {
+  //     // Get ISO string for 7 days ago
+  //     const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+  //     const { error } = await supabase
+  //       .from('posts')
+  //       .delete()
+  //       .eq('is_weekly_theme', true) // Only delete weekly theme posts
+  //       .lt('created_at', sevenDaysAgo); // delete where created_at < 7 days ago
+  //     if (error) {
+  //       console.error('Failed to delete old posts:', error.message);
+  //     }
+  //   };
+  //
+  //   deleteOldPosts();
+  // }, []);
   function shuffleArray(array: any[]) {
     for (let i = array.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));

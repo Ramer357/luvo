@@ -26,6 +26,7 @@ import {PostSkeleton} from './Post/PostSkeleton';
 import { useQueryClient } from '@tanstack/react-query';
 import {Image as ExpoImage} from 'expo-image'
 import {Zoomable} from '@likashefqet/react-native-image-zoom';
+import { checkTrendingPosts } from '@/utils/notificationScheduler';
 
 
 type Post = Tables<'posts'>;
@@ -372,7 +373,8 @@ const Post = ({ post, avatarSize = 32, usernameFontSize = 22, isSnatchCircle = f
   const memoizedProductLinks = useMemo(() => {
     if (Array.isArray(post.product_link)) return post.product_link;
     try {
-      return JSON.parse(post.product_link || '[]');
+      const parsed = JSON.parse(post.product_link || '[]');
+      return Array.isArray(parsed) ? parsed : [];
     } catch {
       return [];
     }
@@ -381,7 +383,8 @@ const Post = ({ post, avatarSize = 32, usernameFontSize = 22, isSnatchCircle = f
   const memoizedProductImages = useMemo(() => {
     if (Array.isArray(post.product_image)) return post.product_image;
     try {
-      return JSON.parse(post.product_image || '[]');
+      const parsed = JSON.parse(post.product_image || '[]');
+      return Array.isArray(parsed) ? parsed : [];
     } catch {
       return [];
     }
@@ -390,7 +393,8 @@ const Post = ({ post, avatarSize = 32, usernameFontSize = 22, isSnatchCircle = f
   const memoizedProductTitles = useMemo(() => {
     if (Array.isArray(post.product_title)) return post.product_title;
     try {
-      return JSON.parse(post.product_title || '[]');
+      const parsed = JSON.parse(post.product_title || '[]');
+      return Array.isArray(parsed) ? parsed : [];
     } catch {
       return [];
     }
@@ -1031,6 +1035,9 @@ const Post = ({ post, avatarSize = 32, usernameFontSize = 22, isSnatchCircle = f
           },
         ]);
 
+        // Get the updated like count after inserting
+        const newLikeCount = likeCount + 1;
+
         // Create notification ONLY if it's not the user's own post
         if (post.profiles?.id && post.profiles.id !== currentUserId) {
           console.log('🔔 Creating like notification for post owner:', post.profiles.id);
@@ -1044,6 +1051,14 @@ const Post = ({ post, avatarSize = 32, usernameFontSize = 22, isSnatchCircle = f
           } catch (notificationError) {
             console.error('❌ Failed to create like notification:', notificationError);
             // Don't fail the like action if notification fails
+          }
+
+          // Check if post hit a trending milestone
+          try {
+            await checkTrendingPosts(post.id, newLikeCount);
+          } catch (trendingError) {
+            console.error('❌ Failed to check trending milestone:', trendingError);
+            // Don't fail the like action if trending check fails
           }
         }
 
@@ -1162,7 +1177,8 @@ const Post = ({ post, avatarSize = 32, usernameFontSize = 22, isSnatchCircle = f
   const parsedStyles = useMemo(() => {
     if (Array.isArray(post.styles)) return post.styles;
     try {
-      return JSON.parse(post.styles || '[]');
+      const parsed = JSON.parse(post.styles || '[]');
+      return Array.isArray(parsed) ? parsed : [];
     } catch {
       return [];
     }
