@@ -71,6 +71,7 @@ export const useGetAllPosts = () => {
 
         // Hide posts from blocked users (two-way)
         if (blockedUserIds.has(post.user_id ?? '')) return false;
+        return true;
       });
 
       // 4️⃣ Assign score per post

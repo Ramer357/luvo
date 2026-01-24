@@ -248,21 +248,21 @@ export default function TabOneScreen() {
       const isOOTD = !!post.is_ootd;
       const ootdBoost = isOOTD ? 0.6 : 0;
 
-      let shoppingLinks = 0;
-      try {
-        const arr = Array.isArray(post.product_link)
-          ? (post.product_link as any[])
-          : JSON.parse((post.product_link as any) || '[]');
-        shoppingLinks = Array.isArray(arr) ? Math.min(arr.length, 3) : 0;
-      } catch {
-        shoppingLinks = 0;
-      }
-      const shoppingScore = shoppingLinks * 0.25;
+      // let shoppingLinks = 0;
+      // try {
+      //   const arr = Array.isArray(post.product_link)
+      //     ? (post.product_link as any[])
+      //     : JSON.parse((post.product_link as any) || '[]');
+      //   shoppingLinks = Array.isArray(arr) ? Math.min(arr.length, 3) : 0;
+      // } catch {
+      //   shoppingLinks = 0;
+      // }
+      // const shoppingScore = shoppingLinks * 0.25;
 
       const followingBoost = followingSet.has(post.user_id ?? '') ? 1.2 : 0;
 
       // Final score: recency-weighted engagement + contextual boosts
-      const base = (likesScore * 0.8 + influenceScore * 0.6 + shoppingScore);
+      const base = (likesScore * 0.8 + influenceScore * 0.6);
       return base * (0.6 + 0.4 * recencyDecay) + ootdBoost + followingBoost;
     };
 
@@ -477,8 +477,8 @@ export default function TabOneScreen() {
             maxItemsInRecyclePool={10}
 
           // 🔋 BATTERY OPTIMIZATION - Pause animations on off-screen posts
-          onViewableItemsChanged={onViewableItemsChanged}
-          viewabilityConfig={viewabilityConfig}
+          // onViewableItemsChanged={onViewableItemsChanged}
+          // viewabilityConfig={viewabilityConfig}
           />
         </View>
 
