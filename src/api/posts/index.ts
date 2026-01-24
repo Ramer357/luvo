@@ -36,7 +36,6 @@ export const useGetAllPosts = () => {
         { data: saved },
         { data: reported },
         { data: following },
-        { data: closeFriends },
         { data: blockedByMe },
         { data: blockedMe }
       ] = await Promise.all([
@@ -44,7 +43,6 @@ export const useGetAllPosts = () => {
         supabase.from('saved').select('post_id').eq('user_id', userId),
         supabase.from('post-reports').select('post_id').eq('user_id', userId),
         supabase.from('follows').select('following_id').eq('follower_id', userId),
-        supabase.from('close-friends').select('user_id').eq('friend_id', userId),
         supabase.from('blocks').select('blocked_id').eq('blocker_id', userId),
         supabase.from('blocks').select('blocker_id').eq('blocked_id', userId)
       ]);
@@ -55,7 +53,6 @@ export const useGetAllPosts = () => {
         ...(saved?.map(s => s.post_id) || []),
         ...(reported?.map(r => r.post_id) || []),
       ];
-      const closeFriendUserIds = closeFriends?.map(f => f.user_id) || [];
 
       // Create set of blocked user IDs (two-way blocking)
       const blockedUserIds = new Set([
@@ -67,10 +64,6 @@ export const useGetAllPosts = () => {
       const visiblePosts = posts.filter(post => {
         // Hide posts from blocked users (two-way)
         if (blockedUserIds.has(post.user_id ?? '')) return false;
-
-        // Filter close-friends posts
-        if (!post.is_close_friends) return true;
-        return post.user_id === userId || closeFriendUserIds.includes(post?.user_id ?? '');
       });
 
       // 4️⃣ Assign score per post
@@ -80,7 +73,6 @@ export const useGetAllPosts = () => {
 
         // 👥 Relationship-based
         if (followedIds.includes(post?.user_id ?? '')) score += 5;
-        if (post.is_close_friends && closeFriendUserIds.includes(post?.user_id ?? '')) score += 10;
 
         // 💬 Engagement-based
         if (!interactedPostIds.includes(post.id)) score += 2; // prioritize unseen posts
@@ -92,7 +84,7 @@ export const useGetAllPosts = () => {
 
         // 📈 Creator influence (if profile has influence_score)
         const influence = post.profiles?.influence_score || 0;
-        score += influence * 0.8;
+        score += influence * 0.5;
 
         // ⏰ Recency bonus — exponential decay
         const ageInHours = (now - new Date(post.created_at).getTime()) / (1000 * 60 * 60);
