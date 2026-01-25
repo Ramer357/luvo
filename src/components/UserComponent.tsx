@@ -146,7 +146,7 @@ const UserComponent = ({
           {displayName || 'Unknown'}
         </Text>
 
-        {profile?.isVerified && (
+        {user?.isVerified && (
           <TouchableOpacity
             onPress={() => {
               Toast.show({
@@ -162,7 +162,7 @@ const UserComponent = ({
             <MaterialIcons name="verified" size={20} color="#0af" style={{ marginLeft: 4, marginBottom:-3 }} />
           </TouchableOpacity>
         )}
-        {/* {profile?.isCEO && (
+        {user?.isCEO && (
           <TouchableOpacity
             onPress={() => {
               Toast.show({
@@ -177,11 +177,11 @@ const UserComponent = ({
           >
             <Image
               source={require('@assets/images/L.png')}
-              style={{ width: 35, height: 35, marginBottom:-1, marginLeft:-5 }}
+              style={{ width: 35, height: 35, marginBottom:-4, marginLeft:-5 }}
               resizeMode="contain"
             />
           </TouchableOpacity>
-        )} */}
+        )}
 
         {weeklyTheme && (
           <Text style={{ color: 'white', fontWeight: '400', marginLeft: 8 }}>

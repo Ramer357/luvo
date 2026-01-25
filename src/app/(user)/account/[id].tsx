@@ -67,7 +67,7 @@ const AccountPostPage = () => {
   if (!post) return Alert.alert('Post not found!');
 
   return (
-    <ScrollView>
+    <ScrollView contentContainerStyle={{ alignItems: 'center' }}>
       <View style={styles.container}>
         <Stack.Screen options={{ headerShown: true, headerTitle: "Your post", headerBackButtonDisplayMode: 'generic', headerStyle: { backgroundColor: colors.background } }} />
         {/* <View key={post.id?.toString() ?? Math.random().toString()} style={styles.card}>
@@ -152,6 +152,8 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    width: '100%',
+    paddingHorizontal: 16,
   },
   card: {
     marginTop: 0,

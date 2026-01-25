@@ -202,7 +202,7 @@ export const useGetDailyLeaderboard = () => {
     queryFn: async (): Promise<PostWithProfile[]> => {
       const { data, error } = await supabase
         .from('posts')
-        .select('*, profiles(id, username, avatar_url, influence_score)')
+        .select('*, profiles(id, username, avatar_url, influence_score, isVerified, isCEO)')
         .eq('is_ootd', true)
         .gte('created_at', start)
         .lte('created_at', end)
@@ -233,11 +233,11 @@ export const useGetOOTDByDate = (date: string | null) => {
 
       const { data, error } = await supabase
         .from('posts')
-        .select('*, profiles(id, username, avatar_url, influence_score)')
+        .select('*, profiles(id, username, avatar_url, influence_score, isVerified, isCEO)')
         .eq('is_ootd', true)
         .gte('created_at', start)
         .lte('created_at', end)
-        .order('likes_count', { ascending: false });
+        .order('likes_count', { ascending: false});
 
       if (error) {
         console.error('Error fetching OOTD by date:', error.message);

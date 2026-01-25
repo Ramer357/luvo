@@ -418,11 +418,14 @@ const styles = StyleSheet.create({
 
   // Posts Section
   postsSection: {
-    padding: 5,
+    paddingHorizontal: 16,
+    alignItems: 'center',
   },
   postContainer: {
     marginBottom: 20,
     position: 'relative',
+    width: '100%',
+    alignItems: 'center',
   },
   blurOverlay: {
     flex: 1,

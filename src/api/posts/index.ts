@@ -23,7 +23,7 @@ export const useGetAllPosts = () => {
       // 1️⃣ Fetch all posts with user profiles
       let { data: posts, error } = await supabase
         .from('posts')
-        .select('*, profiles(username, avatar_url, id, influence_score)')
+        .select('*, profiles(username, avatar_url, id, influence_score, isVerified, isCEO)')
         .neq('is_ootd', true)
         .order('created_at', { ascending: false });
 
@@ -150,7 +150,7 @@ export const useGetPostsByUser = (userId: string) => {
 
       const { data, error } = await supabase
         .from('posts')
-        .select('*, profiles(username, avatar_url, id)')
+        .select('*, profiles(username, avatar_url, id, isVerified, isCEO)')
         .eq('user_id', userId)
         .order('created_at', { ascending: false });
       if (error) throw new Error(error.message);
@@ -168,7 +168,7 @@ export const useGetPostById = (postId: string) => {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('posts')
-        .select('*,profiles(id, username,avatar_url, influence_score)')
+        .select('*,profiles(id, username,avatar_url, influence_score, isVerified, isCEO)')
         .eq('id', postId)
         .single();
       if (error) throw new Error(error.message);
@@ -222,7 +222,7 @@ export const useGetWeeklyThemePosts = () => {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('posts')
-        .select('*, profiles(id, username, avatar_url, influence_score)')
+        .select('*, profiles(id, username, avatar_url, influence_score, isVerified, isCEO)')
         .eq('is_weekly_theme', true)
         .order('created_at', { ascending: false });
 

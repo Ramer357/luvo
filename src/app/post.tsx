@@ -23,7 +23,7 @@ import * as Location from 'expo-location';
 import { Tables } from '@/types/types';
 import { useCheckUserPostedOOTDToday, useCreateOOTDParticipation } from '@/api/ootd';
 import { NotificationService } from '@/api/notificationAPI';
-import { cancelOOTDReminder } from '@/lib/notifications';
+import { cancelOOTDReminders } from '@/lib/notifications';
 import { PanResponder } from 'react-native';
 import * as ImageManipulator from 'expo-image-manipulator';
 import { cancelAnimation } from 'react-native-reanimated';
@@ -1201,7 +1201,7 @@ export default function Post() {
                 console.log('Marked profile.ootd = true for user', session.user.id);
                 // Cancel any scheduled local reminder for today
                 try {
-                  await cancelOOTDReminder();
+                  await cancelOOTDReminders();
                 } catch (e) {
                   console.warn('Failed to cancel local OOTD reminder:', e);
                 }
