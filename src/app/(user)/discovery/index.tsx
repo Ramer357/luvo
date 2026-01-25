@@ -562,6 +562,33 @@ export default function FriendList() {
             )}
             {activeTab === 'explore' && (
               <View style={styles.exploreSection}>
+                {/* Find Contacts Button */}
+                {!debouncedSearch.trim() && (
+                  <Pressable
+                    style={styles.findContactsButton}
+                    onPress={() => {
+                      Haptic.impactAsync(Haptic.ImpactFeedbackStyle.Medium);
+                      router.push('/(user)/account/contacts');
+                    }}
+                  >
+                    <LinearGradient
+                      colors={['#8900b9', '#6A00CD']}
+                      start={{ x: 0, y: 0 }}
+                      end={{ x: 1, y: 1 }}
+                      style={styles.findContactsGradient}
+                    >
+                      <View style={styles.findContactsContent}>
+                        <Ionicons name="people" size={24} color="white" />
+                        <View style={styles.findContactsText}>
+                          <Text style={styles.findContactsTitle}>Find Your Contacts</Text>
+                          <Text style={styles.findContactsSubtitle}>See who's already on Luvo</Text>
+                        </View>
+                        <Ionicons name="chevron-forward" size={20} color="rgba(255, 255, 255, 0.7)" />
+                      </View>
+                    </LinearGradient>
+                  </Pressable>
+                )}
+                
                 {/* Top Influencers Section */}
                 {!debouncedSearch.trim() && (
                   <View style={{ marginTop: 20, marginBottom: 0, backgroundColor: 'transparent' }}>
@@ -754,7 +781,7 @@ export default function FriendList() {
                         keyExtractor={item => item.id}
                         horizontal
                         showsHorizontalScrollIndicator={false}
-                        contentContainerStyle={{ gap: 12, paddingHorizontal: -5, paddingVertical: 8, backgroundColor: 'transparent', width: recommendedUsers.length * 90 + (recommendedUsers.length - 1) * 24 + 100, height: 200, flexGrow: 1 }}
+                        contentContainerStyle={{ gap: 12, paddingLeft: 5, paddingRight: 20, paddingVertical: 8, backgroundColor: 'transparent' }}
                         renderItem={({ item }) => {
                           const isFollowingUser = myFollowing?.some(f => f.following_id === item.id);
                           const isLocallyFollowed = localFollowing.includes(item.id);
@@ -1595,5 +1622,48 @@ const styles = StyleSheet.create({
     color: 'rgba(255, 255, 255, 0.8)',
     fontSize: 14,
     textAlign: 'center',
+  },
+
+  // Find Contacts Button
+  findContactsButton: {
+    marginHorizontal: 0,
+    marginTop: 0,
+    marginBottom: 10,
+    marginRight: 20,
+    borderRadius: 16,
+    overflow: 'hidden',
+    shadowColor: '#8900b9',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 8,
+  },
+
+  findContactsGradient: {
+    padding: 16,
+  },
+
+  findContactsContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'transparent',
+  },
+
+  findContactsText: {
+    flex: 1,
+    marginLeft: 12,
+    backgroundColor: 'transparent',
+  },
+
+  findContactsTitle: {
+    color: 'white',
+    fontSize: 16,
+    fontWeight: 'bold',
+  },
+
+  findContactsSubtitle: {
+    color: 'rgba(255, 255, 255, 0.8)',
+    fontSize: 13,
+    marginTop: 2,
   },
 });
