@@ -3,7 +3,7 @@
     "name": "Luvo",
     "slug": "outfit-app",
     "scheme": "luvo",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "orientation": "portrait",
     "icon": "./assets/images/Luvo_logo.png",
     "userInterfaceStyle": "dark",
