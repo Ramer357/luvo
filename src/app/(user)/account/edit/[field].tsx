@@ -162,7 +162,7 @@ const EditProfileField = () => {
       case 'displayname': return 'person';
       case 'username': return 'alternate-email';
       case 'bio': return 'info';
-      case "instagram": return { lib: "entypo", name: "instagram" };
+      case "instagram": return 'camera';
       case 'tiktok': return 'music-note';
       default: return 'edit';
     }
